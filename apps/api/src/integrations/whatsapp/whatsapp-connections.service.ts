@@ -1,4 +1,4 @@
-import { HttpStatus, Injectable, Optional } from "@nestjs/common";
+import { HttpStatus, Injectable, Logger, Optional } from "@nestjs/common";
 import { WhatsAppConnection } from "@prisma/client";
 import { PrismaService } from "../../common/prisma/prisma.service";
 import { EncryptionService } from "../../common/encryption/encryption.service";
@@ -19,6 +19,7 @@ const PAUSA_ENTRE_AVISOS_DE_QUEDA_MS = 15 * 60 * 1000;
 
 @Injectable()
 export class WhatsAppConnectionsService {
+  private readonly logger = new Logger(WhatsAppConnectionsService.name);
   /** Quando cada organização foi avisada da última queda, para não repetir o aviso. */
   private readonly ultimoAvisoDeQueda = new Map<string, number>();
 
@@ -163,6 +164,21 @@ export class WhatsAppConnectionsService {
 
     const qr = await this.motor.qrCode(connection.instanceName!);
     return { status: "PENDING_QR" as const, qrCodeBase64: qr.base64, displayPhoneNumber: null };
+  }
+
+  /** Código para conectar pelo número, na conexão por QR já iniciada (ver connectViaQrCode). */
+  async codigoDeParear(organizationId: string, telefoneEmDigitos: string): Promise<string> {
+    const connection = await this.requireEvolutionConnection(organizationId);
+    try {
+      return await this.motor.codigoDeParear(connection.instanceName!, telefoneEmDigitos);
+    } catch (erro) {
+      this.logger.warn(JSON.stringify({ event: "whatsapp_codigo_falhou", organizationId, message: (erro as Error).message }));
+      throw new AppException(
+        "CODIGO_INDISPONIVEL",
+        "O WhatsApp não devolveu o código agora. Espere alguns segundos e tente de novo.",
+        HttpStatus.SERVICE_UNAVAILABLE,
+      );
+    }
   }
 
   async disconnect(organizationId: string): Promise<void> {

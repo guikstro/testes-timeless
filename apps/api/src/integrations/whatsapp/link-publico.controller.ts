@@ -1,6 +1,7 @@
-import { Controller, Get, Param } from "@nestjs/common";
+import { Body, Controller, Get, HttpCode, Param, Post } from "@nestjs/common";
 import { Throttle } from "@nestjs/throttler";
-import { LINK_PUBLICO } from "../../common/throttling/limites";
+import { CODIGO_PELO_LINK, LINK_PUBLICO } from "../../common/throttling/limites";
+import { CodigoPeloLinkDto } from "./dto/codigo-pelo-link.dto";
 import { LinkDeConexaoService } from "./link-de-conexao.service";
 
 /**
@@ -15,5 +16,17 @@ export class LinkPublicoController {
   @Throttle({ default: LINK_PUBLICO })
   situacao(@Param("token") token: string) {
     return this.links.situacao(token);
+  }
+
+  /**
+   * Código para conectar pelo número de telefone, para quem abriu o link no
+   * próprio celular e não tem como ler o QR. Limite mais curto que a consulta:
+   * cada pedido gera um código novo no WhatsApp.
+   */
+  @Post(":token/codigo")
+  @HttpCode(200)
+  @Throttle({ default: CODIGO_PELO_LINK })
+  codigo(@Param("token") token: string, @Body() corpo: CodigoPeloLinkDto) {
+    return this.links.codigoPeloLink(token, corpo.telefone);
   }
 }

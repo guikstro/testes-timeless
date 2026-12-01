@@ -1,4 +1,4 @@
-import { LinkDeConexaoService } from "./link-de-conexao.service";
+import { LinkDeConexaoService, normalizaTelefone } from "./link-de-conexao.service";
 
 /** Redis em memória com o pedaço que o serviço usa. O TTL não expira sozinho: basta para as regras testadas. */
 function redisFalso() {
@@ -98,5 +98,62 @@ describe("LinkDeConexaoService", () => {
 
     await service.situacao(doCliente1);
     expect(conexoes.connectViaQrCode).toHaveBeenLastCalledWith("org-1");
+  });
+});
+
+describe("normalizaTelefone", () => {
+  it("põe o 55 quando vem só DDD + número e aceita máscara", () => {
+    expect(normalizaTelefone("(85) 99999-1234")).toBe("5585999991234");
+    expect(normalizaTelefone("+55 85 9999-1234")).toBe("558599991234");
+  });
+  it("recusa o que não parece número de WhatsApp", () => {
+    expect(normalizaTelefone("1234")).toBeNull();
+    expect(normalizaTelefone("")).toBeNull();
+  });
+});
+
+describe("LinkDeConexaoService.codigoPeloLink", () => {
+  const conexoes = {
+    getCurrent: jest.fn(),
+    getQrCode: jest.fn(),
+    connectViaQrCode: jest.fn().mockResolvedValue({ status: "PENDING_QR", qrCodeBase64: "data:qr" }),
+    codigoDeParear: jest.fn().mockResolvedValue("ABCD1234"),
+  };
+  const prisma = { organization: { findFirst: jest.fn().mockResolvedValue({ id: "org-1", name: "Acme" }) } };
+  const auditoria = { registra: jest.fn() };
+  const service = new LinkDeConexaoService(prisma as never, conexoes as never, auditoria as never);
+
+  beforeEach(() => {
+    mockRedisFalso.dados.clear();
+    conexoes.getCurrent.mockResolvedValue(null);
+    conexoes.connectViaQrCode.mockClear();
+    conexoes.codigoDeParear.mockClear();
+    process.env.WEB_APP_URL = "https://site.exemplo.com";
+  });
+
+  it("inicia a conexão e devolve o código para o número normalizado", async () => {
+    const token = tokenDe((await service.gera("org-1")).url);
+
+    await expect(service.codigoPeloLink(token, "(85) 99999-1234")).resolves.toEqual({ codigo: "ABCD1234" });
+    expect(conexoes.connectViaQrCode).toHaveBeenCalledWith("org-1");
+    expect(conexoes.codigoDeParear).toHaveBeenCalledWith("org-1", "5585999991234");
+  });
+
+  it("não reinicia a conexão que já está esperando leitura", async () => {
+    const token = tokenDe((await service.gera("org-1")).url);
+    conexoes.getCurrent.mockResolvedValue({ status: "PENDING_QR", provider: "EVOLUTION" });
+
+    await service.codigoPeloLink(token, "85999991234");
+    expect(conexoes.connectViaQrCode).not.toHaveBeenCalled();
+  });
+
+  it("recusa telefone inválido, link inventado e organização já conectada", async () => {
+    const token = tokenDe((await service.gera("org-1")).url);
+    await expect(service.codigoPeloLink(token, "123")).rejects.toMatchObject({ response: { code: "TELEFONE_INVALIDO" } });
+    await expect(service.codigoPeloLink("inventado", "85999991234")).rejects.toMatchObject({ response: { code: "LINK_INVALIDO" } });
+
+    conexoes.getCurrent.mockResolvedValue({ status: "CONNECTED", provider: "EVOLUTION" });
+    await expect(service.codigoPeloLink(token, "85999991234")).rejects.toMatchObject({ response: { code: "JA_CONECTADO" } });
+    expect(conexoes.codigoDeParear).not.toHaveBeenCalled();
   });
 });

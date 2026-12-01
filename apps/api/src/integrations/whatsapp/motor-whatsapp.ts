@@ -156,6 +156,23 @@ export class MotorWhatsApp implements OnApplicationBootstrap, OnApplicationShutd
     return { code: qr, base64: qr ? await QRCode.toDataURL(qr) : null };
   }
 
+  /**
+   * Código de 8 letras para conectar pelo número, sem QR. O pedido só é
+   * aceito com o socket pronto para parear, que é quando o primeiro QR chega;
+   * por isso espera o QR (até ~15 s) antes de pedir.
+   */
+  async codigoDeParear(instanceName: string, telefoneEmDigitos: string): Promise<string> {
+    await this.conecta(instanceName);
+    for (let tentativa = 0; tentativa < 60; tentativa++) {
+      const instancia = this.instancias.get(instanceName);
+      if (instancia?.estado === "open") throw new Error("A conexão já está aberta.");
+      if (instancia?.qr) return instancia.socket.requestPairingCode(telefoneEmDigitos);
+      if (!instancia) await this.conecta(instanceName);
+      await new Promise((resolve) => setTimeout(resolve, 250));
+    }
+    throw new Error("O WhatsApp não ficou pronto para gerar o código.");
+  }
+
   /** Dígitos do número pareado (`5511999999999`), ou null antes de parear. */
   numeroConectado(instanceName: string): string | null {
     const id = this.instancias.get(instanceName)?.socket.user?.id;

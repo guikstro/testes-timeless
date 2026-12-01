@@ -27,6 +27,16 @@ export interface SituacaoPeloLink {
   qrCodeBase64: string | null;
 }
 
+/**
+ * Só dígitos, com o 55 do Brasil quando a pessoa digitou só DDD + número.
+ * Devolve null quando não parece um número de WhatsApp.
+ */
+export function normalizaTelefone(telefone: string): string | null {
+  let digitos = (telefone ?? "").replace(/\D/g, "");
+  if (digitos.length === 10 || digitos.length === 11) digitos = `55${digitos}`;
+  return digitos.length >= 12 && digitos.length <= 15 ? digitos : null;
+}
+
 const chaveDoLink = (hash: string) => `whatsapp-link:${hash}`;
 const chaveDaOrganizacao = (organizationId: string) => `whatsapp-link-org:${organizationId}`;
 
@@ -128,6 +138,51 @@ export class LinkDeConexaoService implements OnModuleDestroy {
 
     if (qr.status === "CONNECTED") await this.encerra(organizationId);
     return { organizacao: organizacao.name, status: qr.status, qrCodeBase64: qr.qrCodeBase64 };
+  }
+
+  /**
+   * Código de 8 letras para conectar pelo número de telefone (Dispositivos
+   * conectados › Conectar com número de telefone). Mesmas travas da página:
+   * link válido e organização ainda não conectada.
+   */
+  async codigoPeloLink(token: string, telefone: string): Promise<{ codigo: string }> {
+    const valor = await this.organizacaoDoLink(token);
+    if (!valor || valor.startsWith(JA_CONECTADO)) {
+      throw new AppException("LINK_INVALIDO", "Este link é inválido ou já foi usado. Peça um novo.", HttpStatus.NOT_FOUND);
+    }
+    const organizationId = valor;
+    const organizacao = await this.prisma.organization.findFirst({ where: { id: organizationId, deletedAt: null }, select: { id: true } });
+    if (!organizacao) {
+      throw new AppException("LINK_INVALIDO", "Este link é inválido ou já venceu. Peça um novo.", HttpStatus.NOT_FOUND);
+    }
+
+    const digitos = normalizaTelefone(telefone);
+    if (!digitos) {
+      throw new AppException(
+        "TELEFONE_INVALIDO",
+        "Confira o número: DDD e número do WhatsApp, por exemplo (85) 99999-9999.",
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+
+    const atual = await this.conexoes.getCurrent(organizationId);
+    if (atual?.status === "CONNECTED") {
+      await this.encerra(organizationId);
+      throw new AppException("JA_CONECTADO", "Este WhatsApp já está conectado.", HttpStatus.CONFLICT);
+    }
+    if (!(atual?.provider === "EVOLUTION" && atual.status === "PENDING_QR")) await this.iniciaPeloLink(organizationId);
+
+    const codigo = await this.conexoes.codigoDeParear(organizationId, digitos);
+    await this.auditoria.registra(
+      { organizationId, userId: null },
+      {
+        acao: "INTEGRATION_CONNECTED",
+        entidade: "WhatsAppConnection",
+        entidadeId: organizationId,
+        depois: { integracao: "WhatsApp", forma: "link externo, código pelo número", status: "aguardando código" },
+      },
+    );
+    return { codigo };
   }
 
   private async organizacaoDoLink(token: string): Promise<string | null> {

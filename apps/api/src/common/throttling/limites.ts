@@ -51,3 +51,5 @@ export const REDIRECIONAMENTO = { ttl: MINUTO, limit: 600 };
  * (12 por minuto). 30 cobre duas abas abertas; acima disso é abuso.
  */
 export const LINK_PUBLICO = { ttl: MINUTO, limit: 30 };
+/** Pedir o código de conexão pelo número: poucos por minuto, cada um vale um código novo. */
+export const CODIGO_PELO_LINK = { ttl: MINUTO, limit: 5 };
