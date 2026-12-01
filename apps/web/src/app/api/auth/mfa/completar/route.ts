@@ -4,6 +4,8 @@ import {
   ACCESS_TOKEN_COOKIE,
   ACCESS_TOKEN_MAX_AGE,
   MFA_CHALLENGE_COOKIE,
+  MFA_CONFIAVEL_COOKIE,
+  MFA_CONFIAVEL_MAX_AGE,
   REFRESH_TOKEN_COOKIE,
   REFRESH_TOKEN_MAX_AGE,
   SESSION_COOKIE_OPTIONS,
@@ -65,6 +67,13 @@ export async function POST(request: NextRequest) {
     ...SESSION_COOKIE_OPTIONS,
     maxAge: REFRESH_TOKEN_MAX_AGE,
   });
+  // Lembra este navegador por 24 h: o próximo login do dia não pede o código.
+  if (body.dispositivoConfiavel) {
+    response.cookies.set(MFA_CONFIAVEL_COOKIE, body.dispositivoConfiavel, {
+      ...SESSION_COOKIE_OPTIONS,
+      maxAge: MFA_CONFIAVEL_MAX_AGE,
+    });
+  }
   // O desafio morre no uso: um segundo código não deve poder ser tentado com
   // ele depois de a sessão existir.
   response.cookies.delete(MFA_CHALLENGE_COOKIE);

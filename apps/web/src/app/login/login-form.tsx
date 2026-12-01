@@ -264,7 +264,13 @@ export function LoginForm() {
                   required
                   placeholder="000000"
                   value={codigo}
-                  onChange={(event) => setCodigo(event.target.value)}
+                  onChange={(event) => {
+                    const valor = event.target.value;
+                    setCodigo(valor);
+                    // Seis dígitos é o código do aplicativo completo: entra sem
+                    // precisar do botão. Código de recuperação (mais longo) segue no clique.
+                    if (/^\d{6}$/.test(valor.trim()) && !loading) event.currentTarget.form?.requestSubmit();
+                  }}
                   className={`${field} font-mono tracking-[0.4em]`}
                 />
                 <p className="mt-2 text-corpo text-ink-mute">

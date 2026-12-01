@@ -21,6 +21,16 @@ jest.mock("bcrypt", () => {
   return { ...actual, compare: jest.fn(actual.compare) };
 });
 
+// Redis em memória para o par guardado da renovação (carência entre requisições paralelas).
+const mockRedisDaRenovacao = new Map<string, string>();
+jest.mock("../common/queue/redis-connection", () => ({
+  criaConexaoRedis: () => ({
+    get: async (chave: string) => mockRedisDaRenovacao.get(chave) ?? null,
+    set: async (chave: string, valor: string) => void mockRedisDaRenovacao.set(chave, valor),
+    quit: async () => undefined,
+  }),
+}));
+
 type MockPrisma = {
   user: Record<string, jest.Mock>;
   organization: Record<string, jest.Mock>;
@@ -29,6 +39,7 @@ type MockPrisma = {
   passwordResetToken: Record<string, jest.Mock>;
   emailChangeToken: Record<string, jest.Mock>;
   sessao: Record<string, jest.Mock>;
+  userMfa: Record<string, jest.Mock>;
   $transaction: jest.Mock;
 };
 
@@ -53,6 +64,7 @@ function buildPrismaMock(): MockPrisma {
       updateMany: jest.fn().mockResolvedValue({ count: 0 }),
       findUnique: jest.fn(),
     },
+    userMfa: { findUnique: jest.fn().mockResolvedValue(null) },
     $transaction: jest.fn(async (arg: unknown) => {
       if (typeof arg === "function") {
         return arg(tx);
@@ -72,6 +84,8 @@ describe("AuthService", () => {
   let notificacoes: { notificar: jest.Mock };
 
   beforeEach(() => {
+    mockRedisDaRenovacao.clear();
+    process.env.JWT_SECRET = "test-secret";
     prisma = buildPrismaMock();
     jwt = new JwtService({ secret: "test-secret" });
     email = { enfileirar: jest.fn().mockResolvedValue(undefined) };
@@ -755,6 +769,80 @@ describe("AuthService", () => {
       await expect(
         service.changeEmail(quem(), { currentPassword: "senha-atual", newEmail: "outra@x.com" }),
       ).rejects.toThrow("Não foi possível usar este e-mail.");
+    });
+  });
+
+  describe("aparelho lembrado depois do segundo fator", () => {
+    const confirmadoEm = new Date("2026-11-20T10:00:00Z");
+
+    async function usuarioComFator() {
+      const passwordHash = await bcrypt.hash("correct-password", 4);
+      prisma.user.findUnique.mockResolvedValue({
+        id: "user-1",
+        passwordHash,
+        memberships: [{ organizationId: "org-1", role: "OWNER" }],
+        mfa: { confirmadoEm },
+      });
+      prisma.userMfa.findUnique.mockResolvedValue({ confirmadoEm });
+    }
+
+    it("completar o segundo fator devolve o token do aparelho, e o próximo login do dia não pede código", async () => {
+      await usuarioComFator();
+      const desafio = await jwt.signAsync({ sub: "user-1", organizationId: "org-1", role: "OWNER", proposito: "mfa" });
+
+      const completo = await service.completarLogin(desafio, "123456");
+      expect(completo.dispositivoConfiavel).toEqual(expect.any(String));
+
+      const login = await service.login({ email: "ana@example.com", password: "correct-password", dispositivoConfiavel: completo.dispositivoConfiavel });
+      expect(login).not.toHaveProperty("mfaObrigatorio");
+      expect(login).toHaveProperty("accessToken");
+    });
+
+    it("token de aparelho não serve como token de acesso, nem de outro usuário, nem depois de refazer o fator", async () => {
+      await usuarioComFator();
+      const desafio = await jwt.signAsync({ sub: "user-1", organizationId: "org-1", role: "OWNER", proposito: "mfa" });
+      const { dispositivoConfiavel } = await service.completarLogin(desafio, "123456");
+
+      // Assinado com outro segredo: a conferência do token de acesso o recusa.
+      await expect(jwt.verifyAsync(dispositivoConfiavel!)).rejects.toThrow();
+
+      // Fator refeito depois: o aparelho lembrado deixa de valer.
+      prisma.user.findUnique.mockResolvedValue({
+        id: "user-1",
+        passwordHash: await bcrypt.hash("correct-password", 4),
+        memberships: [{ organizationId: "org-1", role: "OWNER" }],
+        mfa: { confirmadoEm: new Date("2026-12-01T10:00:00Z") },
+      });
+      await expect(
+        service.login({ email: "ana@example.com", password: "correct-password", dispositivoConfiavel }),
+      ).resolves.toHaveProperty("mfaObrigatorio", true);
+
+      // Outro usuário com o mesmo token: pede código.
+      prisma.user.findUnique.mockResolvedValue({
+        id: "user-2",
+        passwordHash: await bcrypt.hash("correct-password", 4),
+        memberships: [{ organizationId: "org-1", role: "OWNER" }],
+        mfa: { confirmadoEm },
+      });
+      await expect(
+        service.login({ email: "bia@example.com", password: "correct-password", dispositivoConfiavel }),
+      ).resolves.toHaveProperty("mfaObrigatorio", true);
+    });
+  });
+
+  describe("renovação com requisições paralelas", () => {
+    it("a requisição que chega com o token já trocado recebe o mesmo par, sem cair no login", async () => {
+      const token = await jwt.signAsync({ sub: "user-1", organizationId: "org-1", role: "OWNER", jti: "paralela" }, { expiresIn: "7d" });
+      prisma.refreshToken.findUnique.mockResolvedValueOnce({ id: "rt-1", revokedAt: null, expiresAt: new Date(Date.now() + 60_000) });
+      prisma.refreshToken.update.mockResolvedValue({});
+      prisma.membership.findUnique.mockResolvedValue({ role: "OWNER", user: { deletedAt: null } });
+
+      const primeira = await service.refresh(token);
+      // A segunda chega depois da troca: no banco o token já está revogado.
+      prisma.refreshToken.findUnique.mockResolvedValueOnce({ id: "rt-1", revokedAt: new Date(), expiresAt: new Date(Date.now() + 60_000) });
+      const segunda = await service.refresh(token);
+
+      expect(segunda).toEqual(primeira);
     });
   });
 });

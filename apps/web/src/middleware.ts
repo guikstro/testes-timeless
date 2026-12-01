@@ -16,15 +16,42 @@ import {
 const PROTECTED_PREFIXES = ["/dashboard", "/conversas", "/leads", "/links", "/integrations", "/settings", "/campanhas", "/verba", "/vendas", "/relatorio", "/notifications", "/clientes", "/inicio", "/equipe", "/relatorio-geral", "/design", "/saude"];
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001/api";
 
+/**
+ * Segundos até o token de acesso vencer, lidos do próprio JWT (sem conferir a
+ * assinatura: isto só decide se vale renovar antes; quem confere é a API).
+ * Sem token, ou ilegível, conta como vencido.
+ */
+function segundosAteVencer(token: string | undefined): number {
+  if (!token) return 0;
+  try {
+    const corpo = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    const { exp } = JSON.parse(atob(corpo)) as { exp?: number };
+    return exp ? exp - Math.floor(Date.now() / 1000) : 0;
+  } catch {
+    return 0;
+  }
+}
+
+/** Renova um pouco antes de vencer: um token que vence no meio da página derrubava a sessão. */
+const RENOVA_SE_FALTAR_SEGUNDOS = 5 * 60;
+
+// Chamadas que a própria tela faz depois de aberta (/api/...). Login, sessão e
+// páginas públicas ficam de fora: não têm sessão para renovar.
+const API_SEM_SESSAO = ["/api/auth/", "/api/publico/", "/api/convites/", "/api/versao", "/api/telemetria"];
+
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const isProtected = PROTECTED_PREFIXES.some((prefix) => pathname.startsWith(prefix));
+  const ehApi = pathname.startsWith("/api/");
+  if (ehApi && API_SEM_SESSAO.some((prefixo) => pathname.startsWith(prefixo))) {
+    return NextResponse.next();
+  }
+  const isProtected = ehApi || PROTECTED_PREFIXES.some((prefix) => pathname.startsWith(prefix));
 
   if (!isProtected) {
     return NextResponse.next();
   }
 
-  if (request.cookies.get(ACCESS_TOKEN_COOKIE)?.value) {
+  if (segundosAteVencer(request.cookies.get(ACCESS_TOKEN_COOKIE)?.value) > RENOVA_SE_FALTAR_SEGUNDOS) {
     return NextResponse.next();
   }
 
@@ -64,6 +91,11 @@ export async function middleware(request: NextRequest) {
     }
   }
 
+  // A chamada de dados segue com o que tiver: quem decide é a API (401), e a
+  // tela já sabe levar ao login. Redirecionar aqui entregaria HTML a um fetch.
+  if (ehApi) return NextResponse.next();
+  // Ainda tinha token válido (só estava perto de vencer): segue com ele.
+  if (segundosAteVencer(request.cookies.get(ACCESS_TOKEN_COOKIE)?.value) > 0) return NextResponse.next();
   return redireciona(request, `/login?next=${encodeURIComponent(pathname)}`);
 }
 
@@ -89,5 +121,7 @@ export const config = {
     "/relatorio-geral/:path*",
     "/design/:path*",
     "/saude/:path*",
+    // As chamadas que a tela faz depois de aberta também renovam a sessão.
+    "/api/:path*",
   ],
 };

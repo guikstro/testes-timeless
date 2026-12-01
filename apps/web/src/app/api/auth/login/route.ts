@@ -7,6 +7,7 @@ import {
   REFRESH_TOKEN_MAX_AGE,
   MFA_CHALLENGE_COOKIE,
   MFA_CHALLENGE_MAX_AGE,
+  MFA_CONFIAVEL_COOKIE,
   SESSION_COOKIE_OPTIONS,
 } from "@/lib/session";
 
@@ -14,6 +15,10 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001/api";
 
 export async function POST(request: NextRequest) {
   const payload = await request.json();
+  // O aparelho lembrado vem do cookie httpOnly, nunca do que a página mandou.
+  const dispositivoConfiavel = request.cookies.get(MFA_CONFIAVEL_COOKIE)?.value;
+  if (dispositivoConfiavel) payload.dispositivoConfiavel = dispositivoConfiavel;
+  else delete payload.dispositivoConfiavel;
 
   const backendResponse = await fetch(`${API_URL}/auth/login`, {
     method: "POST",

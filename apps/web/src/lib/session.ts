@@ -35,5 +35,13 @@ export const SESSION_COOKIE_OPTIONS = {
   path: "/",
 };
 
-export const ACCESS_TOKEN_MAX_AGE = 60 * 15; // 15 minutes, mirrors backend access token TTL
-export const REFRESH_TOKEN_MAX_AGE = 60 * 60 * 24 * 7; // 7 days, mirrors backend refresh token TTL
+export const ACCESS_TOKEN_MAX_AGE = 60 * 60; // 1 hora, igual ao token de acesso da API
+export const REFRESH_TOKEN_MAX_AGE = 60 * 60 * 24 * 30; // 30 dias, igual à renovação da API
+
+/**
+ * Aparelho que passou pelo segundo fator nas últimas 24 h. Enviado no login
+ * para a API dispensar o código; httpOnly, e só a API sabe conferi-lo.
+ * Fica mesmo depois de sair: é "este navegador", não "esta sessão".
+ */
+export const MFA_CONFIAVEL_COOKIE = "mfa_confiavel";
+export const MFA_CONFIAVEL_MAX_AGE = 60 * 60 * 24;

@@ -1,5 +1,7 @@
 import { NotificationsService } from "../notifications/notifications.service";
-import { HttpStatus, Injectable, Logger } from "@nestjs/common";
+import { HttpStatus, Injectable, Logger, OnModuleDestroy } from "@nestjs/common";
+import type Redis from "ioredis";
+import { criaConexaoRedis } from "../common/queue/redis-connection";
 import { JwtService } from "@nestjs/jwt";
 import * as bcrypt from "bcrypt";
 import * as crypto from "crypto";
@@ -7,7 +9,7 @@ import { PrismaService } from "../common/prisma/prisma.service";
 import { AppException } from "../common/exceptions/app-exception";
 import { MembershipRole } from "@prisma/client";
 import { MfaService } from "./mfa/mfa.service";
-import { decideRenovacao } from "./sessoes/decide-renovacao";
+import { CARENCIA_EM_MS, decideRenovacao } from "./sessoes/decide-renovacao";
 import { ContextoDoCliente } from "./sessoes/contexto-do-cliente";
 import { slugLivre } from "../common/utils/slug-livre";
 import { hashToken } from "../common/utils/hash-token";
@@ -32,8 +34,8 @@ import { AuthenticatedUser, JwtPayload } from "./jwt-payload.interface";
 import { capacidadesDe } from "../common/permissoes/capacidades";
 import { VERSAO_DOS_TERMOS } from "./versao-dos-termos";
 
-const ACCESS_TOKEN_TTL = "15m";
-const REFRESH_TOKEN_TTL_MS = 1000 * 60 * 60 * 24 * 7; // 7 days
+const ACCESS_TOKEN_TTL = "1h";
+const REFRESH_TOKEN_TTL_MS = 1000 * 60 * 60 * 24 * 30; // 30 dias
 const RESET_TOKEN_TTL_MS = 1000 * 60 * 60; // 1 hour
 /**
  * Vinte e quatro horas, mais folgado que o de recuperação de senha.
@@ -79,9 +81,22 @@ export type ResultadoDeLogin = TokenPair | DesafioDeSegundoFator;
  */
 const DESAFIO_MFA_TTL = "2m";
 
+/**
+ * Por quanto tempo o aparelho que acabou de passar pelo segundo fator fica
+ * dispensado dele. Um dia: a pessoa digita o código uma vez e entra o resto do
+ * dia só com a senha, no mesmo navegador.
+ */
+const APARELHO_CONFIAVEL_TTL = "24h";
+const PROPOSITO_APARELHO = "mfa-confiavel";
+
+/** O par emitido por uma renovação fica guardado o tempo da carência, para a requisição paralela que chegar com o mesmo token. */
+const chaveDoSucessor = (hash: string) => `renovacao-sucessor:${hash}`;
+
 @Injectable()
-export class AuthService {
+export class AuthService implements OnModuleDestroy {
   private readonly logger = new Logger(AuthService.name);
+  /** Criado só quando a primeira renovação precisar: login e cadastro não usam Redis. */
+  private redisDaRenovacao: Redis | null = null;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -91,6 +106,36 @@ export class AuthService {
     private readonly auditoria: AuditoriaService,
     private readonly notificacoes: NotificationsService,
   ) {}
+
+  async onModuleDestroy(): Promise<void> {
+    await this.redisDaRenovacao?.quit().catch(() => undefined);
+  }
+
+  private redis(): Redis {
+    return (this.redisDaRenovacao ??= criaConexaoRedis("AuthService.renovacao"));
+  }
+
+  /**
+   * O segredo do token de aparelho confiável é derivado do segredo da sessão,
+   * mas diferente dele: assim esse token nunca passa por token de acesso, e
+   * um token de acesso nunca passa por ele.
+   */
+  private segredoDoAparelho(): string {
+    const segredo = process.env.JWT_SECRET;
+    if (!segredo) throw new Error("JWT_SECRET não configurado");
+    return `${segredo}:${PROPOSITO_APARELHO}`;
+  }
+
+  /** Vale para este usuário e para o segundo fator que ele tem hoje (refazer o fator invalida os aparelhos lembrados). */
+  private async aparelhoConfiavelVale(token: string | undefined, userId: string, mfaDesde: Date): Promise<boolean> {
+    if (!token) return false;
+    try {
+      const p = await this.jwt.verifyAsync<{ sub: string; proposito: string; mfaDesde: number }>(token, { secret: this.segredoDoAparelho() });
+      return p.proposito === PROPOSITO_APARELHO && p.sub === userId && p.mfaDesde === mfaDesde.getTime();
+    } catch {
+      return false;
+    }
+  }
 
   async register(dto: RegisterDto, contexto?: ContextoDoCliente): Promise<TokenPair> {
     // Cadastro aberto: quem chega cria a própria conta e a própria organização,
@@ -248,6 +293,15 @@ export class AuthService {
       configuração pela metade, e exigi-lo trancaria quem fechou a aba no meio
       da inscrição.
     */
+    if (user.mfa?.confirmadoEm && (await this.aparelhoConfiavelVale(dto.dispositivoConfiavel, user.id, user.mfa.confirmadoEm))) {
+      const lembrado = await this.issueTokenPair(user.id, membership.organizationId, membership.role, undefined, { contexto });
+      await this.auditoria.registra(
+        { organizationId: membership.organizationId, userId: user.id },
+        { acao: "LOGIN_SUCCEEDED", entidade: "User", entidadeId: user.id, depois: { segundoFator: "aparelho lembrado (24 h)" } },
+      );
+      return lembrado;
+    }
+
     if (user.mfa?.confirmadoEm) {
       return {
         mfaObrigatorio: true,
@@ -273,7 +327,11 @@ export class AuthService {
    * de fora: sem isso, quem tivesse um desafio poderia pedir sessão em
    * qualquer organização.
    */
-  async completarLogin(desafio: string, codigo: string, contexto?: ContextoDoCliente): Promise<TokenPair> {
+  async completarLogin(
+    desafio: string,
+    codigo: string,
+    contexto?: ContextoDoCliente,
+  ): Promise<TokenPair & { dispositivoConfiavel?: string }> {
     let payload: { sub: string; organizationId: string; role: MembershipRole; proposito?: string };
     try {
       payload = await this.jwt.verifyAsync(desafio);
@@ -317,7 +375,16 @@ export class AuthService {
       entidadeId: payload.sub,
       depois: { segundoFator: true },
     });
-    return par;
+
+    // Lembra este aparelho por um dia. Amarrado ao fator atual: se o segundo
+    // fator for refeito ou desligado, os aparelhos lembrados deixam de valer.
+    const fator = await this.prisma.userMfa.findUnique({ where: { userId: payload.sub }, select: { confirmadoEm: true } });
+    if (!fator?.confirmadoEm) return par;
+    const dispositivoConfiavel = await this.jwt.signAsync(
+      { sub: payload.sub, proposito: PROPOSITO_APARELHO, mfaDesde: fator.confirmadoEm.getTime() },
+      { secret: this.segredoDoAparelho(), expiresIn: APARELHO_CONFIAVEL_TTL },
+    );
+    return { ...par, dispositivoConfiavel };
   }
 
   /**
@@ -337,7 +404,44 @@ export class AuthService {
     await this.auditoria.registraParaAPessoa(userId, { acao: "MFA_DISABLED", entidade: "User", entidadeId: userId });
   }
 
+  /**
+   * Renova a sessão, à prova de requisições paralelas.
+   *
+   * O site abre várias requisições ao mesmo tempo (página, layout, dados), e
+   * todas chegam com o mesmo token quando o de acesso vence. Só a primeira
+   * podia renovar; as outras levavam "sessão expirada" e mandavam a pessoa para
+   * o login, várias vezes ao dia. Agora quem chega junto recebe o mesmo par
+   * que a primeira gerou, guardado pelo tempo da carência.
+   */
   async refresh(refreshToken: string, contexto?: ContextoDoCliente): Promise<TokenPair> {
+    const chave = chaveDoSucessor(hashToken(refreshToken));
+    const doCache = await this.sucessorGuardado(chave);
+    if (doCache) return doCache;
+    try {
+      const par = await this.renova(refreshToken, contexto);
+      await this.redis().set(chave, JSON.stringify(par), "PX", CARENCIA_EM_MS).catch(() => undefined);
+      return par;
+    } catch (erro) {
+      // A primeira ainda podia estar terminando: espera um pouco pelo par dela.
+      for (let tentativa = 0; tentativa < 10; tentativa++) {
+        await new Promise((resolve) => setTimeout(resolve, 200));
+        const dela = await this.sucessorGuardado(chave);
+        if (dela) return dela;
+      }
+      throw erro;
+    }
+  }
+
+  private async sucessorGuardado(chave: string): Promise<TokenPair | null> {
+    try {
+      const salvo = await this.redis().get(chave);
+      return salvo ? (JSON.parse(salvo) as TokenPair) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  private async renova(refreshToken: string, contexto?: ContextoDoCliente): Promise<TokenPair> {
     const tokenHash = hashToken(refreshToken);
     const stored = await this.prisma.refreshToken.findUnique({
       where: { tokenHash },
