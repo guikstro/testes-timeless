@@ -10,6 +10,17 @@ import { EstadoDaConexao, EventoDoMotor, eventoDeConexao, eventoDeMensagem, ehRe
 /** Códigos de `DisconnectReason` do Baileys usados aqui. */
 const DESCONECTADO_PELO_CELULAR = 401;
 const REINICIO_APOS_PAREAR = 515;
+/** O número foi banido ou bloqueado: insistir não adianta e pode piorar. */
+const PROIBIDO = 403;
+/** Outra conexão abriu com a mesma sessão (comum por segundos durante uma publicação). */
+const SUBSTITUIDA = 440;
+
+/** Espera antes de cada nova tentativa: 2 s, 4 s, 8 s... até 2 min, para sempre enquanto o número estiver pareado. */
+export function esperaDaTentativa(tentativa: number): number {
+  return Math.min(120_000, 1000 * 2 ** Math.min(Math.max(tentativa, 1), 7));
+}
+/** De quanto em quanto tempo a vigilância confere se algum número pareado ficou sem conexão. */
+const VIGILANCIA_A_CADA_MS = 2 * 60 * 1000;
 
 /** O Baileys escreve muito no log; o que importa aqui já vira evento ou erro. */
 const LOG_SILENCIOSO = {
@@ -46,6 +57,11 @@ export class MotorWhatsApp implements OnApplicationBootstrap, OnApplicationShutd
   private readonly logger = new Logger(MotorWhatsApp.name);
   private readonly instancias = new Map<string, Instancia>();
   private readonly eventos = new EventEmitter();
+  /** Números já pareados: estes nunca ficam sem conexão por muito tempo (ver `vigia`). */
+  private readonly pareadas = new Set<string>();
+  private readonly tentativas = new Map<string, number>();
+  private readonly religando = new Map<string, NodeJS.Timeout>();
+  private vigilancia: NodeJS.Timeout | null = null;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -59,15 +75,51 @@ export class MotorWhatsApp implements OnApplicationBootstrap, OnApplicationShutd
   async onApplicationBootstrap(): Promise<void> {
     try {
       for (const instanceName of await instanciasComSessao(this.prisma)) {
-        await this.conecta(instanceName);
+        // Uma sessão com problema não pode impedir as outras de subir.
+        await this.conecta(instanceName).catch((erro) => this.religaDepois(instanceName, "subida", erro));
       }
     } catch (erro) {
       this.logger.error(JSON.stringify({ event: "whatsapp_reconexao_falhou", message: (erro as Error).message }));
     }
+    this.vigilancia = setInterval(() => this.vigia(), VIGILANCIA_A_CADA_MS);
+    this.vigilancia.unref?.();
+  }
+
+  /**
+   * Rede de segurança: número pareado sem conexão e sem religação marcada é
+   * religado aqui. Cobre a queda que escapou de todos os outros caminhos.
+   */
+  private vigia(): void {
+    for (const instanceName of this.pareadas) {
+      if (this.instancias.has(instanceName) || this.religando.has(instanceName)) continue;
+      this.logger.warn(JSON.stringify({ event: "whatsapp_vigilancia_religou", instanceName }));
+      this.conecta(instanceName).catch((erro) => this.religaDepois(instanceName, "vigilância", erro));
+    }
+  }
+
+  /** Marca uma nova tentativa com espera crescente. Uma por número: não empilha. */
+  private religaDepois(instanceName: string, motivo: string, erro?: unknown, esperaMinima = 0): void {
+    if (this.religando.has(instanceName)) return;
+    const tentativa = (this.tentativas.get(instanceName) ?? 0) + 1;
+    this.tentativas.set(instanceName, tentativa);
+    const espera = Math.max(esperaMinima, esperaDaTentativa(tentativa));
+    this.logger.warn(
+      JSON.stringify({ event: "whatsapp_religando", instanceName, motivo, tentativa, esperaMs: espera, message: (erro as Error | undefined)?.message }),
+    );
+    const timer = setTimeout(() => {
+      this.religando.delete(instanceName);
+      this.conecta(instanceName).catch((falha) => this.religaDepois(instanceName, "tentativa falhou", falha));
+    }, espera);
+    timer.unref?.();
+    this.religando.set(instanceName, timer);
   }
 
   /** Fecha as conexões sem deslogar: a sessão fica salva para a próxima subida. */
   onApplicationShutdown(): void {
+    if (this.vigilancia) clearInterval(this.vigilancia);
+    for (const timer of this.religando.values()) clearTimeout(timer);
+    this.religando.clear();
+    this.pareadas.clear();
     for (const { socket } of this.instancias.values()) socket.end(undefined);
     this.instancias.clear();
   }
@@ -116,6 +168,7 @@ export class MotorWhatsApp implements OnApplicationBootstrap, OnApplicationShutd
     });
     const instancia: Instancia = { socket, estado: "connecting", qr: null };
     this.instancias.set(instanceName, instancia);
+    if (state.creds.me) this.pareadas.add(instanceName);
 
     socket.ev.on("creds.update", salvaCredenciais);
     socket.ev.on("connection.update", (atualizacao) =>
@@ -214,6 +267,12 @@ export class MotorWhatsApp implements OnApplicationBootstrap, OnApplicationShutd
   async desconecta(instanceName: string): Promise<void> {
     const instancia = this.instancias.get(instanceName);
     this.instancias.delete(instanceName);
+    // Quem desconectou foi a pessoa: nada de religar sozinho.
+    this.pareadas.delete(instanceName);
+    this.tentativas.delete(instanceName);
+    const timer = this.religando.get(instanceName);
+    if (timer) clearTimeout(timer);
+    this.religando.delete(instanceName);
 
     if (instancia) {
       // Sem ouvinte, o "close" do logout não vira evento: quem desconectou foi
@@ -234,7 +293,11 @@ export class MotorWhatsApp implements OnApplicationBootstrap, OnApplicationShutd
     if (!connection) return;
 
     instancia.estado = connection;
-    if (connection === "open") instancia.qr = null;
+    if (connection === "open") {
+      instancia.qr = null;
+      this.pareadas.add(instanceName);
+      this.tentativas.delete(instanceName);
+    }
     if (connection === "close") this.aoFechar(instanceName, instancia, lastDisconnect?.error, jaPareado);
 
     this.emite(eventoDeConexao(instanceName, connection));
@@ -251,14 +314,22 @@ export class MotorWhatsApp implements OnApplicationBootstrap, OnApplicationShutd
     const codigo = (erro as { output?: { statusCode?: number } } | undefined)?.output?.statusCode;
     // Registrado para a próxima vez que o QR "não aparecer": o código diz o porquê.
     this.logger.log(JSON.stringify({ event: "whatsapp_conexao_fechou", instanceName, codigo, jaPareado }));
-    if (codigo === DESCONECTADO_PELO_CELULAR) {
-      void apagaSessaoDoBanco(instanceName, this.prisma);
+    if (codigo === DESCONECTADO_PELO_CELULAR || codigo === PROIBIDO) {
+      // Saiu pelo celular, ou o número foi bloqueado: só um QR novo resolve.
+      this.pareadas.delete(instanceName);
+      this.tentativas.delete(instanceName);
+      if (codigo === DESCONECTADO_PELO_CELULAR) void apagaSessaoDoBanco(instanceName, this.prisma);
       return;
     }
-    if (jaPareado || codigo === REINICIO_APOS_PAREAR) {
-      this.conecta(instanceName).catch((falha) =>
-        this.logger.error(JSON.stringify({ event: "whatsapp_reconexao_falhou", instanceName, message: falha.message })),
-      );
+    if (codigo === REINICIO_APOS_PAREAR) {
+      // Pedido normal do WhatsApp logo depois de parear: religa na hora.
+      this.conecta(instanceName).catch((falha) => this.religaDepois(instanceName, "reinício após parear", falha));
+      return;
+    }
+    if (jaPareado || this.pareadas.has(instanceName)) {
+      // Outra cópia da API abriu a mesma sessão (publicação em andamento):
+      // espera ela terminar em vez de disputar e derrubar as duas.
+      this.religaDepois(instanceName, `queda ${codigo ?? "sem código"}`, erro, codigo === SUBSTITUIDA ? 30_000 : 0);
     }
   }
 
