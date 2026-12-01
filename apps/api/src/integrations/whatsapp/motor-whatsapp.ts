@@ -80,6 +80,24 @@ export class MotorWhatsApp implements OnApplicationBootstrap, OnApplicationShutd
     });
   }
 
+  /**
+   * A versão do WhatsApp Web que o Baileys anuncia. A que vem no pacote envelhece
+   * e o WhatsApp passa a recusar o pareamento (405, sem QR). Busca a atual e
+   * guarda por 6 h; se a busca falhar, usa a última conhecida ou a do pacote.
+   */
+  private versaoEmCache: { versao: [number, number, number]; em: number } | null = null;
+  private async versaoDoWhatsApp(baileys: typeof import("baileys")): Promise<[number, number, number] | undefined> {
+    if (this.versaoEmCache && Date.now() - this.versaoEmCache.em < 6 * 60 * 60 * 1000) return this.versaoEmCache.versao;
+    try {
+      const { version } = await baileys.fetchLatestBaileysVersion();
+      this.versaoEmCache = { versao: version as [number, number, number], em: Date.now() };
+      return this.versaoEmCache.versao;
+    } catch (erro) {
+      this.logger.warn(JSON.stringify({ event: "whatsapp_versao_nao_obtida", message: (erro as Error).message }));
+      return this.versaoEmCache?.versao;
+    }
+  }
+
   /** Abre a conexão da instância. Se já estiver aberta ou abrindo, não faz nada. */
   async conecta(instanceName: string): Promise<void> {
     if (this.instancias.has(instanceName)) return;
@@ -89,6 +107,8 @@ export class MotorWhatsApp implements OnApplicationBootstrap, OnApplicationShutd
     const { state, salvaCredenciais } = await carregaSessaoDoBanco(instanceName, this.prisma, this.cifra, baileys);
 
     const socket = baileys.makeWASocket({
+      // Sem a versão atual, o WhatsApp recusa a conexão (405) antes de mandar o QR.
+      version: await this.versaoDoWhatsApp(baileys),
       auth: { creds: state.creds, keys: baileys.makeCacheableSignalKeyStore(state.keys, LOG_SILENCIOSO) },
       logger: LOG_SILENCIOSO,
       // Sem isto o celular para de tocar notificação enquanto a API estiver conectada.
@@ -229,6 +249,8 @@ export class MotorWhatsApp implements OnApplicationBootstrap, OnApplicationShutd
     if (this.instancias.get(instanceName) === instancia) this.instancias.delete(instanceName);
 
     const codigo = (erro as { output?: { statusCode?: number } } | undefined)?.output?.statusCode;
+    // Registrado para a próxima vez que o QR "não aparecer": o código diz o porquê.
+    this.logger.log(JSON.stringify({ event: "whatsapp_conexao_fechou", instanceName, codigo, jaPareado }));
     if (codigo === DESCONECTADO_PELO_CELULAR) {
       void apagaSessaoDoBanco(instanceName, this.prisma);
       return;
