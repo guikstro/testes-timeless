@@ -43,9 +43,12 @@ describe("AnalyticsService", () => {
     prisma.lead.findMany.mockResolvedValueOnce([
       { id: "lead-1", status: "NEW", firstContactAt: recebido, qualifiedAt: null, wonAt: null, meetingScheduledAt: null, disqualifiedAt: null, sales: [], attribution: null },
     ]);
-    prisma.$queryRaw.mockResolvedValue([
-      { leadId: "lead-1", primeiroRecebido: recebido, primeiraResposta: respondido, ultimoSentido: "OUTBOUND" },
-    ]);
+    // A primeira consulta é a do atendimento; a segunda, a da caixa de entrada.
+    prisma.$queryRaw
+      .mockResolvedValueOnce([
+        { leadId: "lead-1", primeiroRecebido: recebido, primeiraResposta: respondido, ultimoSentido: "OUTBOUND" },
+      ])
+      .mockResolvedValueOnce([]);
 
     const resultado = await service.overview("org-1", 30);
 
@@ -55,20 +58,23 @@ describe("AnalyticsService", () => {
     expect(resultado.atendimento.aguardando).toBe(0);
   });
 
-  it("conta como aguardando o lead cuja última mensagem é dele", async () => {
+  it("conta como aguardando pela mesma regra da caixa de entrada, no período", async () => {
     const { service, prisma } = buildService();
     const recebido = new Date("2026-01-01T12:00:00Z");
     prisma.lead.findMany.mockResolvedValueOnce([
       { id: "lead-1", status: "NEW", firstContactAt: recebido, qualifiedAt: null, wonAt: null, meetingScheduledAt: null, disqualifiedAt: null, sales: [], attribution: null },
     ]);
-    prisma.$queryRaw.mockResolvedValue([
-      { leadId: "lead-1", primeiroRecebido: recebido, primeiraResposta: null, ultimoSentido: "INBOUND" },
-    ]);
+    prisma.$queryRaw
+      .mockResolvedValueOnce([{ leadId: "lead-1", primeiroRecebido: recebido, primeiraResposta: null, ultimoSentido: "INBOUND" }])
+      .mockResolvedValueOnce([{ id: "conv-1" }]);
 
     const resultado = await service.overview("org-1", 30);
 
     expect(resultado.atendimento.aguardando).toBe(1);
     expect(resultado.atendimento.semResposta).toBe(1);
+    // A consulta da caixa recebe o recorte do período.
+    const sql = prisma.$queryRaw.mock.calls[1][0] as { values: unknown[] };
+    expect(sql.values.filter((v) => v instanceof Date).length).toBeGreaterThanOrEqual(3);
   });
 
   it("escopa a consulta à organização de quem pediu", async () => {

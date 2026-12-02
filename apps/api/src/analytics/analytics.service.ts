@@ -1,6 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { PrismaService } from "../common/prisma/prisma.service";
 import { MetricasService } from "../metricas/metricas.service";
+import { buscaCaixaDeEntrada } from "../conversations/caixa-de-entrada";
 import type { Metricas } from "../metricas/calculo";
 import {
   agregaChegadas,
@@ -333,8 +334,10 @@ export class AnalyticsService {
     });
     const respondidos = tempos.filter((t) => t !== null).length;
 
-    const aguardando = leads.filter(
-      (lead) => atendimentoDosLeads.get(lead.id)?.ultimoSentido === "INBOUND",
+    // A mesma conta do "Responder" e da caixa de entrada: a última mensagem é
+    // do contato, há mais de 30 minutos, e a espera começou no período.
+    const aguardando = (
+      await buscaCaixaDeEntrada(this.prisma, organizationId, { status: "awaiting", agora: to, esperaEntre: { inicio: from, fim: to } })
     ).length;
 
     const metricas = await this.metricasService.doPeriodo(organizationId, { de: diaCivilLocal(from), ate: diaCivilLocal(to) });

@@ -43,6 +43,11 @@ export interface OpcoesDaCaixa {
   search?: string;
   /** Referência de tempo, para o corte de atraso ser determinístico em teste. */
   agora?: Date;
+  /**
+   * Só esperas que começaram neste intervalo. É o período global: "Atrasadas"
+   * mostra quem ficou sem resposta no período, e não desde sempre.
+   */
+  esperaEntre?: { inicio: Date; fim: Date };
 }
 
 /**
@@ -95,7 +100,9 @@ export async function buscaCaixaDeEntrada(
     filtro === "unread"
       ? Prisma.sql`WHERE COALESCE(p.nao_respondidas, 0) > 0`
       : filtro === "awaiting"
-        ? Prisma.sql`WHERE p.espera_desde IS NOT NULL AND p.espera_desde <= ${limiteDoAtraso}`
+        ? Prisma.sql`WHERE p.espera_desde IS NOT NULL AND p.espera_desde <= ${limiteDoAtraso}
+            AND c.disqualified_at IS NULL AND c.fora_das_metricas = false
+            ${opcoes.esperaEntre ? Prisma.sql`AND p.espera_desde BETWEEN ${opcoes.esperaEntre.inicio} AND ${opcoes.esperaEntre.fim}` : Prisma.empty}`
         : Prisma.empty;
 
   /*
@@ -120,7 +127,8 @@ export async function buscaCaixaDeEntrada(
              l.normalized_phone,
              l.raw_phone,
              l.status,
-             l.disqualified_at
+             l.disqualified_at,
+             l.fora_das_metricas
       FROM conversations c
       JOIN leads l ON l.id = c.lead_id
       WHERE c.organization_id = ${organizationId}

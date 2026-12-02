@@ -1,5 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { PrismaService } from "../common/prisma/prisma.service";
+import { fimDoDia, inicioDoDia } from "../common/tempo";
 import { buscaCaixaDeEntrada, TETO_DE_CONVERSAS } from "./caixa-de-entrada";
 import { FiltroDaCaixa, montaItem } from "./conversation-list";
 
@@ -18,10 +19,17 @@ export class ConversationsService {
    */
   async list(
     organizationId: string,
-    opcoes: { status?: FiltroDaCaixa; search?: string; agora?: Date } = {},
+    opcoes: { status?: FiltroDaCaixa; search?: string; agora?: Date; de?: string; ate?: string } = {},
   ) {
     const agora = opcoes.agora ?? new Date();
-    const linhas = await buscaCaixaDeEntrada(this.prisma, organizationId, { ...opcoes, agora });
+    const esperaEntre =
+      opcoes.de && opcoes.ate ? { inicio: inicioDoDia(opcoes.de), fim: fimDoDia(opcoes.ate) } : undefined;
+    const linhas = await buscaCaixaDeEntrada(this.prisma, organizationId, {
+      status: opcoes.status,
+      search: opcoes.search,
+      agora,
+      esperaEntre,
+    });
 
     return {
       conversations: linhas.map((linha) => montaItem(linha, agora)),

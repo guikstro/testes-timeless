@@ -146,11 +146,11 @@ export default async function DashboardPage({
   // agora. As outras abas são o "relatório completo", um clique adiante.
 
   if (simples) {
-    // A mesma lista que o "Responder" abre: quem espera há mais de 30 minutos,
-    // em qualquer conversa, e não só entre os leads que chegaram no período.
+    // A mesma regra do "Responder": quem espera há mais de 30 minutos, com a
+    // espera começada no período escolhido.
     const espera =
       medicao === "medido"
-        ? await apiFetch<{ total: number; truncado: boolean }>("/conversations?status=awaiting").catch(() => null)
+        ? await apiFetch<{ total: number; truncado: boolean }>(`/conversations?status=awaiting&de=${de}&ate=${ate}`).catch(() => null)
         : null;
     const comLocal = temPresencaLocal(organization.foco);
     return (

@@ -299,17 +299,18 @@ function ConteudoDoBloco({
   onAltera: (m: Partial<Bloco>) => void;
 }) {
   const t = overview.totals;
+  const m = overview.metricas;
   const c = overview.comparacao;
   const serie = overview.daily.map((p) => p.leads);
   switch (bloco.tipo) {
     case "numero-leads":
-      return <StatCard rotulo="Leads" numero={t.leads} delta={c.leads.delta} anterior={c.leads.anterior} serie={serie} />;
+      return <StatCard rotulo="Conversas" numero={m.conversas} delta={c.leads.delta} anterior={c.leads.anterior} serie={serie} />;
     case "numero-qualificados":
       return <StatCard rotulo="Qualificados" numero={t.qualified} delta={c.qualified.delta} anterior={c.qualified.anterior} />;
     case "numero-clientes":
-      return <StatCard rotulo="Clientes" numero={t.clientes} delta={c.clientes.delta} anterior={c.clientes.anterior} serie={overview.daily.map((p) => p.won)} />;
+      return <StatCard rotulo="Clientes" numero={m.clientes} delta={c.clientes.delta} anterior={c.clientes.anterior} serie={overview.daily.map((p) => p.won)} />;
     case "numero-faturamento":
-      return <StatCard rotulo="Faturamento" numero={t.revenueCents / 100} formato="moeda" delta={c.revenueCents.delta} anterior={c.revenueCents.anterior / 100} />;
+      return <StatCard rotulo="Faturamento" numero={m.receitaConfirmadaCentavos / 100} formato="moeda" delta={c.revenueCents.delta} anterior={c.revenueCents.anterior / 100} />;
     case "grafico-diario":
       return (
         <Caixa titulo="Leads por dia">

@@ -20,7 +20,13 @@ export default async function MeuPainelPage({ searchParams }: { searchParams: Pr
   const [overview, painel, links] = await Promise.all([
     apiFetch<Overview>(`/analytics/overview?days=${days}`),
     apiFetch<{ blocos: Bloco[]; padrao: boolean }>("/painel"),
-    apiFetch<{ items: LinkDoPainel[] }>("/tracking-links?limit=100").catch(() => ({ items: [] })),
+    // O funil do período, e não o total da vida do link: cliques reais (sem
+    // robôs nem repetidos) e conversas, na mesma janela dos outros blocos.
+    apiFetch<{ links: { id: string; nome: string; cliques: number; conversas: number }[] }>(`/tracking-links/funil?days=${days}`)
+      .then(({ links: doPeriodo }) => ({
+        items: doPeriodo.map<LinkDoPainel>((l) => ({ id: l.id, name: l.nome, code: "", _count: { clicks: l.cliques }, leads: l.conversas })),
+      }))
+      .catch(() => ({ items: [] as LinkDoPainel[] })),
   ]);
 
   return (
