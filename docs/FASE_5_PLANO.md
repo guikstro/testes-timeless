@@ -1,0 +1,63 @@
+# Fase 5: IA dentro do painel (Gemini)
+
+Plano para aprovação. Nada é feito antes do OK, e nada sobe sem "pode subir".
+
+## 1. Como pagar (ou não pagar) a IA
+
+Conferido em 02/12/2026 nas páginas do Google:
+
+| Caminho | Custo | O que o Google faz com o que enviamos |
+|---|---|---|
+| **Chave grátis** (Google AI Studio, sem cobrança) | zero | Usa o conteúdo para melhorar os produtos dele, e **pessoas do Google podem ler** as perguntas e as respostas. Os limites diários mudam sem aviso; a Flash grátis já caiu de 250 para 20 pedidos por dia em 2025. |
+| **Chave paga com os créditos do Google AI Pro** | US$ 10 por mês em créditos inclusos na assinatura, mais um depósito mínimo de US$ 5 na conta do Google Cloud (único) | Termos de processador de dados: não treina com o conteúdo, sem revisão humana. |
+| Assinatura do ChatGPT ou do Claude | não serve | Assinatura de chat não dá chave de API para um servidor; os termos proíbem esse uso. |
+
+Por isso o plano usa **duas pistas**, e cada recurso vai na pista certa:
+
+- **Pista grátis**: só números agregados (conversas, vendas, investido, custo). Nenhum nome, telefone ou texto de conversa sai do painel.
+- **Pista paga** (créditos do AI Pro): tudo o que lê texto de conversa. Os clientes da Quezado falam de processos com o escritório; mandar isso para revisão humana do Google é um problema de LGPD e de sigilo profissional. Sem a chave paga, esses recursos ficam nas regras de hoje, sem IA.
+
+Conta de custo na pista paga (modelo Flash-Lite, preço atual de US$ 0,30 por milhão de tokens de entrada e US$ 2,50 de saída): uma leitura de conversa com uns 1.500 tokens de entrada e 100 de saída custa cerca de US$ 0,0007. Os US$ 10 do mês pagam umas 14 mil leituras. Lendo a conversa uma vez a cada pausa (e não a cada mensagem), dá folga larga para a Quezado e para mais clientes. O Google anunciou aumento de preço de alguns modelos em 01/01/2027; o modelo fica numa variável (`GEMINI_MODELO`) para trocar sem mexer no código.
+
+## 2. O que já existe
+
+- `apps/api/src/assistente/busca.service.ts` chama a Gemini por `fetch` quando há `GEMINI_API_KEY`. Hoje a chave não está no Render, então está desligado. Quando liga, manda **trechos de mensagens com nome do contato**: isso muda nesta fase.
+- O classificador de conversas (`classification/`) e o de vendas (`sales/sale-classifier.ts`) funcionam por regra fixa, sem IA.
+- `Lead.origemSugerida` existe desde a Fase 1, sem nada ligado.
+- O "Gerar com IA" do Relatório só monta um prompt para colar no ChatGPT.
+- A Auditoria já registra ações; a IA passa a registrar nela também.
+
+## 3. Divisão em 5A e 5B
+
+### 5A: a base e o que roda grátis
+
+1. **Camada de provedor** em `apps/api/src/ia/` com `@google/genai`: um ponto único que escolhe a pista (grátis ou paga), aplica o limite do mês, mede tokens e trata falha (limite estourado ou chave ausente vira "IA indisponível agora", e a tela continua funcionando sem ela).
+2. **Registro de uso**: tabela `ia_usos` (cliente, recurso, pista, modelo, tokens de entrada e saída, custo estimado, data). Migration com `down.sql`. Limite mensal por cliente em Ajustes, com padrão de US$ 2. Na visão do gestor, o gasto de cada cliente no mês.
+3. **Chat do painel** no lugar do ⌘K: a IA chama funções sobre a camada única de métricas (`/metricas`) e responde só com o que elas devolvem. Sem dado, diz que não há. Pode responder com uma tabela curta. A busca de texto nas mensagens continua, mas os trechos aparecem para você na tela e **não vão para a IA**.
+4. **Relatório**: botão "Escrever análise" que gera no próprio painel o texto no formato Observação → Interpretação → Impacto → Decisão, só com os números do período. O prompt para o ChatGPT continua disponível.
+5. **Recomendações do Início**: o bloco "O que fazer" ganha a leitura da IA sobre os números, mantendo as regras atuais como reserva.
+
+Tudo da 5A funciona com a chave grátis.
+
+### 5B: leitura das conversas (só com a chave paga)
+
+1. **Etapa do Kanban**: depois de 10 minutos sem mensagem nova, a IA lê a conversa e propõe a etapa (novo, em atendimento, qualificado, agendado, venda, perdido com motivo), seguindo as regras de Ajustes → Negócio. O card muda com o selo "movido pela IA · desfazer". A IA nunca marca venda confirmada.
+2. **Venda "A confirmar"**: sinais como valor, "fechado", pedido de Pix, comprovante ou contrato criam a venda em "A confirmar" com o trecho da conversa como evidência. Confirmação em um clique.
+3. **Origem sugerida**: lê a primeira mensagem das conversas sem rastro ("vi seu anúncio", "vim pelo Google") e preenche `origemSugerida` com o selo "sugerida pela IA". Não entra nos números até alguém aceitar.
+4. Toda ação da IA vai para a Auditoria, com o "desfazer" registrado também.
+
+O item 7 do pedido original (Conteúdo cruzando posts do Instagram) depende da Meta, que está fora do escopo. Fica para depois.
+
+## 4. Regras que valem para a fase
+
+- A IA sugere e o humano confirma tudo que mexe em dinheiro, venda confirmada ou campanha.
+- Chaves só no `.env` e no Render, coladas por você: `GEMINI_API_KEY` (grátis), `GEMINI_API_KEY_PAGA` (créditos do AI Pro), `GEMINI_MODELO`. O `.env.example` ganha as três no começo da fase.
+- Sem chave, nada quebra: cada tela volta ao comportamento de hoje.
+- Testes com a IA simulada (nenhum teste chama o Google), mais um roteiro de conferência com a chave real no local.
+
+## 5. Decisões que preciso de você
+
+1. Qual plano você já paga: Google AI Pro, ChatGPT ou Claude? Se for o AI Pro, a 5B usa os créditos dele; se for outro, a 5B precisa de um cartão no Google Cloud (custo estimado de poucos dólares por mês) ou fica de fora.
+2. Concorda que a leitura de conversas (5B) só liga com a chave paga, nunca com a grátis?
+3. O limite padrão de US$ 2 por cliente no mês está bom?
+4. No Kanban, a IA move o card sozinha com "desfazer" (como no pedido original) ou só sugere e você aceita?
