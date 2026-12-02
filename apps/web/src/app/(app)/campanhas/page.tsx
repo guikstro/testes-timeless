@@ -7,6 +7,7 @@ import { Frescor } from "@/components/ui/frescor";
 import { leMetricas, metricasDoConjunto, sugereConjunto } from "@/lib/campanhas/metricas";
 import { leObjetivo } from "@/lib/campanhas/resultado";
 import { OBJETIVOS_DO_NEGOCIO, PerfilDoNegocio } from "@/lib/perfil-do-negocio";
+import { vocabularioAtual } from "@/lib/vocabulario-atual";
 import { CampanhasView } from "./campanhas-view";
 import { buscaCampanhas, comparacaoDoDetalhe, montaLinhas } from "./dados-por-resultado";
 
@@ -54,6 +55,7 @@ export default async function CampanhasPage({ searchParams }: { searchParams: Pr
       .catch(() => null),
   ]);
   const { dados } = busca;
+  const vocabulario = await vocabularioAtual();
 
   // Todos os leads do período, e não só os ligados a campanha: um lead sem
   // campanha também prova que o WhatsApp estava recebendo.
@@ -83,10 +85,11 @@ export default async function CampanhasPage({ searchParams }: { searchParams: Pr
       sugestao={sugestao}
       busca={query.toString()}
       nomeDoCliente={organization.name}
-      linhas={montaLinhas(busca, { medido: medicao === "medido", foco: organization.foco })}
+      linhas={montaLinhas(busca, { medido: medicao === "medido", foco: organization.foco, vocabulario })}
       objetivoInicial={leObjetivo(params.objetivo)}
       comparacaoEscolhida={comparacao}
       perfilDoNegocio={resumoDoPerfil(perfil)}
+      vocabulario={vocabulario}
     />
   );
 }

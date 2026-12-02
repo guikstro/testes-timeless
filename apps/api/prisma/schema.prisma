@@ -192,6 +192,7 @@ model Organization {
   pushSubscriptions    PushSubscription[]
   notifications        Notification[]
   budgets              Budget[]
+  recargas             AdTopUp[]
   mudancasNoAnuncio    MudancaNoAnuncio[]
   /**
    * Estas duas guardavam `organization_id` como coluna solta, sem chave
@@ -1136,6 +1137,11 @@ enum AuditAction {
   BUDGET_CREATED
   BUDGET_UPDATED
   BUDGET_DELETED
+  /**
+   * Recarga de conta pré-paga (Pix ou boleto no Google Ads) registrada à mão.
+   */
+  AD_TOPUP_CREATED
+  AD_TOPUP_DELETED
 
   // Dados que mudam o que os números dizem.
   CAMPAIGN_CREATED
@@ -1499,6 +1505,30 @@ model Ad {
  * `ate` é opcional porque as duas formas reais são diferentes: verba mensal
  * tem fim de mês, e depósito de crédito vale até acabar.
  */
+/**
+ * Dinheiro colocado numa conta de anúncios pré-paga.
+ * O Google não informa o saldo de conta paga por Pix ou boleto em API
+ * nenhuma, então o saldo sai daqui: o que foi recarregado menos o que a
+ * plataforma gastou desde a primeira recarga registrada.
+ */
+model AdTopUp {
+  id             String     @id @default(uuid())
+  organizationId String     @map("organization_id")
+  platform       AdPlatform
+  amountCents    Int        @map("amount_cents")
+  /**
+   * Dia civil em que o dinheiro entrou na conta.
+   */
+  paidOn         DateTime   @map("paid_on") @db.Date
+  note           String?
+  createdAt      DateTime   @default(now()) @map("created_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, platform, paidOn])
+  @@map("ad_top_ups")
+}
+
 model Budget {
   id             String    @id @default(uuid())
   organizationId String    @map("organization_id")

@@ -1,3 +1,4 @@
+import type { Vocabulario } from "../vocabulario";
 import { Trabalho } from "./trabalho";
 
 /**
@@ -104,9 +105,13 @@ function com(resultado: Omit<Resultado, "atencao">): Resultado {
 export function resultadoDaCampanha(
   objetivo: Objetivo,
   n: NumerosDaCampanha,
-  opcoes: { medido: boolean; loja?: AcoesNaLoja | null },
+  opcoes: { medido: boolean; loja?: AcoesNaLoja | null; vocabulario?: Pick<Vocabulario, "fechado" | "fechados"> },
 ): Resultado {
   const pouca = poucaAmostra(n);
+  // O resultado no idioma do negócio: contrato, paciente, pedido, matrícula...
+  const um = opcoes.vocabulario?.fechado ?? "venda";
+  const varios = opcoes.vocabulario?.fechados.toLowerCase() ?? "vendas";
+  const coletando = { texto: "Ainda coletando dados", tom: "neutro" as const };
 
   if (objetivo === "audiencia") {
     if (n.visualizacoesDeVideo && n.visualizacoesDeVideo > 0) {
@@ -152,7 +157,7 @@ export function resultadoDaCampanha(
       detalhe: `${outra ? `${outra}. ` : ""}Visitas à loja não medidas`,
       custoCentavos: divide(n.gastoCentavos, principal),
       conclusao: pouca
-        ? { texto: "Ainda com pouca amostra", tom: "neutro" }
+        ? coletando
         : principal > 0
           ? { texto: "Trazendo pessoas à loja", tom: "bom" }
           : { texto: "Sem ligação nem rota no período", tom: "ruim" },
@@ -164,7 +169,7 @@ export function resultadoDaCampanha(
     const conversas = n.conversasNaPlataforma;
     return com({
       valor: conversas ?? n.cliques,
-      unidade: conversas !== null ? ["conversa aberta", "conversas abertas"] : ["clique", "cliques"],
+      unidade: conversas !== null ? ["conversa iniciada", "conversas iniciadas"] : ["clique", "cliques"],
       detalhe: contadoPor(n.plataforma),
       custoCentavos: divide(n.gastoCentavos, conversas ?? n.cliques),
       conclusao: null,
@@ -175,11 +180,11 @@ export function resultadoDaCampanha(
     const semValor = n.vendasSemValor > 0 ? `, ${contagem(n.vendasSemValor, "sem valor informado", "sem valor informado")}` : "";
     return com({
       valor: n.vendas,
-      unidade: ["venda confirmada", "vendas confirmadas"],
+      unidade: [um, varios],
       detalhe:
-        n.receitaCentavos > 0 ? `${reais(n.receitaCentavos)} de receita atribuída${semValor}` : "Valor das vendas não informado",
+        n.receitaCentavos > 0 ? `${reais(n.receitaCentavos)} em receita atribuída${semValor}` : "Valor ainda não informado",
       custoCentavos: divide(n.gastoCentavos, n.vendas),
-      conclusao: pouca ? { texto: "Ainda com pouca amostra", tom: "neutro" } : { texto: "Trazendo vendas", tom: "bom" },
+      conclusao: pouca ? coletando : { texto: `Gerando ${varios}`, tom: "bom" },
     });
   }
 
@@ -189,13 +194,13 @@ export function resultadoDaCampanha(
     const maduro = (n.diasAtivos ?? 0) >= 14 && n.leads >= 10;
     return com({
       valor: n.leads,
-      unidade: ["contato", "contatos"],
-      detalhe: "Nenhuma venda confirmada ainda",
+      unidade: ["conversa", "conversas"],
+      detalhe: `Nenhuma virou ${um} ainda`,
       custoCentavos: divide(n.gastoCentavos, n.leads),
       conclusao: pouca
-        ? { texto: "Ainda com pouca amostra", tom: "neutro" }
+        ? coletando
         : maduro
-          ? { texto: "Contatos sem venda até agora", tom: "atencao" }
+          ? { texto: `Conversas sem ${um} até agora`, tom: "atencao" }
           : null,
     });
   }
@@ -203,22 +208,22 @@ export function resultadoDaCampanha(
   const conversas = n.conversasNaPlataforma ?? 0;
   return com({
     valor: 0,
-    unidade: ["contato", "contatos"],
+    unidade: ["conversa", "conversas"],
     detalhe:
       conversas > 0
-        ? `${contagem(conversas, "conversa aberta", "conversas abertas")} contadas pela plataforma`
+        ? `${NOME_DA_PLATAFORMA[n.plataforma] ?? "A plataforma"} registrou ${contagem(conversas, "conversa iniciada", "conversas iniciadas")}`.replace(/^Meta/, "A Meta").replace(/^Google/, "O Google")
         : n.cliques
-          ? `${contagem(n.cliques, "clique", "cliques")} no anúncio`
-          : "Nenhum contato no período",
+          ? `${contagem(n.cliques, "clique", "cliques")} no anúncio, nenhuma conversa`
+          : "Nenhuma conversa no período",
     custoCentavos: null,
     // Conversa aberta que não chegou como contato aponta para o rastreio, e
     // não para a campanha: é atenção, e não "ruim".
     conclusao: pouca
-      ? { texto: "Ainda com pouca amostra", tom: "neutro" }
+      ? coletando
       : conversas > 0
-        ? { texto: "Conversas abertas não chegaram como contato", tom: "atencao" }
+        ? { texto: "Conversas sem rastreio: confira o link", tom: "atencao" }
         : n.gastoCentavos > 0
-          ? { texto: "Gastando sem contato", tom: "ruim" }
+          ? { texto: "Investindo sem gerar conversa", tom: "ruim" }
           : null,
   });
 }

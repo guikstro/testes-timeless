@@ -189,6 +189,10 @@ export function descreveRegistro(r: Pick<RegistroDeAuditoria, "action" | "entity
       return `Alterou a verba de ${dinheiro(antes.valorCentavos)} para ${dinheiro(depois.valorCentavos)}${periodo(depois)}`;
     case "BUDGET_DELETED":
       return `Excluiu a verba de ${dinheiro(antes.valorCentavos)}${periodo(antes)}`;
+    case "AD_TOPUP_CREATED":
+      return `Registrou recarga de ${dinheiro(depois.valorCentavos)} na conta ${depois.plataforma === "GOOGLE" ? "do Google Ads" : "da Meta"}`;
+    case "AD_TOPUP_DELETED":
+      return `Excluiu a recarga de ${dinheiro(antes.valorCentavos)} da conta ${antes.plataforma === "GOOGLE" ? "do Google Ads" : "da Meta"}`;
 
     case "CAMPAIGN_CREATED":
       return `Criou a campanha ${entre(texto(depois.nome))} à mão`;

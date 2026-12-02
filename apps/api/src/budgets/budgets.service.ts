@@ -4,6 +4,8 @@ import { AppException } from "../common/exceptions/app-exception";
 import { situacaoDaVerba, SituacaoDaVerba } from "./calculo-da-verba";
 import { Autor, AuditoriaService } from "../auditoria/auditoria.service";
 import { SalvarVerbaDto } from "./dto/salvar-verba.dto";
+import { RegistrarRecargaDto } from "./dto/registrar-recarga.dto";
+import { primeiraRecarga, saldoPorRecargas } from "./saldo-das-contas";
 
 /**
  * A verba combinada com o cliente, e quanto dela já foi.
@@ -146,6 +148,71 @@ export class BudgetsService {
         HttpStatus.BAD_REQUEST,
       );
     }
+  }
+
+  /**
+   * As recargas das contas pré-pagas e o saldo que elas dão, por plataforma.
+   * Só a plataforma com recarga registrada tem saldo aqui; a Meta informa o
+   * próprio saldo na saúde da conta.
+   */
+  async recargas(organizationId: string) {
+    const recargas = await this.prisma.adTopUp.findMany({
+      where: { organizationId },
+      orderBy: { paidOn: "desc" },
+      take: 100,
+    });
+    const saldos: Record<string, ReturnType<typeof saldoPorRecargas>> = {};
+    for (const plataforma of ["GOOGLE", "META"] as const) {
+      const daPlataforma = recargas.filter((r) => r.platform === plataforma);
+      const desde = primeiraRecarga(daPlataforma);
+      if (!desde) continue;
+      const gasto = await this.prisma.adSpend.aggregate({
+        where: { date: { gte: desde }, campaign: { organizationId, platform: plataforma } },
+        _sum: { spendCents: true },
+      });
+      saldos[plataforma] = saldoPorRecargas(daPlataforma, gasto._sum.spendCents ?? 0);
+    }
+    return {
+      saldos,
+      recargas: recargas.map((r) => ({
+        id: r.id,
+        plataforma: r.platform,
+        valorCentavos: r.amountCents,
+        pagoEm: r.paidOn.toISOString().slice(0, 10),
+        observacao: r.note,
+      })),
+    };
+  }
+
+  async registrarRecarga(autor: Autor, dto: RegistrarRecargaDto) {
+    const recarga = await this.prisma.adTopUp.create({
+      data: {
+        organizationId: autor.organizationId,
+        platform: dto.plataforma,
+        amountCents: dto.valorCentavos,
+        paidOn: new Date(`${dto.pagoEm.slice(0, 10)}T00:00:00.000Z`),
+        note: dto.observacao?.trim() || null,
+      },
+    });
+    await this.auditoria.registra(autor, {
+      acao: "AD_TOPUP_CREATED",
+      entidade: "AdTopUp",
+      entidadeId: recarga.id,
+      depois: { plataforma: recarga.platform, valorCentavos: recarga.amountCents, pagoEm: dto.pagoEm.slice(0, 10) },
+    });
+    return recarga;
+  }
+
+  async removerRecarga(autor: Autor, id: string) {
+    const recarga = await this.prisma.adTopUp.findFirst({ where: { id, organizationId: autor.organizationId } });
+    if (!recarga) throw new AppException("RECARGA_NAO_ENCONTRADA", "Recarga não encontrada.", HttpStatus.NOT_FOUND);
+    await this.prisma.adTopUp.delete({ where: { id } });
+    await this.auditoria.registra(autor, {
+      acao: "AD_TOPUP_DELETED",
+      entidade: "AdTopUp",
+      entidadeId: id,
+      antes: { plataforma: recarga.platform, valorCentavos: recarga.amountCents, pagoEm: recarga.paidOn.toISOString().slice(0, 10) },
+    });
   }
 }
 

@@ -64,7 +64,7 @@ export function CanaisConectados({
 
 function EstadoDoCanal({ frescor }: { frescor: FrescorDaFonte | null }) {
   // Lançado à mão ou por planilha: não há sincronia para dizer de quando é.
-  if (!frescor) return <p className="text-apoio text-ink-mute">Lançado à mão</p>;
+  if (!frescor) return <p className="text-apoio text-ink-mute">Gasto informado pela equipe</p>;
   const quando = frescor.atualizadoEm ? `Atualizado ${tempoRelativo(frescor.atualizadoEm)}` : "Ainda sem envio";
   if (frescor.estado === "em-dia") return <p className="text-apoio text-ink-mute">{quando}</p>;
   return (
@@ -73,7 +73,7 @@ function EstadoDoCanal({ frescor }: { frescor: FrescorDaFonte | null }) {
         className={`h-1.5 w-1.5 shrink-0 rounded-full ${frescor.estado === "falha" ? "bg-red-500" : "bg-amber-500"}`}
         aria-hidden
       />
-      {frescor.estado === "falha" ? "A atualização falhou" : "Atualização atrasada"}
+      {frescor.estado === "falha" ? "Conexão com problema" : "Dados atrasados"}
       {frescor.atualizadoEm ? `, último dado ${tempoRelativo(frescor.atualizadoEm)}` : ""}
     </p>
   );

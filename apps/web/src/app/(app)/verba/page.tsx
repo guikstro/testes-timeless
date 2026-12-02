@@ -8,8 +8,16 @@ import { TabelaDeAnuncios } from "./tabela-de-anuncios";
 import { Identificacao } from "./identificacao";
 import { HistoricoDeVerbas } from "./historico-de-verbas";
 import { Procedencia } from "./procedencia";
-import { SaudeDaContaMeta } from "./saude-da-conta";
-import { Anuncios, SaudeDaConta, SituacaoDaVerba, Verba } from "./tipos";
+import { SaldoDasContas } from "./saldo-das-contas";
+import { ParaOndeFoi } from "./para-onde-foi";
+import { Anuncios, Recargas, SaudeDaConta, SituacaoDaVerba, Verba } from "./tipos";
+import { buscaCampanhas, comparacaoDoDetalhe, montaLinhas } from "../campanhas/dados-por-resultado";
+import { conexaoDoWhatsApp } from "@/lib/conexao-do-whatsapp";
+import { medicaoDeLeads } from "@/lib/medicao-de-leads";
+import { sessaoAtual } from "@/lib/sessao";
+import { vocabularioAtual } from "@/lib/vocabulario-atual";
+import type { Vocabulario } from "@/lib/vocabulario";
+import type { LinhaDeCampanha } from "../campanhas/linhas-por-resultado";
 import { pode } from "@/lib/permissoes";
 
 export const metadata = { title: "Verba do mês" };
@@ -43,13 +51,23 @@ export default async function VerbaPage({ searchParams }: { searchParams: Promis
   const agora = mesAtual();
   const periodo = leIntervalo(params.de, params.ate) ?? intervaloDoMes(agora.ano, agora.mes);
 
-  const [situacao, verbas, dados, sessao, saude] = await Promise.all([
+  const { organization } = await sessaoAtual();
+  const [situacao, verbas, dados, sessao, saude, recargas, busca, conexao, vocabulario] = await Promise.all([
     apiFetch<SituacaoDaVerba | null>("/verbas/resumo"),
     apiFetch<Verba[]>("/verbas"),
     apiFetch<Anuncios>(`/analytics/anuncios?de=${periodo.de}&ate=${periodo.ate}`),
     apiFetch<{ capacidades: string[] }>("/auth/session"),
     apiFetch<SaudeDaConta | null>("/integrations/meta/saude"),
+    // Opcionais: sem eles a tela continua, só sem o saldo do Google e sem a lista por campanha.
+    apiFetch<Recargas>("/verbas/recargas").catch(() => null),
+    buscaCampanhas({ periodo, comparacao: comparacaoDoDetalhe(periodo, null), foco: organization.foco }).catch(() => null),
+    conexaoDoWhatsApp(),
+    vocabularioAtual(),
   ]);
+  const medido =
+    busca !== null &&
+    medicaoDeLeads({ conexao, ate: periodo.ate, leads: busca.dados.totais.leads + busca.dados.semCampanha.atual }) === "medido";
+  const linhas = busca ? montaLinhas(busca, { medido, foco: organization.foco, vocabulario }) : [];
 
   /*
     Quem atende lê tudo e não escreve nada. Esconder o botão é cortesia: a
@@ -60,6 +78,9 @@ export default async function VerbaPage({ searchParams }: { searchParams: Promis
 
   const hoje = hojeEmBrasilia();
   const mesesRecentes = ultimosMeses(6);
+  // O ritmo de gasto só faz sentido no período que inclui hoje.
+  const diasDecorridos =
+    hoje >= periodo.de && hoje <= periodo.ate ? Math.round((Date.parse(hoje) - Date.parse(periodo.de)) / 86_400_000) + 1 : null;
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
@@ -74,7 +95,7 @@ export default async function VerbaPage({ searchParams }: { searchParams: Promis
               O subtítulo conclui em vez de descrever: com números na mão, ele
               diz o que aconteceu no período, não o nome da tela.
             */}
-            <p className="mt-0.5 text-corpo text-ink-mute">{resumoEmUmaLinha(dados)}</p>
+            <p className="mt-0.5 text-corpo text-ink-mute">{resumoEmUmaLinha(dados, linhas, vocabulario)}</p>
           </div>
 
           <GrupoDePilulas
@@ -92,21 +113,30 @@ export default async function VerbaPage({ searchParams }: { searchParams: Promis
         Acima do painel de propósito: com a conta parada, nenhum número abaixo
         quer dizer o que parece querer.
       */}
-      <SaudeDaContaMeta saude={saude} />
+      <SaldoDasContas
+        saude={saude}
+        recargas={recargas}
+        linhas={linhas}
+        vocabulario={vocabulario}
+        diasDecorridos={diasDecorridos}
+        podeRegistrar={pode(sessao, "budget.manage")}
+      />
 
       <PainelDaVerba situacao={situacao} gastoDeHoje={gastoDeHoje(dados, hoje)} />
+
+      <ParaOndeFoi linhas={linhas} />
 
       <ExtratoDiario dias={dados.porDia} />
 
       <section className="space-y-3">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
-          <h2 className="font-display text-xl font-semibold tracking-tight text-ink">Para onde foi</h2>
+          <h2 className="font-display text-xl font-semibold tracking-tight text-ink">Anúncio por anúncio</h2>
           {dados.totais.semRetorno > 0 ? (
             <p className="text-corpo text-ink-mute">
               <span className="font-medium text-ink">{dados.totais.semRetorno}</span>{" "}
               {dados.totais.semRetorno === 1
-                ? "anúncio gastou sem trazer lead"
-                : "anúncios gastaram sem trazer lead"}
+                ? "anúncio investiu sem gerar conversa"
+                : "anúncios investiram sem gerar conversa"}
             </p>
           ) : null}
         </div>
@@ -129,19 +159,29 @@ export default async function VerbaPage({ searchParams }: { searchParams: Promis
  * Um título que descreve ("Verba") obriga a ler a tela inteira para saber o
  * que houve. Com um número e uma comparação, a primeira linha já conclui.
  */
-function resumoEmUmaLinha(dados: Anuncios): string {
+function resumoEmUmaLinha(dados: Anuncios, linhas: LinhaDeCampanha[], vocabulario: Vocabulario): string {
+  // O detalhe por anúncio cobre só os últimos dias sincronizados; o total por
+  // campanha cobre o período todo. Vale o que enxerga mais.
+  const porCampanha = linhas.reduce((s, l) => s + l.gastoCentavos, 0);
+  if (porCampanha > dados.totais.gastoCentavos) {
+    const conversas = linhas.reduce((s, l) => s + l.numeros.leads, 0);
+    const fechados = linhas.reduce((s, l) => s + l.numeros.vendas, 0);
+    const resultado =
+      fechados > 0 ? ` e ${fechados} ${fechados === 1 ? vocabulario.fechado : vocabulario.fechados.toLowerCase()}` : "";
+    return `${formatCentsAsBRL(porCampanha)} investidos, ${conversas} ${conversas === 1 ? "conversa" : "conversas"}${resultado}.`;
+  }
   const { gastoCentavos, leads, vendas } = dados.totais;
 
   if (gastoCentavos === 0) {
     return "Nenhum investimento registrado neste período.";
   }
   if (leads === 0) {
-    return `${formatCentsAsBRL(gastoCentavos)} investidos e nenhum lead atribuído ainda.`;
+    return `${formatCentsAsBRL(gastoCentavos)} investidos e nenhuma conversa atribuída ainda.`;
   }
 
   const porLead = formatCentsAsBRL(Math.round(gastoCentavos / leads));
   const venda = vendas > 0 ? `, ${vendas} ${vendas === 1 ? "virou cliente" : "viraram clientes"}` : "";
-  return `${formatCentsAsBRL(gastoCentavos)} investidos, ${leads} ${leads === 1 ? "lead" : "leads"} a ${porLead} cada${venda}.`;
+  return `${formatCentsAsBRL(gastoCentavos)} investidos, ${leads} ${leads === 1 ? "conversa" : "conversas"} a ${porLead} cada${venda}.`;
 }
 
 /**

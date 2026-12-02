@@ -1,3 +1,4 @@
+import type { Vocabulario } from "@/lib/vocabulario";
 import { unstable_rethrow } from "next/navigation";
 import { apiFetch } from "@/lib/api-client";
 import { Foco, temPresencaLocal } from "@/lib/foco";
@@ -68,10 +69,14 @@ export async function buscaCampanhas({
   return { dados, locais, anuncios: anunciosPorCampanha(anuncios?.anuncios ?? []) };
 }
 
-export function montaLinhas(busca: BuscaDeCampanhas, { medido, foco }: { medido: boolean; foco: Foco | null | undefined }): LinhaDeCampanha[] {
+export function montaLinhas(
+  busca: BuscaDeCampanhas,
+  { medido, foco, vocabulario }: { medido: boolean; foco: Foco | null | undefined; vocabulario?: Vocabulario },
+): LinhaDeCampanha[] {
   return linhasPorResultado({
     dados: busca.dados,
     medido,
+    vocabulario,
     comLoja: temPresencaLocal(foco),
     soLocal: foco === "PRESENCA_LOCAL",
     acoesLocais: acoesLocaisDe(busca.locais, "atual"),

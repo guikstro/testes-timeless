@@ -104,3 +104,16 @@ export interface Verba {
   amountCents: number;
   label: string | null;
 }
+
+export interface SaldoPorRecargas {
+  recarregadoCentavos: number;
+  gastoDesdeCentavos: number;
+  saldoCentavos: number;
+  desde: string;
+  ultimaRecarga: { valorCentavos: number; pagoEm: string };
+}
+
+export interface Recargas {
+  saldos: Partial<Record<"GOOGLE" | "META", SaldoPorRecargas | null>>;
+  recargas: { id: string; plataforma: "GOOGLE" | "META"; valorCentavos: number; pagoEm: string; observacao: string | null }[];
+}

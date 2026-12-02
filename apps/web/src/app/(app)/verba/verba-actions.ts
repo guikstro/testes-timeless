@@ -52,3 +52,36 @@ export async function removerVerba(id: string): Promise<void> {
   }
   revalidatePath("/verba");
 }
+
+/** Registra dinheiro colocado numa conta pré-paga (Pix ou boleto no Google Ads). */
+export async function registrarRecarga(_anterior: EstadoDaVerba, formData: FormData): Promise<EstadoDaVerba> {
+  const plataforma = String(formData.get("plataforma") ?? "GOOGLE");
+  const valor = paraCentavos(String(formData.get("valor") ?? ""));
+  const pagoEm = String(formData.get("pagoEm") ?? "");
+  const observacao = String(formData.get("observacao") ?? "").trim();
+
+  if (valor === null || valor < 100) return { erro: "Informe o valor da recarga, por exemplo 500,00." };
+  if (!pagoEm) return { erro: "Informe o dia em que o pagamento caiu na conta." };
+
+  try {
+    await apiFetch("/verbas/recargas", {
+      method: "POST",
+      body: JSON.stringify({ plataforma, valorCentavos: valor, pagoEm, observacao: observacao || undefined }),
+    });
+  } catch (erro) {
+    if (erro instanceof ApiRequestError) return { erro: erro.body.message };
+    return { erro: "Não foi possível registrar a recarga agora." };
+  }
+
+  revalidatePath("/verba");
+  return { okEm: Date.now() };
+}
+
+export async function removerRecarga(id: string): Promise<void> {
+  try {
+    await apiFetch(rota`/verbas/recargas/${id}`, { method: "DELETE" });
+  } catch {
+    // A tela recarrega e mostra o estado real.
+  }
+  revalidatePath("/verba");
+}

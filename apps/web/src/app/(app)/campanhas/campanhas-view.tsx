@@ -1,3 +1,4 @@
+import type { Vocabulario } from "@/lib/vocabulario";
 import { ReactNode } from "react";
 import Link from "next/link";
 import { AvisoDeMedicao } from "@/components/aviso-de-medicao";
@@ -59,6 +60,7 @@ export function CampanhasView({
   objetivoInicial = null,
   comparacaoEscolhida,
   perfilDoNegocio = null,
+  vocabulario,
 }: {
   dados: DesempenhoDeCampanhas;
   medicao: Medicao;
@@ -87,6 +89,8 @@ export function CampanhasView({
   comparacaoEscolhida: Intervalo | null;
   /** O perfil do negócio numa frase, para a análise dizer o que considera. */
   perfilDoNegocio?: string | null;
+  /** As palavras do negócio (contrato, paciente, pedido...). */
+  vocabulario?: Vocabulario;
 }) {
   const { periodo, campanhas, semCampanha, totais } = dados;
   const comparacao = comparacaoEscolhida;
@@ -167,6 +171,7 @@ export function CampanhasView({
           rotuloDoPeriodo={rotuloDoIntervalo(periodo)}
           rotuloDaComparacao={dados.comparacao ? rotuloDoIntervalo(dados.comparacao) : null}
           perfilDoNegocio={perfilDoNegocio}
+          vocabulario={vocabulario}
         />
       </div>
 

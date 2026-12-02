@@ -27,8 +27,8 @@ describe("resultadoDaCampanha", () => {
   it("vendas: mostra a venda confirmada, a receita e o custo por venda", () => {
     const r = resultadoDaCampanha("vendas", { ...base, leads: 6, vendas: 2, receitaCentavos: 80_000 }, { medido: true });
     expect(r.valor).toBe(2);
-    expect(r.unidade).toEqual(["venda confirmada", "vendas confirmadas"]);
-    expect(r.detalhe).toContain("de receita atribuída");
+    expect(r.unidade).toEqual(["venda", "vendas"]);
+    expect(r.detalhe).toContain("em receita atribuída");
     expect(r.custoCentavos).toBe(20_000);
     expect(r.conclusao?.tom).toBe("bom");
   });
@@ -36,14 +36,14 @@ describe("resultadoDaCampanha", () => {
   it("vendas sem o WhatsApp recebendo: só o que a plataforma contou, sem conclusão", () => {
     const r = resultadoDaCampanha("vendas", { ...base, conversasNaPlataforma: 14 }, { medido: false });
     expect(r.valor).toBe(14);
-    expect(r.unidade[1]).toBe("conversas abertas");
+    expect(r.unidade[1]).toBe("conversas iniciadas");
     expect(r.detalhe).toBe("Contado pela Meta");
     expect(r.conclusao).toBeNull();
   });
 
   it("campanha recente não é chamada de ruim: o que falta é amostra", () => {
     const r = resultadoDaCampanha("vendas", { ...base, diasAtivos: 2 }, { medido: true });
-    expect(r.conclusao).toEqual({ texto: "Ainda com pouca amostra", tom: "neutro" });
+    expect(r.conclusao).toEqual({ texto: "Ainda coletando dados", tom: "neutro" });
     expect(r.atencao).toBe(0);
   });
 
@@ -54,7 +54,7 @@ describe("resultadoDaCampanha", () => {
 
   it("gasto maduro sem contato e sem conversa é o que pede atenção primeiro", () => {
     const r = resultadoDaCampanha("vendas", base, { medido: true });
-    expect(r.conclusao).toEqual({ texto: "Gastando sem contato", tom: "ruim" });
+    expect(r.conclusao).toEqual({ texto: "Investindo sem gerar conversa", tom: "ruim" });
     expect(r.atencao).toBe(3);
   });
 

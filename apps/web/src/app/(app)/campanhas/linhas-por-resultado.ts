@@ -1,3 +1,4 @@
+import type { Vocabulario } from "@/lib/vocabulario";
 import { trabalhoDaCampanha } from "@/lib/campanhas/trabalho";
 import {
   AcoesNaLoja,
@@ -33,6 +34,7 @@ export interface LinhaDeCampanha {
 export function linhasPorResultado({
   dados,
   medido,
+  vocabulario,
   comLoja,
   soLocal = false,
   acoesLocais,
@@ -41,6 +43,8 @@ export function linhasPorResultado({
 }: {
   dados: DesempenhoDeCampanhas;
   medido: boolean;
+  /** As palavras do negócio para o resultado (contrato, paciente, pedido...). */
+  vocabulario?: Vocabulario;
   comLoja: boolean;
   /**
    * O cliente só mede presença local: sem conversa nenhuma para medir venda,
@@ -75,12 +79,13 @@ export function linhasPorResultado({
         imagemUrl: linha.imagemUrl ?? null,
         objetivo,
         gastoCentavos: linha.atual.gastoCentavos,
-        resultado: resultadoDaCampanha(objetivo, numeros, { medido, loja: locais }),
+        resultado: resultadoDaCampanha(objetivo, numeros, { medido, loja: locais, vocabulario }),
         anterior: anteriores
           ? {
               gastoCentavos: anteriores.gastoCentavos,
               resultado: resultadoDaCampanha(objetivo, anteriores, {
                 medido,
+                vocabulario,
                 loja: acoesLocaisAnteriores?.get(linha.externalId) ?? null,
               }),
             }
