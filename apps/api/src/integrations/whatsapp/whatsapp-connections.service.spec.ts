@@ -1,6 +1,6 @@
 import { NotificationsService } from "../../notifications/notifications.service";
 import { Prisma } from "@prisma/client";
-import { WhatsAppConnectionsService } from "./whatsapp-connections.service";
+import { ESPERA_ANTES_DO_AVISO_DE_QUEDA_MS, WhatsAppConnectionsService } from "./whatsapp-connections.service";
 import { PrismaService } from "../../common/prisma/prisma.service";
 import { EncryptionService } from "../../common/encryption/encryption.service";
 import { MotorWhatsApp } from "./motor-whatsapp";
@@ -135,13 +135,12 @@ describe("WhatsAppConnectionsService", () => {
 });
 
 describe("WhatsAppConnectionsService — aviso de queda", () => {
-  it("avisa no sino quando uma conexão ativa cai sozinha", async () => {
-    const prisma = {
-      whatsAppConnection: {
-        findUnique: jest.fn().mockResolvedValue({ id: "c1", organizationId: "org-1", instanceName: "inst-1", status: "CONNECTED" }),
-        update: jest.fn().mockResolvedValue({}),
-      },
-    };
+  function montar(statusDepois: string) {
+    const findUnique = jest
+      .fn()
+      .mockResolvedValueOnce({ id: "c1", organizationId: "org-1", instanceName: "inst-1", status: "CONNECTED" })
+      .mockResolvedValue({ id: "c1", organizationId: "org-1", instanceName: "inst-1", status: statusDepois });
+    const prisma = { whatsAppConnection: { findUnique, update: jest.fn().mockResolvedValue({}) } };
     const notifications = { notificar: jest.fn().mockResolvedValue(undefined) };
     const service = new WhatsAppConnectionsService(
       prisma as unknown as PrismaService,
@@ -149,41 +148,39 @@ describe("WhatsAppConnectionsService — aviso de queda", () => {
       {} as unknown as MotorWhatsApp,
       notifications as unknown as NotificationsService,
     );
+    return { prisma, notifications, service };
+  }
+
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  it("avisa quando a conexão cai e continua fora depois da espera", async () => {
+    const { prisma, notifications, service } = montar("PENDING_QR");
 
     await service.syncEvolutionState("inst-1", "close");
-
     expect(prisma.whatsAppConnection.update).toHaveBeenCalledWith({ where: { instanceName: "inst-1" }, data: { status: "PENDING_QR" } });
+    expect(notifications.notificar).not.toHaveBeenCalled();
+
+    await jest.advanceTimersByTimeAsync(ESPERA_ANTES_DO_AVISO_DE_QUEDA_MS);
     expect(notifications.notificar).toHaveBeenCalledWith(expect.objectContaining({ type: "sistema.erro", organizationId: "org-1", title: "WhatsApp desconectado" }));
   });
 
-  it("avisa uma vez só quando a queda vem em rajada, e de novo depois da pausa", async () => {
-    jest.useFakeTimers();
-    try {
-      const prisma = {
-        whatsAppConnection: {
-          findUnique: jest.fn().mockResolvedValue({ id: "c1", organizationId: "org-1", instanceName: "inst-1", status: "CONNECTED" }),
-          update: jest.fn().mockResolvedValue({}),
-        },
-      };
-      const notifications = { notificar: jest.fn().mockResolvedValue(undefined) };
-      const service = new WhatsAppConnectionsService(
-        prisma as unknown as PrismaService,
-        {} as unknown as EncryptionService,
-        {} as unknown as MotorWhatsApp,
-        notifications as unknown as NotificationsService,
-      );
+  it("não avisa quando a conexão volta sozinha dentro da espera (o e-mail falso)", async () => {
+    const { notifications, service } = montar("CONNECTED");
 
-      await service.syncEvolutionState("inst-1", "close");
-      await service.syncEvolutionState("inst-1", "close");
-      await service.syncEvolutionState("inst-1", "close");
-      expect(notifications.notificar).toHaveBeenCalledTimes(1);
+    await service.syncEvolutionState("inst-1", "close");
+    await jest.advanceTimersByTimeAsync(ESPERA_ANTES_DO_AVISO_DE_QUEDA_MS);
 
-      jest.advanceTimersByTime(16 * 60 * 1000);
-      await service.syncEvolutionState("inst-1", "close");
-      expect(notifications.notificar).toHaveBeenCalledTimes(2);
-    } finally {
-      jest.useRealTimers();
-    }
+    expect(notifications.notificar).not.toHaveBeenCalled();
+  });
+
+  it("várias quedas seguidas geram uma conferência e um aviso só", async () => {
+    const { notifications, service } = montar("PENDING_QR");
+    // depois da primeira queda o status já não é CONNECTED: as seguintes não marcam nada
+    await service.syncEvolutionState("inst-1", "close");
+    await service.syncEvolutionState("inst-1", "close");
+    await jest.advanceTimersByTimeAsync(ESPERA_ANTES_DO_AVISO_DE_QUEDA_MS);
+    expect(notifications.notificar).toHaveBeenCalledTimes(1);
   });
 
   it("não avisa quando a conexão já não estava ativa", async () => {
@@ -202,6 +199,7 @@ describe("WhatsAppConnectionsService — aviso de queda", () => {
     );
 
     await service.syncEvolutionState("inst-1", "close");
+    await jest.advanceTimersByTimeAsync(ESPERA_ANTES_DO_AVISO_DE_QUEDA_MS);
 
     expect(notifications.notificar).not.toHaveBeenCalled();
   });

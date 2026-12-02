@@ -16,12 +16,20 @@ const DIAS_DA_CONTAGEM = 30;
 
 /** No máximo um aviso de queda por organização neste intervalo. */
 const PAUSA_ENTRE_AVISOS_DE_QUEDA_MS = 15 * 60 * 1000;
+/**
+ * Quanto esperar antes de avisar uma queda. O motor religa sozinho em segundos
+ * na maioria das vezes (rede, reinício da API, publicação); avisar na hora
+ * mandava e-mail de "desconectado" para uma conexão que já tinha voltado.
+ */
+export const ESPERA_ANTES_DO_AVISO_DE_QUEDA_MS = 5 * 60 * 1000;
 
 @Injectable()
 export class WhatsAppConnectionsService {
   private readonly logger = new Logger(WhatsAppConnectionsService.name);
   /** Quando cada organização foi avisada da última queda, para não repetir o aviso. */
   private readonly ultimoAvisoDeQueda = new Map<string, number>();
+  /** Conferências de queda já marcadas, uma por organização. */
+  private readonly quedaEmEspera = new Map<string, NodeJS.Timeout>();
 
   constructor(
     private readonly prisma: PrismaService,
@@ -223,9 +231,28 @@ export class WhatsAppConnectionsService {
         where: { instanceName },
         data: { status: "PENDING_QR" },
       });
-      await this.avisarQueda(connection.organizationId);
+      this.conferirQuedaDepois(instanceName, connection.organizationId);
     }
     return null;
+  }
+
+  /**
+   * Avisa só se, passada a espera, a conexão ainda não voltou. Uma conferência
+   * por organização: novas quedas dentro da espera não marcam outra.
+   */
+  private conferirQuedaDepois(instanceName: string, organizationId: string): void {
+    if (this.quedaEmEspera.has(organizationId)) return;
+    const timer = setTimeout(async () => {
+      this.quedaEmEspera.delete(organizationId);
+      try {
+        const atual = await this.prisma.whatsAppConnection.findUnique({ where: { instanceName } });
+        if (atual && atual.status !== "CONNECTED" && atual.status !== "DISCONNECTED") await this.avisarQueda(organizationId);
+      } catch {
+        // conferir é um extra: sem banco agora, a próxima queda confere de novo
+      }
+    }, ESPERA_ANTES_DO_AVISO_DE_QUEDA_MS);
+    timer.unref?.();
+    this.quedaEmEspera.set(organizationId, timer);
   }
 
   /**
