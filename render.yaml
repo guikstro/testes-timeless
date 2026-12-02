@@ -48,6 +48,12 @@ services:
         sync: false
       - key: ADMIN_APP_URL
         sync: false
+      # Logos e fotos no Supabase Storage (Fase 4C). Sem as duas, as imagens
+      # ficam no disco do contêiner e somem a cada publicação.
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_KEY
+        sync: false
       # Domínio da própria Quezado (CNAME ir → tracking-api-z557.onrender.com):
       # os botões das LPs redirecionam pelo site do cliente, e não por um
       # domínio gratuito de terceiros, que o Google Ads trata como suspeito.
