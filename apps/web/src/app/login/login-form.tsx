@@ -6,7 +6,8 @@ import { destinoSeguro } from "@/lib/destino-seguro";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { esquecerUltimoNome, gravarUltimoNome, lerUltimoNome } from "@/lib/last-user";
-import { Marca } from "@/components/marca";
+import { CabecalhoDaMarca } from "@/components/cabecalho-da-marca";
+import type { MarcaPublica } from "@/lib/marca-publica";
 
 const FALLBACK = "Não foi possível entrar.";
 
@@ -24,7 +25,7 @@ async function readErrorMessage(response: Response): Promise<string> {
   }
 }
 
-export function LoginForm() {
+export function LoginForm({ marca = null }: { marca?: MarcaPublica | null }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [email, setEmail] = useState("");
@@ -172,10 +173,7 @@ export function LoginForm() {
           identidade sozinha: um marcador de posição com nome falso envelhece
           pior que a ausência dele.
         */}
-        <p className="flex items-center gap-2.5 text-apoio font-medium text-ink-mute">
-          <Marca tamanho={16} className="shrink-0 text-accent" />
-          Timeless
-        </p>
+        <CabecalhoDaMarca marca={marca} />
         <ThemeToggle />
       </header>
 
@@ -216,7 +214,9 @@ export function LoginForm() {
             </button>
           ) : (
             <p className="mt-5 max-w-sm text-destaque leading-relaxed text-ink-soft">
-              Cada lead, do anúncio à venda, com a origem provada, nunca deduzida.
+              {marca
+                ? `Os resultados de ${marca.nome}, do anúncio à venda.`
+                : "Cada contato, do anúncio à venda, com a origem provada, nunca deduzida."}
             </p>
           )}
 

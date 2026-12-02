@@ -6,6 +6,7 @@ import { Select } from "@/components/ui/input";
 import { tempoRelativo } from "@/lib/relative-time";
 import { mudarPapel, removerMembro } from "./team-actions";
 import { InlineConfirm } from "@/components/ui/inline-confirm";
+import { Avatar } from "@/components/ui/avatar";
 import { PAPEL, Papel } from "./papeis";
 
 
@@ -13,6 +14,8 @@ export interface Membro {
   userId: string;
   name: string;
   email: string;
+  /** Ausente na API anterior à Fase 4C. */
+  avatarUrl?: string | null;
   role: Papel;
   joinedAt: string;
   /** Da equipe Timeless. É para quem a posse da conta da equipe pode ir. */
@@ -96,6 +99,7 @@ function Linha({
 
   return (
     <li className="flex flex-wrap items-center gap-3 px-3.5 py-3 transition-colors hover:bg-panel-soft/50">
+      <Avatar nome={membro.name} url={membro.avatarUrl} />
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-2">
           <span className="truncate text-corpo font-medium text-ink">{membro.name}</span>

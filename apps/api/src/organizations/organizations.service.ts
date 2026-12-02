@@ -99,6 +99,7 @@ export class OrganizationsService {
         // volta ao padrão depois de ter sido preenchido.
         ...(dto.logoUrl === "" ? { logoUrl: null } : {}),
         ...(dto.brandColor === "" ? { brandColor: null } : {}),
+        ...(dto.estilo === "" ? { estilo: null } : {}),
         ...(dto.googleConversionQualified === "" ? { googleConversionQualified: null } : {}),
         ...(dto.googleConversionWon === "" ? { googleConversionWon: null } : {}),
       },
@@ -230,7 +231,7 @@ export class OrganizationsService {
       select: {
         role: true,
         createdAt: true,
-        user: { select: { id: true, name: true, email: true, platformRole: true } },
+        user: { select: { id: true, name: true, email: true, platformRole: true, avatarUrl: true } },
       },
     });
 
@@ -238,6 +239,7 @@ export class OrganizationsService {
       userId: membro.user.id,
       name: membro.user.name,
       email: membro.user.email,
+      avatarUrl: membro.user.avatarUrl,
       role: membro.role,
       joinedAt: membro.createdAt,
       // Da equipe Timeless: é para quem a posse da conta da equipe pode ir.

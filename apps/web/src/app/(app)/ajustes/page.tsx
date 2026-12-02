@@ -3,6 +3,7 @@ import { GrupoDePilulas } from "@/components/ui/pill-group";
 import { AbaOperacao } from "./aba-operacao";
 import { AbaNegocio } from "./aba-negocio";
 import { AbaAparencia } from "./aba-aparencia";
+import { AbaPerfil } from "./aba-perfil";
 import { AbaSeguranca } from "./aba-seguranca";
 import { AbaEquipe } from "./aba-equipe";
 import { AbaAuditoria } from "./aba-auditoria";
@@ -22,6 +23,7 @@ const ABAS = [
   { chave: "negocio", rotulo: "Negócio" },
   { chave: "equipe", rotulo: "Equipe" },
   { chave: "aparencia", rotulo: "Marca" },
+  { chave: "perfil", rotulo: "Seu perfil" },
   { chave: "seguranca", rotulo: "Segurança" },
   { chave: "auditoria", rotulo: "Auditoria" },
 ] as const;
@@ -32,6 +34,7 @@ const PRECISA: Record<(typeof ABAS)[number]["chave"], Capacidade | null> = {
   negocio: "settings.read",
   equipe: "member.read",
   aparencia: "settings.manage",
+  perfil: null,
   seguranca: null,
   auditoria: "audit.read",
 };
@@ -41,7 +44,7 @@ const PRECISA: Record<(typeof ABAS)[number]["chave"], Capacidade | null> = {
  * só estas; dentro de um cliente elas saem, porque ali o que se configura é
  * o cliente.
  */
-const DA_CONTA: Aba[] = ["equipe", "aparencia", "seguranca"];
+const DA_CONTA: Aba[] = ["equipe", "aparencia", "perfil", "seguranca"];
 
 type Aba = (typeof ABAS)[number]["chave"];
 
@@ -102,6 +105,7 @@ export default async function SettingsPage({
       {atual === "operacao" ? <AbaOperacao /> : null}
       {atual === "negocio" ? <AbaNegocio podeEditar={pode(sessao, "settings.manage")} /> : null}
       {atual === "aparencia" ? <AbaAparencia /> : null}
+      {atual === "perfil" ? <AbaPerfil /> : null}
       {atual === "seguranca" ? (
         <AbaSeguranca
           emailAtual={sessao.user.email}

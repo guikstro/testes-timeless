@@ -22,7 +22,17 @@ function apply(theme: Theme) {
  * escurecer à noite não deveria precisar configurar de novo aqui. Só quando a
  * pessoa escolhe explicitamente é que gravamos e passamos a ignorar o sistema.
  */
-export function ThemeToggle({ className = "" }: { className?: string }) {
+/** Os nomes do tema na conta (API) e no navegador. */
+export const TEMA_DA_CONTA = { light: "claro", dark: "escuro", system: "sistema" } as const;
+
+export function ThemeToggle({
+  className = "",
+  aoEscolher,
+}: {
+  className?: string;
+  /** Chamado só quando a pessoa clica, para salvar na conta. */
+  aoEscolher?: (tema: (typeof TEMA_DA_CONTA)[Theme]) => void;
+}) {
   const [theme, setTheme] = useState<Theme>("system");
   const [mounted, setMounted] = useState(false);
 
@@ -72,7 +82,10 @@ export function ThemeToggle({ className = "" }: { className?: string }) {
             aria-checked={active}
             aria-label={option.label}
             title={option.label}
-            onClick={() => setTheme(option.value)}
+            onClick={() => {
+              setTheme(option.value);
+              aoEscolher?.(TEMA_DA_CONTA[option.value]);
+            }}
             className={`focus-ring flex h-7 w-7 items-center justify-center rounded-full transition-all duration-200 ease-soft active:scale-90 ${
               active ? "bg-ink text-canvas shadow-subtle" : "text-ink-mute hover:bg-ink/5 hover:text-ink"
             }`}

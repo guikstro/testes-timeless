@@ -66,3 +66,14 @@ export async function updateBrand(_prev: BrandState, formData: FormData): Promis
   revalidatePath("/", "layout");
   return { savedAt: Date.now() };
 }
+
+/** Estilo do painel (Tech, Editorial ou Quente). Vale para a conta inteira. */
+export async function updateEstilo(estilo: string): Promise<{ error?: string }> {
+  try {
+    await apiFetch("/organizations/current", { method: "PATCH", body: JSON.stringify({ estilo }) });
+  } catch (error) {
+    return { error: error instanceof ApiRequestError ? error.body.message : "Não foi possível salvar o estilo." };
+  }
+  revalidatePath("/", "layout");
+  return {};
+}

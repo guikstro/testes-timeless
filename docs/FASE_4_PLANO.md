@@ -97,3 +97,13 @@ O que hoje está em "Ver mais" (caminho, origem e anúncios) continua em "Ver ma
 - Kanban no estilo Attio: cartão baixo (nome e valor em cima, última mensagem numa linha, origem e tempo em letra pequena), ações por cima no hover, colunas sem borda com contagem e soma do valor no topo.
 - Microinterações: número do Início contando, pulso na faixa de espera, aviso de venda com ícone em mola e anel verde, transições de interação em 200 ms.
 - Lighthouse do Início (build de produção local, conta demo): celular 93 desempenho, 96 acessibilidade, 100 boas práticas (LCP 3,2 s, CLS 0,002); computador 94 / 96 / 100 (LCP 0,7 s, CLS 0,142). O CLS do computador vem da largura do menu lateral ao abrir a página, que já existia antes da 4B.
+
+## 7. Resultado da 4C (02/12/2026)
+
+- Imagens no Supabase Storage (`organizations/upload/armazenamento.service.ts`): com `SUPABASE_URL` e `SUPABASE_SERVICE_KEY` no Render, logos e fotos vão para um bucket privado `uploads`, criado na primeira gravação, e continuam servidas por `/uploads/:nome`. Sem as duas variáveis, a API sobe igual e avisa no log que as imagens se perdem a cada publicação.
+- Migration `20261203100000_marca_do_cliente` (com `down.sql`, testada no banco local nos dois sentidos): `users.avatar_url`, `users.tema`, `organizations.estilo`.
+- Foto de perfil em Ajustes → Seu perfil: corte quadrado do centro e WebP de 256 px no navegador; aparece redonda na lista da equipe. Rotas `POST/DELETE /conta/foto`.
+- Tema salvo na conta (`PATCH /conta/tema`), vale em qualquer aparelho ao entrar.
+- Estilos Tech, Editorial (preto e branco, títulos em Newsreader) e Quente (tons terrosos), só com variáveis de CSS (`lib/estilos.ts`), escolhidos em Ajustes → Marca com miniaturas.
+- Entrada com a marca: convites abrem com logo, cor e estilo do cliente; `/login?marca=<id>` faz o mesmo, com o link para copiar em Ajustes → Marca (rota pública `GET /publico/marca/:id`). O PDF do relatório já herda cor e estilo da área logada.
+- Texto da entrada: "Cada lead…" virou "Cada contato…".

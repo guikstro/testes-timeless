@@ -1,13 +1,17 @@
 import { apiFetch } from "@/lib/api-client";
 import { Card, CardHeader } from "@/components/ui/card";
-import { ThemeToggle } from "@/components/theme-toggle";
+import { estiloValido } from "@/lib/estilos";
+import { EscolhaDeEstilo } from "./escolha-de-estilo";
+import { LinkDeEntrada } from "./link-de-entrada";
 import { BrandForm } from "./brand-form";
 import { LogoUpload } from "./logo-upload";
 
 interface Organization {
+  id: string;
   name: string;
   logoUrl: string | null;
   brandColor: string | null;
+  estilo?: string | null;
 }
 
 /**
@@ -23,13 +27,12 @@ export async function AbaAparencia() {
   return (
     <div className="space-y-5">
       <Card className="p-6">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <CardHeader
-            title="Tema"
-            description="Claro, escuro ou o mesmo do seu computador. Vale só para você, neste navegador."
-          />
-          <ThemeToggle />
-        </div>
+        <CardHeader
+          title="Estilo"
+          description="O jeito do painel para toda a equipe: cores de fundo, texto e a fonte dos títulos. A cor da marca vale em qualquer um."
+          className="mb-5"
+        />
+        <EscolhaDeEstilo atual={estiloValido(organization.estilo)} />
       </Card>
 
       <Card className="p-6">
@@ -57,6 +60,14 @@ export async function AbaAparencia() {
         logoUrl={organization.logoUrl}
         brandColor={organization.brandColor}
         />
+      </Card>
+      <Card className="p-6">
+        <CardHeader
+          title="Entrada com a sua marca"
+          description="Quem entrar por este link vê a sua logo, a sua cor e o seu estilo na tela de entrada. Os convites já abrem assim."
+          className="mb-4"
+        />
+        <LinkDeEntrada organizationId={organization.id} />
       </Card>
     </div>
   );

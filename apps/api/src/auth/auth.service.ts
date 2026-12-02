@@ -882,11 +882,11 @@ export class AuthService implements OnModuleDestroy {
     const [record, organization, meta] = await Promise.all([
       this.prisma.user.findUnique({
         where: { id: user.userId },
-        select: { id: true, name: true, email: true, platformRole: true },
+        select: { id: true, name: true, email: true, platformRole: true, avatarUrl: true, tema: true },
       }),
       this.prisma.organization.findFirst({
         where: { id: user.organizationId, deletedAt: null },
-        select: { id: true, name: true, logoUrl: true, brandColor: true, foco: true },
+        select: { id: true, name: true, logoUrl: true, brandColor: true, estilo: true, foco: true },
       }),
       this.prisma.metaConnection.findUnique({ where: { organizationId: user.organizationId }, select: { status: true } }),
     ]);
