@@ -57,7 +57,7 @@ export function BarrasDoFunil({ funil, vocabulario }: { funil: Funil; vocabulari
         const valor = funil[etapa.chave];
         const anterior = i > 0 ? funil[ETAPAS[i - 1].chave] : null;
         return (
-          <li key={etapa.chave} className="grid grid-cols-[7.5rem_minmax(0,1fr)_4.5rem] items-center gap-3 sm:grid-cols-[9rem_minmax(0,1fr)_5.5rem]">
+          <li key={etapa.chave} className="grid grid-cols-[7.5rem_minmax(0,1fr)_7.5rem] items-center gap-3 sm:grid-cols-[9rem_minmax(0,1fr)_11rem]">
             <span className="text-apoio text-ink-soft" title={etapa.ajuda}>
               {etapa.rotulo}
             </span>
@@ -69,9 +69,22 @@ export function BarrasDoFunil({ funil, vocabulario }: { funil: Funil; vocabulari
                 {valor > 0 ? inteiro(valor) : null}
               </span>
             </span>
-            <span className="text-right text-apoio tabular-nums text-ink-mute">
-              {valor === 0 ? "0" : null}
-              {anterior !== null ? <span className="ml-1">{taxa(valor, anterior)}</span> : null}
+            {/*
+              Duas leituras, cada uma com o seu "de quê": a porcentagem sozinha
+              ("Vendas 56%") era lida como 56% dos cliques, quando é da etapa
+              anterior.
+            */}
+            <span className="text-right text-apoio leading-tight tabular-nums text-ink-mute">
+              {anterior !== null ? (
+                <>
+                  <span className="block text-ink-soft">
+                    {taxa(valor, anterior)} de {ETAPAS[i - 1].rotulo.toLowerCase()}
+                  </span>
+                  {i > 1 ? <span className="block">{taxa(valor, funil.cliques)} dos cliques</span> : null}
+                </>
+              ) : valor === 0 ? (
+                "0"
+              ) : null}
             </span>
           </li>
         );
@@ -140,8 +153,11 @@ export function TabelaDoFunil({ links, vocabulario }: { links: FunilDoLink[]; vo
                 {c.rotulo}
               </th>
             ))}
-            <th className="px-1 py-2 text-right font-medium" title="Conversas a cada 100 cliques">
-              Conversão
+            <th className="px-1 py-2 text-right font-medium" title="Quantos de cada 100 cliques mandaram mensagem">
+              Chegou ao WhatsApp
+            </th>
+            <th className="px-1 py-2 text-right font-medium" title="Quantos de cada 100 cliques viraram venda">
+              Clique → venda
             </th>
           </tr>
         </thead>
@@ -160,6 +176,9 @@ export function TabelaDoFunil({ links, vocabulario }: { links: FunilDoLink[]; vo
               ))}
               <td className={`px-1 py-2 text-right tabular-nums ${l.alerta ? "font-medium text-amber-600 dark:text-amber-400" : "text-ink-mute"}`}>
                 {taxa(l.conversas, l.cliques)}
+              </td>
+              <td className={`px-1 py-2 text-right tabular-nums ${l.contratos > 0 ? "text-ink-soft" : "text-ink-mute"}`}>
+                {taxa(l.contratos, l.cliques)}
               </td>
             </tr>
           ))}
