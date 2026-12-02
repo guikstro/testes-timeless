@@ -94,7 +94,7 @@ export function NotificationBell() {
                   return linha.leadId ? (
                     <Link
                       key={linha.id}
-                      href={`/leads/${linha.leadId}`}
+                      href={`/vendas/contato/${linha.leadId}`}
                       onClick={() => {
                         setAberto(false);
                         if (!linha.read) void marcarComoLida(linha.id);
@@ -121,7 +121,7 @@ export function NotificationBell() {
 
             <div className="flex items-center justify-between gap-3 border-t border-line px-4 py-2.5">
               <Link
-                href="/notifications"
+                href="/ajustes/notificacoes"
                 onClick={() => setAberto(false)}
                 className="focus-ring rounded-full px-2 py-1 text-apoio font-medium text-ink-soft transition-colors hover:text-ink"
               >

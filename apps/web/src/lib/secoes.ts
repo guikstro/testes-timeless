@@ -2,13 +2,11 @@ import { podeVer } from "./areas";
 import { Foco, focoMostra } from "./foco";
 
 /**
- * O menu do cliente em quatro seções, cada uma com abas por dentro.
+ * O menu do cliente em cinco áreas, cada uma com as suas visões por dentro.
  *
- * Eram dez itens no menu, e vários respondiam a mesma pergunta em telas
- * diferentes (Resumo, Meu painel e Relatório; Conversas, Leads e Vendas;
- * Links, Campanhas e Verba). Agora o menu responde "o que eu quero ver" e as
- * abas respondem "de que jeito". As rotas continuam as mesmas: nenhum link
- * salvo ou favorito quebra.
+ * O menu responde "o que eu quero ver" (Início, Vendas, Anúncios, Conteúdo,
+ * Ajustes) e as abas respondem "de que jeito". Os endereços antigos
+ * redirecionam para os novos: nenhum link salvo ou favorito quebra.
  */
 export interface AbaDaSecao {
   href: string;
@@ -18,46 +16,57 @@ export interface AbaDaSecao {
 }
 
 export interface Secao {
-  chave: "visao" | "contatos" | "origens" | "configuracoes";
+  chave: "inicio" | "vendas" | "anuncios" | "conteudo" | "ajustes";
   rotulo: string;
   abas: AbaDaSecao[];
 }
 
+/*
+  Fase 2: de 13 abas em 4 seções para 5 áreas. Cada visão de uma área tem o
+  próprio endereço, e os endereços antigos redirecionam (`rotas.ts` e
+  `next.config.ts`).
+*/
 export const SECOES: Secao[] = [
   {
-    chave: "visao",
-    rotulo: "Visão geral",
+    chave: "inicio",
+    rotulo: "Início",
     abas: [
-      { href: "/dashboard", rotulo: "Resumo" },
-      { href: "/dashboard/meu-painel", rotulo: "Meu painel" },
+      { href: "/dashboard", rotulo: "Início" },
       { href: "/relatorio", rotulo: "Relatório", soDaEquipe: true },
     ],
   },
   {
-    chave: "contatos",
-    rotulo: "Contatos",
+    chave: "vendas",
+    rotulo: "Vendas",
     abas: [
-      { href: "/leads", rotulo: "Funil" },
-      { href: "/conversas", rotulo: "Conversas" },
-      { href: "/vendas", rotulo: "Vendas" },
+      { href: "/vendas", rotulo: "Kanban" },
+      { href: "/vendas/lista", rotulo: "Lista" },
+      { href: "/vendas/conversas", rotulo: "Conversas" },
+      { href: "/vendas/confirmadas", rotulo: "Vendas confirmadas" },
+      { href: "/vendas/a-confirmar", rotulo: "A confirmar" },
     ],
   },
   {
-    chave: "origens",
-    rotulo: "Origens",
+    chave: "anuncios",
+    rotulo: "Anúncios",
     abas: [
-      { href: "/links", rotulo: "Links rastreáveis" },
-      { href: "/instagram", rotulo: "Instagram" },
-      { href: "/campanhas", rotulo: "Campanhas" },
-      { href: "/verba", rotulo: "Verba do mês" },
+      { href: "/anuncios", rotulo: "Campanhas e verba" },
+      { href: "/anuncios/verba", rotulo: "Extrato da verba" },
+      { href: "/anuncios/links", rotulo: "Links" },
     ],
   },
   {
-    chave: "configuracoes",
-    rotulo: "Configurações",
+    chave: "conteudo",
+    rotulo: "Conteúdo",
+    abas: [{ href: "/conteudo", rotulo: "Instagram" }],
+  },
+  {
+    chave: "ajustes",
+    rotulo: "Ajustes",
     abas: [
-      { href: "/integrations", rotulo: "Integrações" },
-      { href: "/settings", rotulo: "Conta e equipe" },
+      { href: "/ajustes/conexoes", rotulo: "Conexões" },
+      { href: "/ajustes", rotulo: "Negócio e equipe" },
+      { href: "/ajustes/notificacoes", rotulo: "Notificações" },
     ],
   },
 ];
@@ -79,11 +88,11 @@ export function abasVisiveis(secao: Secao, acesso: Acesso): AbaDaSecao[] {
       podeVer(acesso.areas, aba.href) &&
       focoMostra(acesso.foco, aba.href) &&
       (!aba.soDaEquipe || acesso.impersonating) &&
-      (aba.href !== "/instagram" || Boolean(acesso.metaEmUso)),
+      (aba.href !== "/conteudo" || Boolean(acesso.metaEmUso)),
   );
 }
 
-/** A aba do caminho atual. A mais específica vence: /dashboard/meu-painel não é Resumo. */
+/** A aba do caminho atual. A mais específica vence: /vendas/conversas não é o Kanban. */
 export function abaAtual(caminho: string, abas: AbaDaSecao[]): AbaDaSecao | null {
   return (
     abas

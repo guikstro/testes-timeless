@@ -46,7 +46,7 @@ export function Procedencia({ overview }: { overview: Overview }) {
         A origem só é registrada quando a pessoa chega por um anúncio de clique para o WhatsApp ou por um link
         rastreado. Quem manda mensagem direto para o número não carrega essa evidência, e ela nunca é deduzida por
         aproximação.{" "}
-        <Link href="/verba" className="link">
+        <Link href="/anuncios/verba" className="link">
           O detalhe por anúncio fica na aba Verba.
         </Link>
       </p>

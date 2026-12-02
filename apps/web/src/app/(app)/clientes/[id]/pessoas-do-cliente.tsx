@@ -56,7 +56,7 @@ export function PessoasDoCliente({ organizationId, pessoas }: { organizationId: 
       {erro ? <p className="mt-3 text-corpo text-danger">{erro}</p> : null}
       <p className="mt-4 text-apoio text-ink-mute">
         Para dar acesso a alguém, use{" "}
-        <Link href="/settings?aba=equipe" className="underline underline-offset-4 hover:text-ink">
+        <Link href="/ajustes?aba=equipe" className="underline underline-offset-4 hover:text-ink">
           Configurações → Equipe → Adicionar pessoa
         </Link>
         .

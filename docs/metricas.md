@@ -91,3 +91,7 @@ A Meta conta como em uso só com `MetaConnection.status = CONNECTED`
   divergir com vendas sem `occurredAt`.
 - Na tabela de campanhas, `qualificados` não conta quem pulou direto para
   reunião agendada.
+- Os blocos do Personalizar (antigo Meu painel) leem `/analytics/overview`, e o
+  bloco "Clientes" ainda segue a regra antiga: em novembro, nos dados de
+  demonstração, mostrou 1, e o Resumo mostrou 28. Precisa passar a ler a camada
+  única.

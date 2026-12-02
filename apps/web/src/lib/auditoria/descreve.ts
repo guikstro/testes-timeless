@@ -270,6 +270,6 @@ function artigo(entidade: string): string {
 
 /** Para onde a linha leva, quando há uma tela do que ela fala. */
 export function destinoDoRegistro(r: Pick<RegistroDeAuditoria, "entity" | "entityId">): string | null {
-  if (r.entity === "Lead") return `/leads/${r.entityId}`;
+  if (r.entity === "Lead") return `/vendas/contato/${r.entityId}`;
   return null;
 }

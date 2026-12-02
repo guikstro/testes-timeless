@@ -1,6 +1,7 @@
 node_modules/
 dist/
 .next/
+.next-conferencia/
 coverage/
 *.log
 *.tsbuildinfo

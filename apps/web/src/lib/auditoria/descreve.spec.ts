@@ -76,7 +76,7 @@ describe("descreveRegistro", () => {
 
 describe("destinoDoRegistro", () => {
   it("leva ao lead quando o registro é de um lead", () => {
-    expect(destinoDoRegistro({ entity: "Lead", entityId: "abc" })).toBe("/leads/abc");
+    expect(destinoDoRegistro({ entity: "Lead", entityId: "abc" })).toBe("/vendas/contato/abc");
     expect(destinoDoRegistro({ entity: "User", entityId: "abc" })).toBeNull();
   });
 });

@@ -3,36 +3,50 @@ import { SECOES, abaAtual, abasVisiveis, secaoDoCaminho } from "./secoes";
 const secao = (chave: string) => SECOES.find((s) => s.chave === chave)!;
 const dono = { areas: null, foco: "LEADS" as const, impersonating: false };
 
-describe("seções do menu", () => {
-  it("põe cada tela antiga na seção certa", () => {
-    expect(secaoDoCaminho("/dashboard")?.chave).toBe("visao");
-    expect(secaoDoCaminho("/dashboard/meu-painel")?.chave).toBe("visao");
-    expect(secaoDoCaminho("/leads/abc")?.chave).toBe("contatos");
-    expect(secaoDoCaminho("/vendas")?.chave).toBe("contatos");
-    expect(secaoDoCaminho("/verba")?.chave).toBe("origens");
-    expect(secaoDoCaminho("/integrations/whatsapp")?.chave).toBe("configuracoes");
-    expect(secaoDoCaminho("/notifications")).toBeNull();
+describe("as 5 áreas do menu", () => {
+  it("são Início, Vendas, Anúncios, Conteúdo e Ajustes", () => {
+    expect(SECOES.map((s) => s.rotulo)).toEqual(["Início", "Vendas", "Anúncios", "Conteúdo", "Ajustes"]);
+  });
+
+  it("põe cada tela na área certa", () => {
+    expect(secaoDoCaminho("/dashboard")?.chave).toBe("inicio");
+    expect(secaoDoCaminho("/relatorio")?.chave).toBe("inicio");
+    expect(secaoDoCaminho("/vendas/contato/abc")?.chave).toBe("vendas");
+    expect(secaoDoCaminho("/vendas/conversas")?.chave).toBe("vendas");
+    expect(secaoDoCaminho("/anuncios/verba")?.chave).toBe("anuncios");
+    expect(secaoDoCaminho("/anuncios/links/abc")?.chave).toBe("anuncios");
+    expect(secaoDoCaminho("/conteudo")?.chave).toBe("conteudo");
+    expect(secaoDoCaminho("/ajustes/conexoes/whatsapp")?.chave).toBe("ajustes");
+    expect(secaoDoCaminho("/ajustes/notificacoes")?.chave).toBe("ajustes");
+    expect(secaoDoCaminho("/clientes")).toBeNull();
   });
 
   it("marca a aba mais específica", () => {
-    const abas = abasVisiveis(secao("visao"), dono);
-    expect(abaAtual("/dashboard/meu-painel", abas)?.rotulo).toBe("Meu painel");
-    expect(abaAtual("/dashboard", abas)?.rotulo).toBe("Resumo");
+    const vendas = abasVisiveis(secao("vendas"), dono);
+    expect(abaAtual("/vendas/conversas", vendas)?.rotulo).toBe("Conversas");
+    expect(abaAtual("/vendas", vendas)?.rotulo).toBe("Kanban");
+    expect(abaAtual("/vendas/contato/abc", vendas)?.rotulo).toBe("Kanban");
+    const ajustes = abasVisiveis(secao("ajustes"), dono);
+    expect(abaAtual("/ajustes/conexoes/google", ajustes)?.rotulo).toBe("Conexões");
+    expect(abaAtual("/ajustes", ajustes)?.rotulo).toBe("Negócio e equipe");
   });
 
   it("o relatório só aparece para a equipe dentro do cliente", () => {
-    expect(abasVisiveis(secao("visao"), dono).map((a) => a.href)).not.toContain("/relatorio");
-    expect(abasVisiveis(secao("visao"), { ...dono, impersonating: true }).map((a) => a.href)).toContain("/relatorio");
+    expect(abasVisiveis(secao("inicio"), dono).map((a) => a.href)).not.toContain("/relatorio");
+    expect(abasVisiveis(secao("inicio"), { ...dono, impersonating: true }).map((a) => a.href)).toContain("/relatorio");
   });
 
   it("respeita as áreas liberadas e o foco do cliente", () => {
-    expect(abasVisiveis(secao("origens"), { ...dono, areas: ["campanhas"], metaEmUso: true }).map((a) => a.href)).toEqual(["/instagram", "/campanhas"]);
-    expect(abasVisiveis(secao("contatos"), { ...dono, foco: "PRESENCA_LOCAL" })).toEqual([]);
+    expect(abasVisiveis(secao("anuncios"), { ...dono, areas: ["campanhas"] }).map((a) => a.href)).toEqual(["/anuncios"]);
+    expect(abasVisiveis(secao("anuncios"), { ...dono, areas: ["links"] }).map((a) => a.href)).toEqual(["/anuncios/links"]);
+    expect(abasVisiveis(secao("vendas"), { ...dono, areas: ["conversas"] }).map((a) => a.href)).toEqual(["/vendas/conversas"]);
+    expect(abasVisiveis(secao("vendas"), { ...dono, foco: "PRESENCA_LOCAL" })).toEqual([]);
+    expect(abasVisiveis(secao("anuncios"), { ...dono, foco: "PRESENCA_LOCAL" }).map((a) => a.href)).not.toContain("/anuncios/links");
   });
 
-  it("o Instagram só entra no menu com a Meta em uso", () => {
-    expect(abasVisiveis(secao("origens"), dono).map((a) => a.href)).not.toContain("/instagram");
-    expect(abasVisiveis(secao("origens"), { ...dono, metaEmUso: false }).map((a) => a.href)).not.toContain("/instagram");
-    expect(abasVisiveis(secao("origens"), { ...dono, metaEmUso: true }).map((a) => a.href)).toContain("/instagram");
+  it("Conteúdo só entra no menu com a Meta em uso", () => {
+    expect(abasVisiveis(secao("conteudo"), dono)).toEqual([]);
+    expect(abasVisiveis(secao("conteudo"), { ...dono, metaEmUso: false })).toEqual([]);
+    expect(abasVisiveis(secao("conteudo"), { ...dono, metaEmUso: true }).map((a) => a.href)).toEqual(["/conteudo"]);
   });
 });

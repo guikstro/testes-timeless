@@ -60,10 +60,10 @@ export async function AvisoDeMedicao({
       acao={
         texto.acao ? (
           <SePuderAbrir
-            href="/integrations/whatsapp"
+            href="/ajustes/conexoes/whatsapp"
             senao={<p className="text-apoio">Quem administra a conta resolve isso em Integrações.</p>}
           >
-            <ButtonLink href="/integrations/whatsapp" variant="secondary" size="sm">
+            <ButtonLink href="/ajustes/conexoes/whatsapp" variant="secondary" size="sm">
               {texto.acao}
             </ButtonLink>
           </SePuderAbrir>

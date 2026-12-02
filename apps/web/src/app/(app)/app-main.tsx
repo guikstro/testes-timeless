@@ -16,7 +16,7 @@ import { AbasDaSecao } from "./abas-da-secao";
  * Precisa ser componente de cliente porque só o cliente conhece a rota atual;
  * um layout do servidor não recebe o caminho.
  */
-const SEM_ESPACAMENTO = ["/conversas"];
+const SEM_ESPACAMENTO = ["/vendas/conversas"];
 
 export function AppMain({ children, acesso }: { children: ReactNode; acesso: Acesso | null }) {
   const caminho = usePathname();

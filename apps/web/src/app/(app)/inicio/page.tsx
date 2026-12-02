@@ -5,6 +5,7 @@ import { sessaoAtual } from "@/lib/sessao";
 import type { Foco } from "@/lib/foco";
 import { BotaoEntrar } from "../clientes/botao-entrar";
 import { BotaoDaDemonstracao } from "./botao-da-demonstracao";
+import { formatCentsAsBRL } from "@/lib/currency";
 
 export const metadata = { title: "Início" };
 
@@ -14,6 +15,10 @@ interface ClienteDoPainel {
   foco: Foco;
   brandColor: string | null;
   leadsSeteDias: number | null;
+  /** Conversas com a última mensagem do contato há mais de 30 minutos. Null para loja física. */
+  esperandoResposta?: number | null;
+  /** Últimos 7 dias contra os 7 anteriores, pela camada única de métricas. */
+  semana?: { conversas: number; variacaoConversas: number | null; custoPorConversaCentavos: number | null } | null;
   conexoes: { whatsapp: string | null; meta: string | null; googleUltimoEnvio: string | null };
   alertas: { nivel: "erro" | "atencao"; texto: string }[];
 }
@@ -86,12 +91,14 @@ export default async function InicioDaAdministracao() {
             </Link>
           </div>
           <div className="mt-3 overflow-x-auto">
-            <table className="w-full min-w-[40rem] text-left text-corpo">
+            <table className="w-full min-w-[52rem] text-left text-corpo">
               <thead>
                 <tr className="border-b border-line text-apoio text-ink-mute">
                   <th className="py-2.5 pr-4 font-medium">Cliente</th>
                   <th className="py-2.5 pr-4 font-medium">Tipo</th>
-                  <th className="py-2.5 pr-4 text-right font-medium">Leads em 7 dias</th>
+                  <th className="py-2.5 pr-4 text-right font-medium">Conversas em 7 dias</th>
+                  <th className="py-2.5 pr-4 text-right font-medium">Esperando</th>
+                  <th className="py-2.5 pr-4 text-right font-medium">Custo por conversa</th>
                   <th className="py-2.5 pr-4 font-medium">Situação</th>
                   <th className="py-2.5" />
                 </tr>
@@ -109,7 +116,28 @@ export default async function InicioDaAdministracao() {
                       </td>
                       <td className="py-3 pr-4 text-ink-soft">{TIPO[cliente.foco]}</td>
                       <td className="py-3 pr-4 text-right font-display font-semibold tabular-nums text-ink">
-                        {cliente.leadsSeteDias === null ? <span className="font-sans font-normal text-ink-mute">–</span> : cliente.leadsSeteDias}
+                        {cliente.leadsSeteDias === null ? (
+                          <span className="font-sans font-normal text-ink-mute">–</span>
+                        ) : (
+                          <>
+                            {cliente.semana?.conversas ?? cliente.leadsSeteDias}
+                            {cliente.semana?.variacaoConversas != null ? (
+                              <span
+                                className={`ml-1.5 font-sans text-apoio font-normal ${cliente.semana.variacaoConversas < 0 ? "text-danger" : "text-ink-mute"}`}
+                                title="Comparado com os 7 dias anteriores"
+                              >
+                                {cliente.semana.variacaoConversas > 0 ? "+" : cliente.semana.variacaoConversas < 0 ? "−" : ""}
+                                {Math.abs(cliente.semana.variacaoConversas)}%
+                              </span>
+                            ) : null}
+                          </>
+                        )}
+                      </td>
+                      <td className={`py-3 pr-4 text-right tabular-nums ${cliente.esperandoResposta ? "font-semibold text-warning" : "text-ink-mute"}`}>
+                        {cliente.esperandoResposta == null ? "–" : cliente.esperandoResposta}
+                      </td>
+                      <td className="py-3 pr-4 text-right tabular-nums text-ink-soft">
+                        {cliente.semana?.custoPorConversaCentavos != null ? formatCentsAsBRL(cliente.semana.custoPorConversaCentavos) : "–"}
                       </td>
                       <td className={`py-3 pr-4 text-apoio ${pior ? (pior.nivel === "erro" ? "text-danger" : "text-warning") : "text-success"}`}>
                         {pior ? resumo(pior.texto) : "Tudo em dia"}

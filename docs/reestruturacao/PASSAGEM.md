@@ -20,8 +20,8 @@ Documentos que andam junto:
 
 | Fase | Situação |
 |---|---|
-| **1. Números confiáveis** | **Pronta** na branch `fase-1-numeros`: 23 commits, **não publicada**. Faltam os prints de antes e depois e o OK para publicar (ver seção 5). |
-| 2. Navegação (13 abas → 5 áreas) | Não começou. Precisa de plano e de OK. |
+| **1. Números confiáveis** | **Publicada** em 02/12/2026 às 11h03: `fase-1-numeros` entrou na `deploy-gratuito` (`ac0aeec`), e a produção confirma esse commit em `/health/versao`. Faltam os prints de antes e depois (seção 5). |
+| 2. Navegação (13 abas → 5 áreas) | **Pronta** na branch `fase-2-navegacao`, **não publicada**. Plano e decisões em [`../FASE_2_PLANO.md`](../FASE_2_PLANO.md) (seção 7). Pendentes: o seletor de clientes (mexe numa regra de segurança da API) e o painel lateral da conversa. Sem migration. |
 | 3. Textos (UX writing) | Não começou. Precisa de plano e de OK. |
 | 4. Design premium e marca do cliente | Não começou. Precisa de plano e de OK. |
 | 5. IA (Gemini) | Não começou. Precisa de plano e de OK. |
@@ -147,7 +147,7 @@ O repositório é `github.com/guikstro/testes-timeless`, com login GitHub `guiks
 - **Render:** a API, em 5 a 10 minutos. Só republica quando muda `apps/api/**`, `packages/**` ou os arquivos de pacote (`buildFilter` no `render.yaml`).
 - **Migrations:** o Render aplica as pendentes antes de subir (`npm run start:render`, `apps/api/scripts/migra-no-render.mjs`). Ou seja, **um push com migration altera o banco de produção**. Isso exige o OK do Guilherme, dito com essas palavras.
 
-Hoje `deploy-gratuito` local = `origin/deploy-gratuito` = `bb9fe60` (localização dos cliques).
+Hoje `deploy-gratuito` local = `origin/deploy-gratuito` = `ac0aeec` (Fase 1).
 
 ### Passo a passo para publicar uma fase (só depois do "pode subir")
 
