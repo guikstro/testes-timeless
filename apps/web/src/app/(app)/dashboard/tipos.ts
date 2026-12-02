@@ -28,6 +28,8 @@ export interface Overview {
   period: { days: number; from: string; to: string };
   /** A camada única de métricas para o mesmo período. */
   metricas: Metricas;
+  /** A mesma camada no período anterior, de mesmo tamanho. Ausente numa API anterior à Fase 4. */
+  metricasAnteriores?: Metricas;
   totals: {
     leads: number;
     disqualified: number;
@@ -59,6 +61,8 @@ export interface Overview {
   };
   byOrigin: OriginBucket[];
   daily: DailyPoint[];
+  /** Os dias do período anterior: a linha tracejada do gráfico. Ausente numa API anterior à Fase 4. */
+  dailyAnterior?: DailyPoint[];
   chegadas: { diaSemana: number; faixa: number; leads: number }[];
   setup: { whatsappConnected: boolean; metaConnected: boolean; trackingLinkCount: number };
 }

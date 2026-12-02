@@ -1,6 +1,11 @@
 import { Info } from "@/components/ui/info";
 import { textos } from "@/lib/copy/pt-BR";
 import { variacao } from "@/lib/copy/numeros";
+import type { Frescor } from "@/components/ui/frescor";
+import type { Recomendacao } from "@/lib/inicio/o-que-fazer";
+import { Dinheiro, FaixaDeSaude, OQueFazer, Verba } from "./inicio/blocos";
+import { Fluxo } from "./inicio/fluxo";
+import { GraficoComparado } from "./inicio/grafico-comparado";
 import type { Vocabulario } from "@/lib/vocabulario";
 import Link from "next/link";
 import type { Overview } from "./tipos";
@@ -23,7 +28,16 @@ export function ResumoSimples({
   esperando,
   anuncios,
   vocabulario,
+  frescor = null,
+  verba = null,
+  recomendacoes = [],
 }: {
+  /** Meta e Google em dia? Só aparece no topo quando não. */
+  frescor?: Frescor | null;
+  /** O combinado do mês; null sem verba registrada. */
+  verba?: { saldoCentavos: number; acabaEm: string | null; consumidoPorCento: number | null } | null;
+  /** "O que fazer": até três avisos. */
+  recomendacoes?: Recomendacao[];
   overview: Overview;
   /** As palavras do negócio do cliente (contrato, paciente, pedido...). */
   vocabulario: Vocabulario;
@@ -39,6 +53,7 @@ export function ResumoSimples({
   anuncios: { campanhas: number; cliques: number | null; gastoCentavos: number } | null;
 }) {
   const { totals, comparacao, atendimento, byOrigin, metricas } = overview;
+  const antes = overview.metricasAnteriores ?? null;
   const clientes = metricas.clientes;
   const anterior = comparacao.clientes.anterior;
   // O número principal são as conversas com origem comprovada (anúncio e
@@ -51,6 +66,11 @@ export function ResumoSimples({
 
   return (
     <div className="mx-auto max-w-3xl">
+      {/* 1. Saúde: só quando algo não está em dia. */}
+      <div className="space-y-2">
+        <FaixaDeSaude frescor={frescor} />
+        <FaixaDeAnuncios anuncios={anuncios} contatos={totals.leads} />
+      </div>
       <section className="py-6 text-center sm:py-10">
         {/*
           O número grande é o que responde "as campanhas estão trazendo gente?".
@@ -81,16 +101,24 @@ export function ResumoSimples({
         />
       </section>
 
-      {investido || custoPorConversa !== null ? (
-        <section className="mx-auto grid max-w-md grid-cols-2 items-stretch divide-x divide-line text-center">
-          {investido ? <Pequeno valor={reais(investido)} rotulo="investido" /> : null}
-          {custoPorConversa !== null ? <Pequeno valor={reais(custoPorConversa)} rotulo="por conversa de anúncio" /> : null}
-        </section>
-      ) : null}
-
-      <FaixaDeAnuncios anuncios={anuncios} contatos={totals.leads} />
+      {/* Fase 4.2: dinheiro → urgência → o que fazer → verba → gráfico. */}
+      <Dinheiro
+        investido={investido ?? 0}
+        investidoAntes={antes?.investidoCentavos ?? null}
+        custoPorCliente={metricas.custoPorClienteCentavos}
+        custoPorClienteAntes={antes?.custoPorClienteCentavos ?? null}
+        receita={metricas.receitaConfirmadaCentavos}
+        receitaAntes={antes?.receitaConfirmadaCentavos ?? null}
+        referencia={dias === 1 ? "ontem" : "período anterior"}
+      />
 
       {esperando ? <FaixaDeEspera aguardando={esperando.quantos} mais={esperando.mais} /> : null}
+
+      <div className="mt-8 space-y-6">
+        <OQueFazer itens={recomendacoes} />
+        {verba ? <Verba saldoCentavos={verba.saldoCentavos} acabaEm={verba.acabaEm} consumidoPorCento={verba.consumidoPorCento} /> : null}
+        <GraficoComparado atual={overview.daily} anterior={overview.dailyAnterior ?? null} referencia={dias === 1 ? "ontem" : "período anterior"} />
+      </div>
 
       <details className="group mt-8">
         <summary className="focus-ring mx-auto flex w-fit cursor-pointer list-none items-center gap-1.5 rounded-full border border-line bg-panel px-4 py-2 text-corpo font-medium text-ink-soft transition-colors hover:text-ink [&::-webkit-details-marker]:hidden">
@@ -102,7 +130,7 @@ export function ResumoSimples({
         </summary>
 
         <div className="mt-8 space-y-4">
-          <Jornada
+          <Fluxo
             etapas={[
               { rotulo: "chamaram", valor: totals.leads },
               { rotulo: "foram atendidas", valor: atendimento.respondidos },
@@ -138,15 +166,6 @@ function Comparacao({ atual, anterior, referencia }: { atual: number; anterior: 
   return <p className={`mt-3 text-corpo font-medium tabular-nums ${cor}`}>{v.texto}</p>;
 }
 
-function Pequeno({ valor, rotulo }: { valor: string; rotulo: string }) {
-  return (
-    <div className="flex-1 px-4 sm:px-8">
-      <p className="font-display text-3xl font-semibold tracking-tight text-ink">{valor}</p>
-      <p className="mt-0.5 text-corpo text-ink-mute">{rotulo}</p>
-    </div>
-  );
-}
-
 /**
  * O que os anúncios estão fazendo, em duas frases quando algo está errado.
  *
@@ -170,7 +189,7 @@ function FaixaDeAnuncios({ anuncios, contatos }: { anuncios: { campanhas: number
   return (
     <Link
       href="/ajustes/conexoes"
-      className="focus-ring mt-8 flex items-start gap-3 rounded-2xl border border-warning-line bg-warning-soft px-5 py-4 transition-opacity hover:opacity-95"
+      className="focus-ring flex items-start gap-3 rounded-2xl border border-warning-line bg-warning-soft px-5 py-4 transition-opacity hover:opacity-95"
     >
       <span className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full bg-warning" aria-hidden />
       <p className="flex-1 text-destaque text-ink">
@@ -206,49 +225,6 @@ function FaixaDeEspera({ aguardando, mais }: { aguardando: number; mais: boolean
       </p>
       <span className="text-corpo font-medium text-accent">Responder</span>
     </Link>
-  );
-}
-
-function Jornada({ etapas }: { etapas: { rotulo: string; valor: number }[] }) {
-  const total = etapas[0]?.valor ?? 0;
-  // A maior perda entre duas etapas vizinhas: é onde dá para ganhar mais.
-  let perda: { de: string; quantos: number } | null = null;
-  for (let i = 1; i < etapas.length; i++) {
-    const quantos = etapas[i - 1].valor - etapas[i].valor;
-    if (quantos > 0 && (!perda || quantos > perda.quantos)) perda = { de: etapas[i - 1].rotulo, quantos };
-  }
-
-  return (
-    <section className="surface p-5">
-      <h2 className="font-display text-lg font-semibold tracking-tight text-ink">A jornada até virar cliente</h2>
-      <ol className="mt-4 grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-4">
-        {etapas.map((etapa, i) => {
-          const ultima = i === etapas.length - 1;
-          const parte = total > 0 ? etapa.valor / total : 0;
-          return (
-            <li key={etapa.rotulo}>
-              <p className={`font-display text-2xl font-semibold tracking-tight ${ultima ? "text-accent" : "text-ink"}`}>
-                {etapa.valor}
-              </p>
-              <p className="text-apoio text-ink-mute">{etapa.rotulo}</p>
-              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-accent/10">
-                <div
-                  className={`h-full rounded-full ${ultima ? "bg-accent" : "bg-accent/45"}`}
-                  style={{ width: `${Math.max(parte * 100, etapa.valor > 0 ? 3 : 0)}%` }}
-                />
-              </div>
-              <p className="mt-1 text-rotulo tabular-nums text-ink-mute">{total > 0 ? `${Math.round(parte * 100)}%` : "0%"}</p>
-            </li>
-          );
-        })}
-      </ol>
-      {perda ? (
-        <p className="mt-3 text-corpo text-ink-soft">
-          A maior perda é depois de <span className="font-medium text-ink">“{perda.de}”</span>:{" "}
-          {plural(perda.quantos, "pessoa não seguiu", "pessoas não seguiram")}. É aí que dá para ganhar mais.
-        </p>
-      ) : null}
-    </section>
   );
 }
 

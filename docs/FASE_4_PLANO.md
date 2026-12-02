@@ -80,3 +80,13 @@ O que hoje está em "Ver mais" (caminho, origem e anúncios) continua em "Ver ma
 5. **Estilos:** faço os três (Editorial, Tech e Quente) ou começo por Tech e Editorial e deixo Quente para depois?
 6. **Ordem das entregas:** 4A → 4B → 4C, cada uma com o seu "pode subir"? A 4C é a única com migration no banco de produção.
 7. **"O que fazer":** as três regras do item 5 da 4A servem para começar, ou há outra situação que você quer que o painel aponte?
+
+## 5. Respostas do Guilherme (02/12/2026)
+
+1. **3D:** "quero algo diferente, mas esse funil 3d não funcionou". O caminho até virar cliente ganha um visual novo, que não é funil 3D nem barras simples. Mostro antes de fechar.
+2. **Mapa das cidades:** fazer, "como no instagram": ranking de cidades com barra de proporção, mais o mapa. Entra na 4B.
+3. **Framer Motion:** pode usar a biblioteca.
+4. **Supabase Storage:** pode. Na 4C. A chave quem cola no Render é ele.
+5. **Estilos:** "vamos ver o que vai funcionar". Faço os três como prévia e ele escolhe quais ficam.
+6. **Ordem:** 4A → 4B → 4C, cada uma com o seu "pode subir".
+7. **O que fazer:** as três regras estão ok.
