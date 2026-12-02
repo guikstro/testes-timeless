@@ -28,6 +28,38 @@ Nenhum texto foi alterado ainda. Este documento é a tabela antes/depois para ap
 
 ## 3. Tabela antes/depois
 
+### 3.0 Hero do Início (pedido de 02/12: "é muita informação")
+
+**Onde isso mora nas fases**
+- O desenho completo do Início é da Fase 4.2: saúde → dinheiro → urgência → o que fazer → verba → gráfico.
+- O excesso da hero, porém, é quase todo texto. Por isso o corte entra agora, na Fase 3, sem mudar o visual. A Fase 4 parte da hero já enxuta.
+
+**Hoje, de cima para baixo, são 8 informações antes da dobra:**
+1. o número 28;
+2. "novos clientes em novembro";
+3. "Consideramos cliente quem já tem agendamentos ou comprou.";
+4. "↘ 5 a menos que no período anterior";
+5. a linha de 4 números: cliques nos anúncios, em conversa, por conversa de anúncio e clientes. "Clientes" repete o 28;
+6. a faixa "18 pessoas esperando resposta";
+7. "Ver mais";
+8. a frase do botão "Abrir relatório completo".
+
+**Novo: a hero responde uma pergunta só, "quantos clientes vieram", em 3 linhas**
+
+| Linha | Hoje | Novo |
+|---|---|---|
+| Número | 28 | 28 (igual) |
+| Rótulo | novos clientes em novembro | novos clientes em novembro ⓘ |
+| Explicação | Consideramos cliente quem… | sai (vai para o ⓘ) |
+| Comparação | ↘ 5 a menos que no período anterior | −15% vs. outubro |
+
+**O que acontece com o resto**
+- **Linha de 4 números:** "clientes" sai, porque já é a hero. "Cliques nos anúncios" sai do Início e fica em Anúncios. Ficam 2 números, "investido" e "custo por conversa", com a mesma tipografia pequena de hoje. É o começo do bloco "Dinheiro" da Fase 4.2.
+- **"Esperando resposta":** fica. É a urgência da 4.2, e o botão vai abrir direto a conversa mais antiga (exemplo 5).
+- **"Ver mais":** fica.
+- **"Funil detalhado, horários…":** sai. O link "Abrir relatório completo" basta.
+- **Sem cliente no período:** a hero mostra as conversas vindas de anúncio, como hoje, também com 3 linhas. A linha "+ N conversas diretas" vai para o ⓘ.
+
 ### 3.1 Os exemplos obrigatórios do brief
 
 | # | Onde | Hoje | Novo |
