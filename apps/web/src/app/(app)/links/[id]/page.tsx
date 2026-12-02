@@ -26,6 +26,15 @@ interface Analise {
     tipo: "real" | "robo" | "repetido";
     aparelho: string;
     aplicativo: string;
+    /** Ausentes na API anterior. */
+    sistema?: string | null;
+    origem?: string | null;
+    meio?: string | null;
+    campanha?: string | null;
+    conteudo?: string | null;
+    termo?: string | null;
+    veioDeAnuncio?: string | null;
+    site?: string | null;
     lead: { id: string; nome: string | null } | null;
   }[];
 }
@@ -40,7 +49,7 @@ export default async function PaginaDoLink({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ days?: string }>;
+  searchParams: Promise<{ days?: string; todos?: string }>;
 }) {
   const [{ id }, busca] = await Promise.all([params, searchParams]);
   const dias = await diasEscolhidos(busca.days, PERIODOS_DOS_LINKS);
@@ -107,7 +116,11 @@ export default async function PaginaDoLink({
             <span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden /> Ao vivo
           </span>
         </div>
-        <UltimosCliques recentes={analise.recentes} />
+        <UltimosCliques
+          recentes={analise.recentes}
+          todos={busca.todos === "1"}
+          hrefAlterna={`/links/${link.id}?days=${dias}${busca.todos === "1" ? "" : "&todos=1"}`}
+        />
       </section>
     </div>
   );
@@ -202,34 +215,148 @@ function Distribuicao({ itens }: { itens: { nome: string; total: number }[] }) {
   );
 }
 
+const FUSO = "America/Fortaleza";
+const hora = new Intl.DateTimeFormat("pt-BR", { timeZone: FUSO, hour: "2-digit", minute: "2-digit" });
+const diaChave = new Intl.DateTimeFormat("en-CA", { timeZone: FUSO, year: "numeric", month: "2-digit", day: "2-digit" });
+const diaLongo = new Intl.DateTimeFormat("pt-BR", { timeZone: FUSO, weekday: "long", day: "2-digit", month: "long" });
+
+function rotuloDoDia(iso: string): string {
+  const chave = diaChave.format(new Date(iso));
+  if (chave === diaChave.format(new Date())) return "Hoje";
+  if (chave === diaChave.format(new Date(Date.now() - 86_400_000))) return "Ontem";
+  const texto = diaLongo.format(new Date(iso));
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
+}
+
 const TIPO = {
-  real: { rotulo: "Gente", classe: "bg-accent/15 text-ink" },
-  repetido: { rotulo: "Repetido", classe: "bg-panel-soft text-ink-mute" },
-  robo: { rotulo: "Robô", classe: "bg-panel-soft text-ink-mute" },
+  real: { rotulo: "Pessoa", ponto: "bg-accent" },
+  repetido: { rotulo: "Repetido", ponto: "bg-ink-mute/50" },
+  robo: { rotulo: "Robô / prévia", ponto: "bg-ink-mute/30" },
 } as const;
 
-function UltimosCliques({ recentes }: { recentes: Analise["recentes"] }) {
-  if (recentes.length === 0) return <p className="rounded-2xl border border-line bg-panel px-4 py-8 text-center text-corpo text-ink-mute">Nenhum clique neste período.</p>;
+/**
+ * Os últimos cliques em tabela, agrupados por dia.
+ *
+ * Por padrão só aparecem as pessoas: robô e clique repetido não são o que se
+ * quer ler aqui, e misturados eles escondiam quem de fato clicou. Um link
+ * no rodapé mostra tudo, para quem quer conferir.
+ */
+function UltimosCliques({ recentes, todos, hrefAlterna }: { recentes: Analise["recentes"]; todos: boolean; hrefAlterna: string }) {
+  const ocultos = recentes.filter((c) => c.tipo !== "real").length;
+  const linhas = todos ? recentes : recentes.filter((c) => c.tipo === "real");
+  if (recentes.length === 0) {
+    return <p className="rounded-2xl border border-line bg-panel px-4 py-8 text-center text-corpo text-ink-mute">Nenhum clique neste período.</p>;
+  }
+
+  const grupos: { dia: string; cliques: typeof linhas }[] = [];
+  for (const c of linhas) {
+    const dia = rotuloDoDia(c.quando);
+    const ultimo = grupos[grupos.length - 1];
+    if (ultimo?.dia === dia) ultimo.cliques.push(c);
+    else grupos.push({ dia, cliques: [c] });
+  }
+
+  const navegador = (c: Analise["recentes"][number]) =>
+    c.tipo === "robo" ? c.aplicativo : c.aplicativo === "Desconhecido" ? "Não informado" : c.aplicativo;
+
   return (
-    <ul className="divide-y divide-line/70 overflow-hidden rounded-2xl border border-line bg-panel">
-      {recentes.map((c) => (
-        <li key={c.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 text-apoio">
-          <span className="w-28 shrink-0 tabular-nums text-ink-mute" title={dataCompleta(c.quando)}>
-            {tempoRelativo(c.quando)}
-          </span>
-          <span className={`rounded-full px-2 py-0.5 text-rotulo font-medium ${TIPO[c.tipo].classe}`}>{TIPO[c.tipo].rotulo}</span>
-          <span className="min-w-0 flex-1 truncate text-ink-soft">
-            {c.aplicativo === "Desconhecido" && c.aparelho === "Desconhecido"
-              ? "Navegador não informado"
-              : `${c.aplicativo}${c.tipo !== "robo" ? ` · ${c.aparelho}` : ""}`}
-          </span>
-          {c.lead ? (
-            <Link href={`/leads/${c.lead.id}`} className="focus-ring rounded font-medium text-accent hover:underline">
-              Virou conversa{c.lead.nome ? `: ${c.lead.nome}` : ""} →
-            </Link>
-          ) : null}
-        </li>
-      ))}
-    </ul>
+    <div className="overflow-hidden rounded-2xl border border-line bg-panel">
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[52rem] text-apoio">
+          <thead>
+            <tr className="border-b border-line text-left text-rotulo uppercase tracking-wide text-ink-mute">
+              <th className="w-20 px-4 py-2.5 font-medium">Hora</th>
+              <th className="w-36 px-3 py-2.5 font-medium">Quem</th>
+              <th className="px-3 py-2.5 font-medium">Origem</th>
+              <th className="px-3 py-2.5 font-medium">Aplicativo</th>
+              <th className="w-40 px-3 py-2.5 font-medium">Aparelho</th>
+              <th className="px-4 py-2.5 text-right font-medium">Resultado</th>
+            </tr>
+          </thead>
+          {grupos.map((grupo) => (
+            <tbody key={grupo.dia}>
+              <tr className="bg-panel-soft/60">
+                <th colSpan={6} scope="colgroup" className="px-4 py-1.5 text-left text-rotulo font-semibold text-ink-soft">
+                  {grupo.dia} <span className="font-normal text-ink-mute">· {grupo.cliques.length} {grupo.cliques.length === 1 ? "clique" : "cliques"}</span>
+                </th>
+              </tr>
+              {grupo.cliques.map((c) => (
+                <tr key={c.id} className={`border-t border-line/60 ${c.tipo === "real" ? "" : "text-ink-mute opacity-70"}`}>
+                  <td className="px-4 py-2.5 tabular-nums text-ink-soft" title={dataCompleta(c.quando)}>
+                    {hora.format(new Date(c.quando))}
+                  </td>
+                  <td className="px-3 py-2.5">
+                    <span className="inline-flex items-center gap-2">
+                      <span className={`h-2 w-2 rounded-full ${TIPO[c.tipo].ponto}`} aria-hidden />
+                      {TIPO[c.tipo].rotulo}
+                    </span>
+                  </td>
+                  <td className="max-w-[16rem] px-3 py-2.5">
+                    <OrigemDoClique c={c} />
+                  </td>
+                  <td className="px-3 py-2.5 text-ink-soft">{navegador(c)}</td>
+                  <td className="px-3 py-2.5 text-ink-soft">
+                    {c.tipo === "robo" || c.aparelho === "Desconhecido" ? (
+                      "—"
+                    ) : (
+                      <>
+                        {c.aparelho}
+                        {c.sistema ? <span className="block text-rotulo text-ink-mute">{c.sistema}</span> : null}
+                      </>
+                    )}
+                  </td>
+                  <td className="px-4 py-2.5 text-right">
+                    {c.lead ? (
+                      <Link
+                        href={`/leads/${c.lead.id}`}
+                        className="focus-ring inline-flex max-w-[16rem] items-center gap-1.5 truncate rounded-full bg-accent/15 px-2.5 py-0.5 font-medium text-ink hover:bg-accent/25"
+                      >
+                        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent" aria-hidden />
+                        <span className="truncate">Conversa{c.lead.nome ? ` com ${c.lead.nome}` : ""}</span>
+                      </Link>
+                    ) : c.tipo === "real" ? (
+                      <span className="text-ink-mute">Não mandou mensagem</span>
+                    ) : (
+                      <span className="text-ink-mute">Fora da conta</span>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          ))}
+        </table>
+      </div>
+      {linhas.length === 0 ? <p className="px-4 py-6 text-center text-corpo text-ink-mute">Só robôs e cliques repetidos neste período.</p> : null}
+      {ocultos > 0 ? (
+        <div className="border-t border-line/70 px-4 py-2.5 text-apoio text-ink-mute">
+          {todos ? "Mostrando também robôs e repetidos." : `${ocultos} ${ocultos === 1 ? "acesso de robô ou repetido oculto" : "acessos de robô ou repetidos ocultos"}.`}{" "}
+          <Link href={hrefAlterna} scroll={false} className="focus-ring rounded font-medium text-ink-soft underline underline-offset-2 hover:text-ink">
+            {todos ? "Mostrar só pessoas" : "Mostrar todos"}
+          </Link>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * De onde a pessoa veio, com o que o clique trouxe: anúncio, campanha, termo
+ * buscado no Google, o site anterior. Mostra só o que existe.
+ */
+function OrigemDoClique({ c }: { c: Analise["recentes"][number] }) {
+  const principal = c.veioDeAnuncio ? `Anúncio do ${c.veioDeAnuncio}` : c.origem ? c.origem : c.site ? c.site : null;
+  const detalhes = [
+    c.campanha ? `Campanha: ${c.campanha}` : null,
+    c.termo ? `Buscou: “${c.termo}”` : null,
+    c.conteudo ? `Peça: ${c.conteudo}` : null,
+    c.meio && !c.veioDeAnuncio ? `Meio: ${c.meio}` : null,
+    c.site && principal !== c.site ? `Veio de ${c.site}` : null,
+  ].filter(Boolean) as string[];
+  if (!principal && detalhes.length === 0) return <span className="text-ink-mute">Direto</span>;
+  return (
+    <span className="block min-w-0" title={[principal, ...detalhes].filter(Boolean).join("\n")}>
+      <span className="block truncate text-ink-soft">{principal ?? "Direto"}</span>
+      {detalhes.length ? <span className="block truncate text-rotulo text-ink-mute">{detalhes.join(" · ")}</span> : null}
+    </span>
   );
 }

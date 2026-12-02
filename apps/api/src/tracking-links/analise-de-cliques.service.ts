@@ -3,7 +3,16 @@ import { LeadStatus } from "@prisma/client";
 import { PrismaService } from "../common/prisma/prisma.service";
 import { AppException } from "../common/exceptions/app-exception";
 import { enderecoPublico } from "../common/configuracao/ambiente";
-import { TipoDeClique, aparelhoDe, aplicativoDe, classificaCliques } from "./classifica-clique";
+import { TipoDeClique, aparelhoDe, aplicativoDe, classificaCliques, sistemaDe } from "./classifica-clique";
+
+function hostDe(url: string | null): string | null {
+  if (!url) return null;
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return null;
+  }
+}
 
 /** Um teto para a consulta não crescer sem limite num link muito usado. */
 const MAXIMO_DE_CLIQUES = 20_000;
@@ -51,6 +60,14 @@ export class AnaliseDeCliquesService {
         trackingLinkId: true,
         clickedAt: true,
         userAgent: true,
+        referrer: true,
+        utmSource: true,
+        utmMedium: true,
+        utmCampaign: true,
+        utmContent: true,
+        utmTerm: true,
+        gclid: true,
+        fbclid: true,
         attribution: { select: { lead: { select: { id: true, status: true, name: true } } } },
       },
       orderBy: { clickedAt: "asc" },
@@ -161,6 +178,14 @@ export class AnaliseDeCliquesService {
           tipo: c.tipo,
           aparelho: aparelhoDe(c.userAgent),
           aplicativo: c.tipo === "robo" ? "Robô ou prévia de link" : aplicativoDe(c.userAgent),
+          sistema: sistemaDe(c.userAgent),
+          origem: c.utmSource ?? null,
+          meio: c.utmMedium ?? null,
+          campanha: c.utmCampaign ?? null,
+          conteudo: c.utmContent ?? null,
+          termo: c.utmTerm ?? null,
+          veioDeAnuncio: c.gclid ? "Google Ads" : c.fbclid ? "Meta" : null,
+          site: hostDe(c.referrer),
           lead: c.attribution?.lead ? { id: c.attribution.lead.id, nome: c.attribution.lead.name } : null,
         })),
     };

@@ -39,6 +39,20 @@ export function aparelhoDe(userAgent: string | null | undefined): Aparelho {
   return "Desconhecido";
 }
 
+/** O sistema do aparelho, com a versão quando ela vem no navegador. */
+export function sistemaDe(userAgent: string | null | undefined): string | null {
+  if (!userAgent) return null;
+  const ios = /(?:iPhone|iPad|CPU) OS (\d+)[_.](\d+)/.exec(userAgent);
+  if (ios) return `iOS ${ios[1]}.${ios[2]}`;
+  const android = /Android (\d+(?:\.\d+)?)/.exec(userAgent);
+  if (android) return `Android ${android[1]}`;
+  if (/Windows NT/.test(userAgent)) return "Windows";
+  if (/Mac OS X/.test(userAgent)) return "macOS";
+  if (/CrOS/.test(userAgent)) return "ChromeOS";
+  if (/Linux/.test(userAgent)) return "Linux";
+  return null;
+}
+
 /** O aplicativo onde a pessoa estava quando clicou: diz mais que a etiqueta do link. */
 export function aplicativoDe(userAgent: string | null | undefined): string {
   if (!userAgent) return "Desconhecido";
