@@ -94,7 +94,7 @@ export interface Metricas {
   /** Vendas confirmadas com data no período. */
   vendasConfirmadas: number;
   receitaConfirmadaCentavos: number;
-  /** Vendas detectadas que ainda esperam confirmação (com dúvida ou a confirmar), registradas no período. */
+  /** Vendas que ainda esperam confirmação (com dúvida ou a confirmar), com a data da venda no período. */
   vendasAConfirmar: number;
 
   /** Gasto no período, na plataforma pedida ou em todas. */
@@ -146,7 +146,9 @@ export function calculaMetricas(entrada: EntradaDasMetricas): Metricas {
   const vendasQueContam = entrada.vendas.filter((v) => !v.leadForaDasMetricas);
   const confirmadasNoPeriodo = vendasQueContam.filter((v) => v.status === "CONFIRMED" && noPeriodo(dataDaVenda(v), limites));
   const aConfirmar = vendasQueContam.filter(
-    (v) => (v.status === "POSSIBLE" || v.status === "PROBABLE") && noPeriodo(v.createdAt, limites),
+    // A mesma data das confirmadas (a da venda), e não a do registro: a aba
+    // Vendas conta assim, e uma venda de outubro lançada em novembro é de outubro.
+    (v) => (v.status === "POSSIBLE" || v.status === "PROBABLE") && noPeriodo(dataDaVenda(v), limites),
   );
 
   const gastos = plataforma ? entrada.gastos.filter((g) => g.plataforma === plataforma) : entrada.gastos;

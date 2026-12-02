@@ -128,6 +128,17 @@ describe("calculaMetricas", () => {
     expect(m.clientes).toBe(0);
   });
 
+  it("venda a confirmar cai no mês em que aconteceu, e não no mês em que foi lançada", () => {
+    const lancadaDepois = venda({
+      status: "PROBABLE",
+      occurredAt: new Date("2026-10-23T15:00:00Z"),
+      confirmedAt: null,
+      createdAt: new Date("2026-11-05T15:00:00Z"),
+    });
+    const outubro = instantesDo({ de: "2026-10-01", ate: "2026-10-31" });
+    expect(calculaMetricas(entrada({ vendas: [lancadaDepois], limites: outubro })).vendasAConfirmar).toBe(1);
+  });
+
   it("troca de período: o mesmo dado muda de mês sem aparecer nos dois", () => {
     const novembro = contato({ firstContactAt: new Date("2026-11-30T23:30:00-03:00") });
     const dezembro = contato({ firstContactAt: new Date("2026-12-01T00:30:00-03:00") });
