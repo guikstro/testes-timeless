@@ -6,6 +6,7 @@ import { dataCompleta, tempoRelativo } from "@/lib/relative-time";
 import { CreateLinkForm } from "./create-link-form";
 import { plataformaDe, REDES, Rede, redeDe } from "./plataformas";
 import { diasEscolhidos } from "@/lib/periodo-escolhido";
+import { vocabularioAtual } from "@/lib/vocabulario-atual";
 import { LembraPeriodo } from "@/components/lembra-periodo";
 import {
   AlertasDeLinks,
@@ -59,9 +60,10 @@ export default async function LinksPage({
   const dias = await diasEscolhidos(params.days, PERIODOS_DOS_LINKS);
   // O funil é de uma versão nova da API: se ela ainda não estiver no ar, a
   // tela continua mostrando os números totais, como antes.
-  const [{ items }, funil] = await Promise.all([
+  const [{ items }, funil, vocabulario] = await Promise.all([
     apiFetch<PaginatedResult<TrackingLinkListItem>>("/tracking-links?limit=100"),
     apiFetch<FunilPorLink>(`/tracking-links/funil?days=${dias}`).catch(() => null),
+    vocabularioAtual(),
   ]);
 
   const validas: Aba[] = ["todos", ...REDES.map((r) => r.chave), "como-usar"];
@@ -76,10 +78,10 @@ export default async function LinksPage({
 
   return (
     <div className="mx-auto max-w-5xl">
-      <h1 className="font-display text-2xl font-semibold tracking-tight text-ink">Links</h1>
+      <h1 className="font-display text-2xl font-semibold tracking-tight text-ink">Links rastreáveis</h1>
       <p className="mt-1 max-w-2xl text-corpo text-ink-mute">
-        Um endereço para colar onde a pessoa clica para falar com você. Quando ela manda a mensagem, o sistema sabe de onde
-        ela veio.
+        Um endereço exclusivo para cada canal. Quando alguém clica e envia a primeira mensagem, você sabe exatamente de onde
+        essa pessoa veio.
       </p>
 
       <LembraPeriodo dias={dias} />
@@ -89,14 +91,14 @@ export default async function LinksPage({
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h2 id="titulo-do-funil" className="font-display text-xl font-semibold tracking-tight text-ink">
-                Do clique ao contrato
+                Do clique ao resultado
               </h2>
               <p className="mt-0.5 text-apoio text-ink-mute">Todos os links, nos últimos {dias} dias.</p>
             </div>
             <SeletorDePeriodo dias={dias} href={(p) => `/links?aba=${aba}&days=${p}`} />
           </div>
-          <BarrasDoFunil funil={funil.total} />
-          <TabelaDoFunil links={funil.links} />
+          <BarrasDoFunil funil={funil.total} vocabulario={vocabulario} />
+          <TabelaDoFunil links={funil.links} vocabulario={vocabulario} />
           <NotaDoQueFicouDeFora robos={funil.robos} repetidos={funil.repetidos} />
         </section>
       ) : null}

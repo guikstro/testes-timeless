@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { APARENCIA, Estagio, ORDEM } from "./estagios";
+import type { Vocabulario } from "@/lib/vocabulario";
 import { LeadCard, LeadCartao } from "./lead-card";
 import { LiveRefresh } from "./live-refresh";
 import { moverEstagio } from "./actions";
@@ -27,16 +28,26 @@ export interface ColunaDoQuadro {
   total: number;
 }
 
-/** O que dizer numa coluna sem ninguém: quando e por que alguém aparece ali. */
-const DICA_DA_COLUNA_VAZIA: Partial<Record<string, string>> = {
-  NEW: "Quem chamar pelas campanhas aparece aqui.",
-  IN_PROGRESS: "Quando a equipe responder, o lead vem para cá.",
-  QUALIFIED: "Arraste para cá quem tem um caso para o escritório.",
-  MEETING_SCHEDULED: "Quem marcar reunião fica aqui.",
-  WON: "Quem fechar contrato fica aqui.",
-};
+/** O que dizer numa coluna sem ninguém: quando e por que alguém aparece ali, nas palavras do negócio. */
+function dicasDasColunas(v: Vocabulario): Partial<Record<Estagio, string>> {
+  return {
+    NEW: "Quem chamar pelas campanhas e links aparece aqui, em tempo real.",
+    IN_PROGRESS: "Assim que a equipe responder, o contato passa para cá.",
+    QUALIFIED: "Arraste para cá quem é uma oportunidade real para o negócio.",
+    MEETING_SCHEDULED: `Quem já tem horário marcado fica aqui.`,
+    WON: `Quem ${v.verboDoFechamento} fica aqui.`,
+  };
+}
 
-export function LeadBoard({ colunas }: { colunas: ColunaDoQuadro[] }) {
+/** O título de cada coluna; agendamento e fechamento falam a língua do cliente. */
+function tituloDaColuna(estagio: Estagio, v: Vocabulario): string {
+  if (estagio === "MEETING_SCHEDULED") return v.agendados;
+  if (estagio === "WON") return v.fechados;
+  return APARENCIA[estagio].titulo;
+}
+
+export function LeadBoard({ colunas, vocabulario }: { colunas: ColunaDoQuadro[]; vocabulario: Vocabulario }) {
+  const DICA_DA_COLUNA_VAZIA = dicasDasColunas(vocabulario);
   const router = useRouter();
   const [arrastando, setArrastando] = useState<string | null>(null);
   const [sobre, setSobre] = useState<Estagio | null>(null);
@@ -101,7 +112,7 @@ export function LeadBoard({ colunas }: { colunas: ColunaDoQuadro[] }) {
                 ativa ? "border-ink bg-ink text-canvas" : "border-line bg-panel text-ink-soft"
               }`}
             >
-              {APARENCIA[coluna.estagio].titulo} <span className="tabular-nums opacity-70">{coluna.total}</span>
+              {tituloDaColuna(coluna.estagio, vocabulario)} <span className="tabular-nums opacity-70">{coluna.total}</span>
             </button>
           );
         })}
@@ -109,7 +120,8 @@ export function LeadBoard({ colunas }: { colunas: ColunaDoQuadro[] }) {
 
       <div className={`grid grid-cols-1 gap-4 transition-opacity duration-300 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 ${pendente ? "opacity-60" : ""}`}>
         {colunas.map((coluna) => {
-          const { titulo, cor } = APARENCIA[coluna.estagio];
+          const { cor } = APARENCIA[coluna.estagio];
+          const titulo = tituloDaColuna(coluna.estagio, vocabulario);
           const daColuna = coluna.itens;
           const recebe = arrastando !== null && podeReceber(coluna.estagio);
           const recusa = arrastando !== null && !podeReceber(coluna.estagio);

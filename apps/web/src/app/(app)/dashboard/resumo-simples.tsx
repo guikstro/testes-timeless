@@ -1,3 +1,4 @@
+import type { Vocabulario } from "@/lib/vocabulario";
 import Link from "next/link";
 import type { Overview } from "./tipos";
 import { plural } from "./tipos";
@@ -17,8 +18,11 @@ export function ResumoSimples({
   relatorioCompleto,
   esperando,
   anuncios,
+  vocabulario,
 }: {
   overview: Overview;
+  /** As palavras do negócio do cliente (contrato, paciente, pedido...). */
+  vocabulario: Vocabulario;
   /** Gasto em anúncios no período; null quando não há conta de anúncios ligada. */
   gastoCentavos: number | null;
   dias: number;
@@ -50,12 +54,12 @@ export function ResumoSimples({
         <p className="mt-3 text-lg text-ink">
           {clientes > 0
             ? `${clientes === 1 ? "novo cliente" : "novos clientes"} ${periodo}`
-            : `${totals.leads === 1 ? "pessoa chamou" : "pessoas chamaram"} no WhatsApp ${periodo}`}
+            : `${totals.leads === 1 ? "pessoa iniciou conversa" : "pessoas iniciaram conversa"} no WhatsApp ${periodo}`}
         </p>
         <p className="mt-1 text-apoio text-ink-mute">
           {clientes > 0
-            ? "Contamos quem marcou reunião ou fechou contrato."
-            : "Ainda sem cliente fechado. Contamos como cliente quem marcou reunião ou fechou contrato."}
+            ? `Consideramos cliente quem já tem ${vocabulario.agendados.toLowerCase()} ou ${vocabulario.verboDoFechamento}.`
+            : `Nenhum cliente conquistado ainda. Consideramos cliente quem já tem ${vocabulario.agendados.toLowerCase()} ou ${vocabulario.verboDoFechamento}.`}
         </p>
         <Variacao
           diferenca={clientes > 0 ? diferenca : totals.leads - comparacao.leads.anterior}
@@ -69,7 +73,7 @@ export function ResumoSimples({
         {anuncios && anuncios.cliques !== null ? <Pequeno valor={String(anuncios.cliques)} rotulo="cliques nos anúncios" /> : null}
         <Pequeno valor={String(totals.emConversa)} rotulo="em conversa" />
         {custoPorContato !== null ? (
-          <Pequeno valor={reais(Math.round(custoPorContato))} rotulo="por contato" />
+          <Pequeno valor={reais(Math.round(custoPorContato))} rotulo="por conversa" />
         ) : gastoCentavos ? (
           <Pequeno valor={reais(gastoCentavos)} rotulo="investidos" />
         ) : null}
@@ -94,7 +98,7 @@ export function ResumoSimples({
             etapas={[
               { rotulo: "chamaram", valor: totals.leads },
               { rotulo: "foram atendidas", valor: atendimento.respondidos },
-              { rotulo: "tinham um caso", valor: totals.qualified },
+              { rotulo: "eram oportunidades reais", valor: totals.qualified },
               { rotulo: "viraram clientes", valor: clientes },
             ]}
           />

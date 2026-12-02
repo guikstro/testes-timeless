@@ -4,6 +4,7 @@ import { conexaoDoWhatsApp } from "@/lib/conexao-do-whatsapp";
 import { hojeEmBrasilia, inicioDaMedicao, medicaoDeLeads } from "@/lib/medicao-de-leads";
 import { EmptyState } from "@/components/ui/skeleton";
 import { ESTAGIOS } from "./estagios";
+import { vocabularioAtual } from "@/lib/vocabulario-atual";
 import { LeadBoard } from "./lead-board";
 import { LeadCartao } from "./lead-card";
 import { LeadsFilters } from "./leads-filters";
@@ -74,9 +75,9 @@ export default async function LeadsPage({
 
   return (
     <div className="mx-auto max-w-[100rem]">
-      <h1 className="font-display text-2xl font-semibold tracking-tight text-ink">Leads</h1>
+      <h1 className="font-display text-2xl font-semibold tracking-tight text-ink">Funil de atendimento</h1>
       <p className="mb-6 mt-1 text-corpo text-ink-mute">
-        {regra ? DESCRICAO_DA_REGRA[regra.origemDosLeads] : "Cada conversa que chegou pelo WhatsApp, com a origem provada."}
+        {regra ? DESCRICAO_DA_REGRA[regra.origemDosLeads] : "Cada pessoa que chamou no WhatsApp, da primeira mensagem ao fechamento, com a origem comprovada."}
       </p>
 
       <AvisoDeMedicao medicao={medicao} desde={conexao ? inicioDaMedicao(conexao) : null} />
@@ -98,7 +99,7 @@ export default async function LeadsPage({
         </div>
       ) : (
         <>
-          <LeadBoard colunas={colunas} />
+          <LeadBoard colunas={colunas} vocabulario={await vocabularioAtual()} />
 
           {colunas.some((coluna) => coluna.total > coluna.itens.length) ? (
             <p className="mt-4 text-center text-apoio text-ink-mute">

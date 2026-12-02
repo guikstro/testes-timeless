@@ -30,7 +30,7 @@ export default async function MeuPainelPage({ searchParams }: { searchParams: Pr
         <div>
           <h1 className="text-xl font-semibold text-ink">Meu painel</h1>
           <p className="text-apoio text-ink-mute">
-            Arraste os blocos da direita para o painel. Arraste de novo para mudar a ordem.
+            Monte a sua visão do negócio: arraste para o painel os indicadores que mais importam e organize na ordem que preferir.
           </p>
         </div>
         <nav className="flex items-center gap-1 rounded-full border border-line bg-panel p-1 text-apoio">

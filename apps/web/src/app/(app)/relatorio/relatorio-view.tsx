@@ -45,7 +45,7 @@ export function RelatorioView({
       <div className="print:hidden">
         <h1 className="font-display text-2xl font-semibold tracking-tight text-ink">Relatório para o cliente</h1>
         <p className="mb-5 mt-1 text-corpo text-ink-mute">
-          Pronto para enviar, com os números reais do período.
+          Um retrato completo do período, com números reais, pronto para apresentar ao cliente.
         </p>
 
         {aviso}

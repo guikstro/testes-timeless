@@ -71,8 +71,8 @@ export default async function IntegrationsPage() {
       <h1 className="font-display text-2xl font-semibold tracking-tight text-ink">Integrações</h1>
       <p className="mb-6 mt-1 text-corpo text-ink-mute">
         {comLeads
-          ? "De onde os leads chegam e de onde vem o gasto que os produziu."
-          : "De onde vêm o gasto, as ligações e os pedidos de rota dos anúncios."}
+          ? "As fontes que alimentam o seu painel: por onde chegam os contatos e quanto foi investido para trazê-los."
+          : "As fontes que alimentam o seu painel: investimento, ligações e rotas geradas pelos anúncios."}
       </p>
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">

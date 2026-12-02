@@ -4,6 +4,7 @@ import { apiFetch, ApiRequestError } from "@/lib/api-client";
 import { BotaoCopiar } from "@/components/ui/copy-button";
 import { LembraPeriodo } from "@/components/lembra-periodo";
 import { diasEscolhidos } from "@/lib/periodo-escolhido";
+import { vocabularioAtual } from "@/lib/vocabulario-atual";
 import { dataCompleta, tempoRelativo } from "@/lib/relative-time";
 import { AtualizaAoVivo } from "@/components/notifications/atualiza-ao-vivo";
 import { BarrasDoFunil, Funil, NotaDoQueFicouDeFora, PERIODOS_DOS_LINKS, SeletorDePeriodo } from "../analise";
@@ -58,6 +59,7 @@ export default async function PaginaDoLink({
     throw erro;
   });
   const { link, funil } = analise;
+  const vocabulario = await vocabularioAtual();
 
   return (
     <div className="mx-auto max-w-5xl space-y-8">
@@ -84,8 +86,8 @@ export default async function PaginaDoLink({
       </header>
 
       <section className="space-y-4 rounded-2xl border border-line bg-panel p-5 sm:p-6">
-        <h2 className="font-display text-lg font-semibold tracking-tight text-ink">Do clique ao contrato, nos últimos {dias} dias</h2>
-        <BarrasDoFunil funil={funil} />
+        <h2 className="font-display text-lg font-semibold tracking-tight text-ink">Do clique ao resultado · últimos {dias} dias</h2>
+        <BarrasDoFunil funil={funil} vocabulario={vocabulario} />
         <NotaDoQueFicouDeFora robos={analise.robos} repetidos={analise.repetidos} />
       </section>
 

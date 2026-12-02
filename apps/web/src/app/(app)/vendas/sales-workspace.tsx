@@ -338,7 +338,7 @@ export function SalesWorkspace({
         <div>
           <h1 className="font-display text-2xl font-semibold tracking-tight text-ink">Vendas</h1>
           <p className="mt-1 text-corpo text-ink-mute">
-            As vendas registradas e as que o sistema percebeu nas conversas.
+            As vendas registradas pela equipe e as identificadas automaticamente nas conversas, prontas para confirmar.
           </p>
         </div>
         {canManage && <Button onClick={() => setShowForm(true)}>Registrar venda</Button>}

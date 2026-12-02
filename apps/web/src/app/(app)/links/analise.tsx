@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { Vocabulario } from "@/lib/vocabulario";
 
 /** O que a API devolve sobre os cliques. Tipos compartilhados pela lista e pela página do link. */
 export interface Funil {
@@ -49,13 +50,15 @@ export function SeletorDePeriodo({ dias, href }: { dias: number; href: (dias: nu
   );
 }
 
-const ETAPAS: { chave: keyof Funil; rotulo: string; ajuda: string }[] = [
-  { chave: "cliques", rotulo: "Cliques de gente", ajuda: "Sem robôs, prévias de link e cliques repetidos da mesma pessoa." },
-  { chave: "conversas", rotulo: "Conversas", ajuda: "Quem clicou e mandou a primeira mensagem no WhatsApp." },
-  { chave: "qualificados", rotulo: "Qualificados", ajuda: "Conversas que a equipe marcou como caso para o escritório." },
-  { chave: "reunioes", rotulo: "Reuniões", ajuda: "Quem marcou horário." },
-  { chave: "contratos", rotulo: "Contratos", ajuda: "Quem fechou. Marcado pela equipe no Funil." },
-];
+function etapas(v: Vocabulario): { chave: keyof Funil; rotulo: string; ajuda: string }[] {
+  return [
+    { chave: "cliques", rotulo: "Cliques reais", ajuda: "Pessoas que clicaram. Robôs, prévias de link e cliques repetidos ficam de fora." },
+    { chave: "conversas", rotulo: "Conversas", ajuda: "Quem clicou e enviou a primeira mensagem no WhatsApp." },
+    { chave: "qualificados", rotulo: "Qualificados", ajuda: "Conversas que a equipe marcou como oportunidade real." },
+    { chave: "reunioes", rotulo: v.agendados, ajuda: "Quem já tem horário marcado." },
+    { chave: "contratos", rotulo: v.fechados, ajuda: `Quem ${v.verboDoFechamento}. Marcado pela equipe no Funil.` },
+  ];
+}
 
 /**
  * O caminho do clique ao contrato, em barras que encolhem.
@@ -65,7 +68,8 @@ const ETAPAS: { chave: keyof Funil; rotulo: string; ajuda: string }[] = [
  * conversa é problema da página ou do link; muita conversa e pouco contrato é
  * problema do atendimento.
  */
-export function BarrasDoFunil({ funil }: { funil: Funil }) {
+export function BarrasDoFunil({ funil, vocabulario }: { funil: Funil; vocabulario: Vocabulario }) {
+  const ETAPAS = etapas(vocabulario);
   const maior = Math.max(funil.cliques, funil.conversas, 1);
   return (
     <ol className="grid gap-2.5">
@@ -135,15 +139,15 @@ export function NotaDoQueFicouDeFora({ robos, repetidos }: { robos: number; repe
 }
 
 /** Cada link lado a lado no funil: é aqui que se vê qual origem traz contrato, e não só clique. */
-export function TabelaDoFunil({ links }: { links: FunilDoLink[] }) {
+export function TabelaDoFunil({ links, vocabulario }: { links: FunilDoLink[]; vocabulario: Vocabulario }) {
   const comMovimento = links.filter((l) => l.cliques + l.conversas > 0).sort((a, b) => b.contratos - a.contratos || b.conversas - a.conversas || b.cliques - a.cliques);
   if (comMovimento.length === 0) return null;
   const colunas: { chave: keyof Funil; rotulo: string }[] = [
     { chave: "cliques", rotulo: "Cliques" },
     { chave: "conversas", rotulo: "Conversas" },
-    { chave: "qualificados", rotulo: "Qualif." },
-    { chave: "reunioes", rotulo: "Reuniões" },
-    { chave: "contratos", rotulo: "Contratos" },
+    { chave: "qualificados", rotulo: "Qualificados" },
+    { chave: "reunioes", rotulo: vocabulario.agendados },
+    { chave: "contratos", rotulo: vocabulario.fechados },
   ];
   return (
     <div className="-mx-1 overflow-x-auto">

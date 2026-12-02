@@ -9,6 +9,7 @@ import { formataDia } from "@/lib/periodo";
 import { diasEscolhidos } from "@/lib/periodo-escolhido";
 import { LembraPeriodo } from "@/components/lembra-periodo";
 import { ResumoSimples } from "./resumo-simples";
+import { vocabularioAtual } from "@/lib/vocabulario-atual";
 import { CampanhasPorResultado } from "../campanhas/campanhas-por-resultado";
 import { buscaCampanhas, BuscaDeCampanhas, montaLinhas } from "../campanhas/dados-por-resultado";
 import { AbaFunil } from "./aba-funil";
@@ -179,6 +180,7 @@ export default async function DashboardPage({
         </header>
         {medicao === "medido" ? (
           <ResumoSimples
+            vocabulario={await vocabularioAtual()}
             overview={overview}
             gastoCentavos={anuncios?.totais.gastoCentavos ?? null}
             esperando={espera ? { quantos: espera.total, mais: espera.truncado } : null}

@@ -128,7 +128,7 @@ export function CampanhasView({
         <div className="min-w-0">
           {nomeDoCliente ? <p className="truncate text-apoio text-ink-mute">{nomeDoCliente}</p> : null}
           <h1 className="font-display text-2xl font-semibold tracking-tight text-ink">Campanhas</h1>
-          <p className="mt-0.5 text-corpo text-ink-mute">Da origem ao resultado.</p>
+          <p className="mt-0.5 text-corpo text-ink-mute">Quanto cada campanha investiu e o que trouxe de volta.</p>
         </div>
         <SeletorDePeriodo
           periodo={periodo}

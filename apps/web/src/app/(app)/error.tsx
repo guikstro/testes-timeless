@@ -36,7 +36,7 @@ export default function ErroDoApp({
         </svg>
       </span>
 
-      <h1 className="font-display text-xl font-semibold tracking-tight text-ink">Esta tela não carregou</h1>
+      <h1 className="font-display text-xl font-semibold tracking-tight text-ink">Não foi possível carregar esta tela</h1>
       <p className="mt-2 text-corpo leading-relaxed text-ink-soft">
         O problema já foi registrado do nosso lado, você não precisa avisar. O resto do sistema continua
         funcionando.
