@@ -21,6 +21,9 @@ interface Analise {
   porHora: number[];
   aparelhos: { nome: string; total: number }[];
   aplicativos: { nome: string; total: number }[];
+  /** Cidades dos cliques reais; ausente na API antiga. */
+  locais?: { nome: string; total: number }[];
+  semLocal?: number;
   recentes: {
     id: string;
     quando: string;
@@ -36,6 +39,7 @@ interface Analise {
     termo?: string | null;
     veioDeAnuncio?: string | null;
     site?: string | null;
+    local?: string | null;
     lead: { id: string; nome: string | null } | null;
   }[];
 }
@@ -96,8 +100,8 @@ export default async function PaginaDoLink({
         <CliquesPorDia porDia={analise.porDia} />
       </section>
 
-      <div className="grid gap-6 md:grid-cols-3">
-        <section className="space-y-3 md:col-span-1">
+      <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
+        <section className="space-y-3">
           <h2 className="font-display text-lg font-semibold tracking-tight text-ink">Que horas clicam</h2>
           <PorHora porHora={analise.porHora} />
         </section>
@@ -108,6 +112,19 @@ export default async function PaginaDoLink({
         <section className="space-y-3">
           <h2 className="font-display text-lg font-semibold tracking-tight text-ink">Aparelho</h2>
           <Distribuicao itens={analise.aparelhos} />
+        </section>
+        <section className="space-y-3">
+          <h2 className="font-display text-lg font-semibold tracking-tight text-ink">De onde clicaram</h2>
+          {analise.locais && analise.locais.length > 0 ? (
+            <Distribuicao itens={analise.locais.slice(0, 6)} />
+          ) : (
+            <p className="text-corpo text-ink-mute">As cidades aparecem a partir dos próximos cliques.</p>
+          )}
+          {analise.locais?.length && analise.semLocal ? (
+            <p className="text-apoio text-ink-mute">
+              {analise.semLocal} {analise.semLocal === 1 ? "clique" : "cliques"} sem cidade (anteriores à medição ou não identificados).
+            </p>
+          ) : null}
         </section>
       </div>
 
@@ -269,6 +286,7 @@ function UltimosCliques({ recentes, todos, hrefAlterna }: { recentes: Analise["r
             <tr className="border-b border-line text-left text-rotulo uppercase tracking-wide text-ink-mute">
               <th className="w-20 px-4 py-2.5 font-medium">Hora</th>
               <th className="w-36 px-3 py-2.5 font-medium">Quem</th>
+              <th className="px-3 py-2.5 font-medium">Local</th>
               <th className="px-3 py-2.5 font-medium">Origem</th>
               <th className="px-3 py-2.5 font-medium">Aplicativo</th>
               <th className="w-40 px-3 py-2.5 font-medium">Aparelho</th>
@@ -278,7 +296,7 @@ function UltimosCliques({ recentes, todos, hrefAlterna }: { recentes: Analise["r
           {grupos.map((grupo) => (
             <tbody key={grupo.dia}>
               <tr className="bg-panel-soft/60">
-                <th colSpan={6} scope="colgroup" className="px-4 py-1.5 text-left text-rotulo font-semibold text-ink-soft">
+                <th colSpan={7} scope="colgroup" className="px-4 py-1.5 text-left text-rotulo font-semibold text-ink-soft">
                   {grupo.dia} <span className="font-normal text-ink-mute">· {grupo.cliques.length} {grupo.cliques.length === 1 ? "clique" : "cliques"}</span>
                 </th>
               </tr>
@@ -293,6 +311,7 @@ function UltimosCliques({ recentes, todos, hrefAlterna }: { recentes: Analise["r
                       {TIPO[c.tipo].rotulo}
                     </span>
                   </td>
+                  <td className="whitespace-nowrap px-3 py-2.5 text-ink-soft">{c.tipo === "robo" ? "—" : c.local ?? <span className="text-ink-mute">—</span>}</td>
                   <td className="max-w-[16rem] px-3 py-2.5">
                     <OrigemDoClique c={c} />
                   </td>

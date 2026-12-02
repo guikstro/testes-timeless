@@ -43,6 +43,14 @@ function contaPor<T>(itens: T[], chave: (item: T) => string): { nome: string; to
   return [...mapa.entries()].map(([nome, total]) => ({ nome, total })).sort((a, b) => b.total - a.total);
 }
 
+/** "Fortaleza, CE"; fora do Brasil, com o país. */
+export function localDe(c: { cidade: string | null; estado: string | null; pais: string | null }): string | null {
+  if (!c.cidade && !c.pais) return null;
+  const partes = [c.cidade, c.estado && c.estado !== c.cidade ? c.estado : null].filter(Boolean);
+  if (c.pais && c.pais !== "BR") partes.push(c.pais);
+  return partes.length ? partes.join(", ") : c.pais;
+}
+
 @Injectable()
 export class AnaliseDeCliquesService {
   constructor(private readonly prisma: PrismaService) {}
@@ -68,6 +76,9 @@ export class AnaliseDeCliquesService {
         utmTerm: true,
         gclid: true,
         fbclid: true,
+        cidade: true,
+        estado: true,
+        pais: true,
         attribution: { select: { lead: { select: { id: true, status: true, name: true } } } },
       },
       orderBy: { clickedAt: "asc" },
@@ -169,6 +180,13 @@ export class AnaliseDeCliquesService {
       porHora,
       aparelhos: contaPor(reais, (c) => aparelhoDe(c.userAgent)),
       aplicativos: contaPor(reais, (c) => aplicativoDe(c.userAgent)),
+      // Só os cliques com cidade conhecida: os anteriores à localização e os
+      // que o serviço não achou ficam fora, e a tela diz quantos.
+      locais: contaPor(
+        reais.filter((c) => c.cidade || c.pais),
+        (c) => localDe(c) ?? "Desconhecido",
+      ),
+      semLocal: reais.filter((c) => !c.cidade && !c.pais).length,
       recentes: [...cliques]
         .reverse()
         .slice(0, 30)
@@ -186,6 +204,7 @@ export class AnaliseDeCliquesService {
           termo: c.utmTerm ?? null,
           veioDeAnuncio: c.gclid ? "Google Ads" : c.fbclid ? "Meta" : null,
           site: hostDe(c.referrer),
+          local: localDe(c),
           lead: c.attribution?.lead ? { id: c.attribution.lead.id, nome: c.attribution.lead.name } : null,
         })),
     };

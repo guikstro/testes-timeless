@@ -2,6 +2,8 @@ import { Controller, Get, Logger, Param, Query, Req, Res } from "@nestjs/common"
 import { Throttle } from "@nestjs/throttler";
 import { Request, Response } from "express";
 import { TrackingService } from "./tracking.service";
+import { LocalizacaoDoClique } from "./localizacao-do-clique";
+import { ehRobo } from "../tracking-links/classifica-clique";
 import { RedisThrottlerStorage } from "../common/throttling/redis-throttler.storage";
 import { CLIQUES_CONTADOS, REDIRECIONAMENTO } from "../common/throttling/limites";
 
@@ -27,6 +29,7 @@ export class TrackingController {
   constructor(
     private readonly trackingService: TrackingService,
     private readonly cota: RedisThrottlerStorage,
+    private readonly localizacao: LocalizacaoDoClique,
   ) {}
 
   @Get(":code")
@@ -38,7 +41,7 @@ export class TrackingController {
   ): Promise<void> {
     const registrar = await this.podeContar(req);
 
-    const { destinationUrl } = await this.trackingService.recordClick(
+    const { destinationUrl, cliqueId } = await this.trackingService.recordClick(
       code,
       {
         query,
@@ -51,6 +54,18 @@ export class TrackingController {
     // 302 (temporary), not 301: the destination can change without stale
     // browser/CDN caches keeping people on an outdated redirect.
     res.redirect(302, destinationUrl);
+
+    // Depois de a pessoa já ter ido: a cidade nunca atrasa o redirecionamento.
+    // Robô e prévia de link não têm cidade que interesse.
+    const userAgent = req.headers["user-agent"];
+    if (cliqueId && !ehRobo(userAgent ?? null)) {
+      void this.localizacao
+        .localiza(req.headers, req.ip)
+        .then((local) => (local ? this.trackingService.guardaLocal(cliqueId, local) : undefined))
+        .catch((erro: Error) =>
+          this.logger.warn(JSON.stringify({ event: "localizacao_falhou", erro: erro.message?.slice(0, 200) })),
+        );
+    }
   }
 
   private async podeContar(req: Request): Promise<boolean> {

@@ -38,7 +38,7 @@ export class TrackingService {
      * anúncio de verdade, que é justamente quem precisa chegar ao WhatsApp.
      */
     registrar = true,
-  ): Promise<{ destinationUrl: string }> {
+  ): Promise<{ destinationUrl: string; cliqueId: string | null }> {
     const link = await this.prisma.trackingLink.findFirst({
       where: { code, deletedAt: null },
     });
@@ -65,10 +65,10 @@ export class TrackingService {
     const tokenWasEmbedded = redirectUrl !== link.destinationUrl;
 
     if (!registrar) {
-      return { destinationUrl: redirectUrl };
+      return { destinationUrl: redirectUrl, cliqueId: null };
     }
 
-    await this.prisma.trackingClick.create({
+    const clique = await this.prisma.trackingClick.create({
       data: {
         trackingLinkId: link.id,
         organizationId: link.organizationId,
@@ -90,6 +90,11 @@ export class TrackingService {
       },
     });
 
-    return { destinationUrl: redirectUrl };
+    return { destinationUrl: redirectUrl, cliqueId: clique?.id ?? null };
+  }
+
+  /** Grava de onde veio o clique, quando a localização chega. */
+  async guardaLocal(cliqueId: string, local: { cidade: string | null; estado: string | null; pais: string | null }) {
+    await this.prisma.trackingClick.update({ where: { id: cliqueId }, data: local });
   }
 }

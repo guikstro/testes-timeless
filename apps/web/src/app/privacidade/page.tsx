@@ -34,8 +34,9 @@ export default function PrivacidadePage() {
             conectou.
           </li>
           <li>
-            <strong>Dos links rastreáveis:</strong> a data do clique, a página de origem, o navegador e os códigos de
-            campanha do anúncio, para saber de onde veio cada conversa.
+            <strong>Dos links rastreáveis:</strong> a data do clique, a página de origem, o navegador, os códigos de
+            campanha do anúncio e a cidade aproximada de quem clicou, para saber de onde veio cada conversa. A cidade é
+            estimada pelo endereço de internet no momento do clique; o endereço em si não é guardado.
           </li>
         </ul>
       </section>
@@ -64,6 +65,10 @@ export default function PrivacidadePage() {
           <li>
             <strong>Os serviços que mantêm o sistema no ar</strong>, como hospedagem, banco de dados, envio de e-mail e os
             avisos do navegador, que só guardam ou transportam os dados.
+          </li>
+          <li>
+            <strong>O serviço de localização aproximada</strong> (ipapi.co), que recebe o endereço de internet de quem
+            clica num link rastreável e devolve só a cidade, o estado e o país.
           </li>
           <li>Autoridades, quando a lei ou uma ordem judicial exigir.</li>
         </ul>

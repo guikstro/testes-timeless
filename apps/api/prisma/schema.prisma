@@ -411,6 +411,13 @@ model TrackingClick {
   landingUrl     String   @map("landing_url")
   referrer       String?
   userAgent      String?  @map("user_agent")
+  /**
+   * De onde a pessoa clicou, pelo IP no momento do clique. O IP em si nunca
+   * é gravado: fica só a cidade, o estado e o país.
+   */
+  cidade String?
+  estado String?
+  pais   String?
 
   utmSource   String? @map("utm_source")
   utmMedium   String? @map("utm_medium")
