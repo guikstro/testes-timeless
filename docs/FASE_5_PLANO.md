@@ -68,3 +68,15 @@ O item 7 do pedido original (Conteúdo cruzando posts do Instagram) depende da M
 2. **A leitura de conversas pode usar a chave grátis.** Ficou registrado que, na grátis, o Google pode usar e revisar o texto. Como a chave paga existe, a regra fica: com `GEMINI_API_KEY_PAGA` colada, toda leitura de conversa vai por ela; sem ela, vai pela grátis. A 5B deixa de depender da chave paga.
 3. Limite padrão de **US$ 2 por cliente** no mês.
 4. No Kanban, a IA **move o card com "desfazer"**.
+
+## 7. Atualização: custo zero (02/12/2026)
+
+Ele não quer gastar nada, nem o depósito de US$ 5. Muda assim:
+
+- **Só a chave grátis** (`GEMINI_API_KEY`). Sai a `GEMINI_API_KEY_PAGA`. A chave deve ser criada num projeto do Google **sem conta de cobrança ligada**: assim o Google recusa o pedido quando a cota acaba, e nunca cobra.
+- **O limite deixa de ser em dólar e passa a ser em pedidos por dia.** A cota grátis é do projeto inteiro e pequena (muda sem aviso; confira em aistudio.google.com/rate-limit). A camada de provedor guarda uma reserva por recurso e divide o resto entre os clientes, para um cliente não gastar a cota dos outros. A tabela `ia_usos` registra pedidos e tokens, sem custo.
+- **Modelo Flash-Lite por padrão**, que tem a cota grátis maior. Fica em `GEMINI_MODELO` para trocar.
+- **Ordem de prioridade quando a cota aperta:** 1) chat que alguém está usando; 2) venda "A confirmar"; 3) etapa do Kanban; 4) origem sugerida; 5) análise do relatório e recomendações do Início, que ficam guardadas por um dia em vez de geradas a cada visita.
+- **Economia na leitura de conversas:** uma leitura por conversa depois de 10 minutos de pausa, só com as mensagens novas desde a última leitura, e várias conversas no mesmo pedido quando possível.
+- **Quando a cota acaba**, cada tela volta às regras de hoje e mostra "IA pausada até amanhã" em Ajustes. Nada quebra.
+- A 5B continua como planejada, na chave grátis.
