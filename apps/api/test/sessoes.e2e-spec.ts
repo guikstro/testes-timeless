@@ -5,6 +5,7 @@ import { Test, TestingModule } from "@nestjs/testing";
 import request from "supertest";
 import { AppModule } from "../src/app.module";
 import { PrismaService } from "../src/common/prisma/prisma.service";
+import { hashToken } from "../src/common/utils/hash-token";
 import { HttpExceptionFilter } from "../src/common/filters/http-exception.filter";
 
 /**
@@ -67,6 +68,17 @@ describe("Sessões (e2e)", () => {
     testes independentes. Mesmo raciocínio de `setup-e2e-file.ts`, um nível
     abaixo.
   */
+  /** Apaga o par guardado da renovação, como se a carência tivesse passado. */
+  async function esqueceOSucessor(refreshToken: string) {
+    const cliente = new Redis(process.env.REDIS_URL ?? "redis://localhost:6380/1");
+    cliente.on("error", () => undefined);
+    try {
+      await cliente.del(`renovacao-sucessor:${hashToken(refreshToken)}`);
+    } finally {
+      await cliente.quit().catch(() => undefined);
+    }
+  }
+
   beforeEach(async () => {
     const cliente = new Redis(process.env.REDIS_URL ?? "redis://localhost:6380/1");
     cliente.on("error", () => undefined);
@@ -234,6 +246,8 @@ describe("Sessões (e2e)", () => {
         where: { user: { email: pessoa.email }, revokedAt: { not: null } },
         data: { revokedAt: new Date(Date.now() - 5 * 60_000) },
       });
+      // E o par guardado para requisições paralelas já teria vencido junto.
+      await esqueceOSucessor(eu.refreshToken);
 
       await request(app.getHttpServer()).post("/api/auth/refresh").send({ refreshToken: eu.refreshToken }).expect(401);
 
@@ -252,7 +266,10 @@ describe("Sessões (e2e)", () => {
       // O documento e um prefetch saem juntos com o mesmo refresh token.
       const eu = await entra(NOTEBOOK);
       const primeira = await request(app.getHttpServer()).post("/api/auth/refresh").send({ refreshToken: eu.refreshToken }).expect(200);
-      await request(app.getHttpServer()).post("/api/auth/refresh").send({ refreshToken: eu.refreshToken }).expect(401);
+      // A segunda recebe o mesmo par da primeira, em vez de mandar a pessoa
+      // para o login no meio da navegação.
+      const segunda = await request(app.getHttpServer()).post("/api/auth/refresh").send({ refreshToken: eu.refreshToken }).expect(200);
+      expect(segunda.body.refreshToken).toBe(primeira.body.refreshToken);
 
       // A sessão segue viva pelo token que venceu a corrida.
       await request(app.getHttpServer())
