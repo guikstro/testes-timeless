@@ -1,4 +1,6 @@
 import { BadRequestException, Injectable, Logger } from "@nestjs/common";
+import { MetricasService } from "../metricas/metricas.service";
+import { hojeLocal, inicioDoDia } from "../common/tempo";
 import { PrismaService } from "../common/prisma/prisma.service";
 
 /**
@@ -33,6 +35,10 @@ interface Numeros {
   leads30: number;
   qualificados30: number;
   clientes30: number;
+  /** Da camada única, 30 dias: o mesmo que o Resumo mostra. */
+  conversasDeAnuncio30: number;
+  investido30Centavos: number;
+  custoPorConversa30Centavos: number | null;
   porLink: { nome: string; campanha: string | null; cliques: number; leads: number }[];
 }
 
@@ -62,6 +68,8 @@ export function montaContexto(numeros: Numeros, achados: Achado[]): string {
   const linhas = [
     `Leads nos últimos 7 dias: ${numeros.leads7}. Nos últimos 30 dias: ${numeros.leads30}.`,
     `Qualificados (30 dias): ${numeros.qualificados30}. Viraram clientes (30 dias): ${numeros.clientes30}.`,
+    `Conversas de anúncio (30 dias): ${numeros.conversasDeAnuncio30}. Investido (30 dias): R$ ${(numeros.investido30Centavos / 100).toFixed(2)}.` +
+      (numeros.custoPorConversa30Centavos !== null ? ` Custo por conversa de anúncio: R$ ${(numeros.custoPorConversa30Centavos / 100).toFixed(2)}.` : ""),
     "Links rastreáveis (cliques e leads de todo o período):",
     ...numeros.porLink.map((l) => `- ${l.nome}${l.campanha ? ` (campanha ${l.campanha})` : ""}: ${l.cliques} cliques, ${l.leads} leads`),
     "Trechos encontrados:",
@@ -74,7 +82,10 @@ export function montaContexto(numeros: Numeros, achados: Achado[]): string {
 export class BuscaService {
   private readonly logger = new Logger(BuscaService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly metricas: MetricasService,
+  ) {}
 
   async pergunta(organizationId: string, entrada: unknown): Promise<RespostaDaBusca> {
     const pergunta = typeof entrada === "string" ? entrada.trim().slice(0, LIMITE_DA_PERGUNTA) : "";
@@ -93,15 +104,16 @@ export class BuscaService {
   }
 
   private async numeros(org: string): Promise<Numeros> {
-    const [linha] = await this.prisma.$queryRaw<
-      { leads7: bigint; leads30: bigint; qualificados30: bigint; clientes30: bigint }[]
-    >`
-      SELECT
-        count(*) FILTER (WHERE first_contact_at >= now() - interval '7 days')  AS leads7,
-        count(*) FILTER (WHERE first_contact_at >= now() - interval '30 days') AS leads30,
-        count(*) FILTER (WHERE qualified_at >= now() - interval '30 days')     AS qualificados30,
-        count(*) FILTER (WHERE coalesce(won_at, meeting_scheduled_at) >= now() - interval '30 days') AS clientes30
-      FROM leads WHERE organization_id = ${org}`;
+    // Os números do período vêm da camada única, para a resposta da IA
+    // bater com o que o Resumo mostra para os mesmos dias.
+    const hoje = hojeLocal();
+    const [sete, trinta, [linha]] = await Promise.all([
+      this.metricas.doPeriodo(org, { de: diasAntes(hoje, 6), ate: hoje }),
+      this.metricas.doPeriodo(org, { de: diasAntes(hoje, 29), ate: hoje }),
+      this.prisma.$queryRaw<{ qualificados30: bigint }[]>`
+        SELECT count(*) FILTER (WHERE qualified_at >= ${inicioDoDia(diasAntes(hoje, 29))}) AS qualificados30
+        FROM leads WHERE organization_id = ${org} AND fora_das_metricas = false`,
+    ]);
     const porLink = await this.prisma.$queryRaw<
       { nome: string; campanha: string | null; cliques: bigint; leads: bigint }[]
     >`
@@ -113,10 +125,13 @@ export class BuscaService {
       WHERE tl.organization_id = ${org} AND tl.deleted_at IS NULL
       GROUP BY tl.id ORDER BY count(DISTINCT tc.id) DESC LIMIT 30`;
     return {
-      leads7: Number(linha?.leads7 ?? 0),
-      leads30: Number(linha?.leads30 ?? 0),
+      leads7: sete.conversas,
+      leads30: trinta.conversas,
       qualificados30: Number(linha?.qualificados30 ?? 0),
-      clientes30: Number(linha?.clientes30 ?? 0),
+      clientes30: trinta.clientes,
+      conversasDeAnuncio30: trinta.conversasDeAnuncio,
+      investido30Centavos: trinta.investidoCentavos,
+      custoPorConversa30Centavos: trinta.custoPorConversaCentavos,
       porLink: porLink.map((l) => ({ nome: l.nome, campanha: l.campanha, cliques: Number(l.cliques), leads: Number(l.leads) })),
     };
   }
@@ -220,4 +235,11 @@ export class BuscaService {
       return null;
     }
   }
+}
+
+/** O dia civil `n` dias antes de `dia` (AAAA-MM-DD). */
+function diasAntes(dia: string, n: number): string {
+  const d = new Date(`${dia}T12:00:00.000Z`);
+  d.setUTCDate(d.getUTCDate() - n);
+  return d.toISOString().slice(0, 10);
 }

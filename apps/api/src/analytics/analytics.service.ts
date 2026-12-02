@@ -383,7 +383,7 @@ export class AnalyticsService {
 
     const [leads, membros] = await Promise.all([
       this.prisma.lead.findMany({
-        where: { organizationId, firstContactAt: { gte: inicioDoDia(de), lte: fimDoDia(ate) } },
+        where: { organizationId, foraDasMetricas: false, firstContactAt: { gte: inicioDoDia(de), lte: fimDoDia(ate) } },
         select: {
           id: true,
           status: true,
@@ -680,7 +680,7 @@ export class AnalyticsService {
         },
       }),
       this.prisma.lead.findMany({
-        where: { organizationId, firstContactAt: { gte: de, lte: ate } },
+        where: { organizationId, foraDasMetricas: false, firstContactAt: { gte: de, lte: ate } },
         select: {
           firstContactAt: true,
           qualifiedAt: true,
@@ -809,7 +809,7 @@ export class AnalyticsService {
         },
       }),
       this.prisma.lead.findMany({
-        where: { organizationId, firstContactAt: { gte: de, lte: ate } },
+        where: { organizationId, foraDasMetricas: false, firstContactAt: { gte: de, lte: ate } },
         select: {
           qualifiedAt: true,
           wonAt: true,

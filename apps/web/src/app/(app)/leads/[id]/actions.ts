@@ -161,8 +161,9 @@ export interface ForaDosNumerosState {
 export async function setForaDosNumeros(
   leadId: string,
   motivo: MotivoForaDosNumeros | null,
+  // O estado anterior vem do useActionState e não muda nada aqui.
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   _prevState: ForaDosNumerosState,
-  _formData: FormData,
 ): Promise<ForaDosNumerosState> {
   try {
     await apiFetch(rota`/leads/${leadId}`, { method: "PATCH", body: JSON.stringify({ foraDasMetricas: motivo }) });
