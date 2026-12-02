@@ -1,3 +1,4 @@
+import { corrigePlural } from "./texto";
 import { cabeMaisUm, configuracaoDaCota, fimDoDiaDaCota, inicioDoDiaDaCota } from "./cota";
 import { IaIndisponivel, IaService } from "./ia.service";
 import { classificaFalha, FalhaDoModelo, ModeloDeIa, PedidoAoModelo, RespostaDoModelo } from "./modelo";
@@ -242,5 +243,14 @@ describe("análises", () => {
     const analises = new AnalisesService(new IaService(prisma as never, modelo), {} as never, prisma as never);
     expect((await analises.analiseDoRelatorio("org", "dados do relatório aqui")).motivo).toBe("falha");
     expect((await analises.analiseDoRelatorio("org", "dados do relatório aqui")).blocos).toHaveLength(1);
+  });
+});
+
+describe("corrigePlural", () => {
+  it("corrige 1 com palavra no plural e mantém o resto", () => {
+    expect(corrigePlural("chegaram 1 conversas de anúncio")).toBe("chegaram 1 conversa de anúncio");
+    expect(corrigePlural("para 1 conversas, 11 conversas e 21 clientes")).toBe("para 1 conversa, 11 conversas e 21 clientes");
+    expect(corrigePlural("Uma vendas e 1,1 dias")).toBe("Uma venda e 1,1 dias");
+    expect(corrigePlural("1 conversa")).toBe("1 conversa");
   });
 });

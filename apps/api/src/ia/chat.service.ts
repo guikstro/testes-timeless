@@ -7,6 +7,7 @@ import { MetricasService } from "../metricas/metricas.service";
 import { Metricas } from "../metricas/calculo";
 import { diasDoGasto, instantesDo, Periodo } from "../metricas/periodo";
 import { IaIndisponivel, IaService, MotivoDeIaIndisponivel } from "./ia.service";
+import { REGRA_DE_PLURAL, corrigePlural } from "./texto";
 
 /**
  * O chat do painel. A IA não vê o banco: ela pede números por três funções
@@ -119,6 +120,7 @@ function instrucao(hoje: string, cliente: string): string {
     `Você é o assistente do Painel Timeless, que mede o caminho anúncio → WhatsApp → venda do cliente ${cliente}.`,
     `Hoje é ${hoje}. "Últimos 30 dias" vai de 29 dias atrás até hoje, inclusive.`,
     "Responda em português do Brasil, em tom profissional, em até 6 frases, sem emoji e sem exclamação.",
+    REGRA_DE_PLURAL,
     "Use SOMENTE números devolvidos pelas funções. Nunca estime, arredonde para cima ou invente um número.",
     "Se as funções não trazem o dado pedido, diga que o painel não tem esse dado.",
     "Escreva valores em reais como as funções devolvem. 'sem dado' significa que não foi medido, não zero.",
@@ -157,7 +159,7 @@ export class ChatService {
           maxTokens: 600,
         });
         if (resposta.chamadas.length === 0) {
-          return { resposta: resposta.texto || null, motivo: resposta.texto ? null : "falha", consultas };
+          return { resposta: resposta.texto ? corrigePlural(resposta.texto) : null, motivo: resposta.texto ? null : "falha", consultas };
         }
         conteudos.push({ role: "model", parts: resposta.partes });
         const respostas = [];
