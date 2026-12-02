@@ -13,7 +13,7 @@ import { periodoGlobal } from "@/lib/periodo-global";
 import { periodoNaFrase } from "@/lib/periodo-global-calculo";
 import { SeletorDePeriodo } from "@/components/seletor-de-periodo";
 
-export const metadata = { title: "Leads" };
+export const metadata = { title: "Vendas" };
 
 interface PaginatedResult<T> {
   items: T[];

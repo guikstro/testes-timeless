@@ -81,3 +81,28 @@ seção 6.
 4. **Relatório para o cliente:** hoje só a equipe vê. O botão "Gerar relatório" aparece também para o cliente, ou continua só para a equipe?
 5. **Início fundido:** o layout padrão é o Resumo de hoje (com a hero antiga) em blocos? E quem já personalizou o Meu painel continua com o layout salvo?
 6. **Conteúdo sem Meta:** a área some do menu inteira (como o Instagram hoje) ou aparece com um aviso "Conecte a Meta"? Sugestão: some.
+
+---
+
+## 7. Decisões e execução (02/12/2026)
+
+O Guilherme respondeu "pode seguir": valeram as sugestões das perguntas 1, 2, 3, 5 e 6. Na 4, sem sugestão, ficou como estava: o Relatório continua só para a equipe.
+
+O que mudou em relação ao plano:
+
+- **Cada visão tem endereço próprio**, em vez de `?visao=`: `/vendas`, `/vendas/lista`, `/vendas/conversas`, `/vendas/confirmadas`, `/vendas/a-confirmar`, `/vendas/contato/<id>`; `/anuncios`, `/anuncios/verba`, `/anuncios/links`; `/ajustes`, `/ajustes/conexoes`, `/ajustes/notificacoes`. É como as abas já funcionavam, e a permissão de cada uma fica separada.
+- `/leads/<id>` leva a `/vendas/contato/<id>` (página inteira).
+- **Ajustes** tem 3 abas (Conexões, Negócio e equipe, Notificações). Dentro de "Negócio e equipe" continuam as pílulas Operação, Negócio, Equipe, Marca, Segurança e Auditoria.
+- **Anúncios:** a tela principal junta o saldo das contas, a verba do mês e as campanhas. O extrato completo da verba é a aba "Extrato da verba".
+- **Início:** o layout padrão é o Resumo de hoje, com a hero antiga. "Personalizar" (`/dashboard?personalizar=1`) abre o editor de blocos do antigo Meu painel. Quem já personalizou vê os seus blocos antes do Resumo. "Gerar relatório" só aparece para a equipe dentro do cliente.
+- **Visão multi-cliente** (`/inicio`): conversas em 7 dias com a variação contra os 7 anteriores, quem espera resposta há mais de 30 minutos e o custo por conversa, tudo pela camada única de métricas (`apps/api/src/admin/numeros-da-semana.ts`, com testes).
+- Redirects temporários (307), gerados de `apps/web/src/lib/rotas.ts`, com teste para cada rota antiga.
+
+### Pendente: precisa de decisão do Guilherme
+
+1. **Seletor de clientes dentro do cliente.** A API recusa de propósito qualquer rota da administração a uma sessão que está dentro de um cliente (`PlatformAdminGuard`, "impede encadear impersonações"). Trocar de cliente sem sair exige mudar essa regra de segurança. Não foi feito. Alternativas: (a) manter "Encerrar visita" e escolher outro cliente no Início da equipe, como hoje; (b) permitir só a troca direta, com o registro na Auditoria e o mesmo prazo de 30 minutos.
+2. **Painel lateral da conversa no Kanban:** não foi feito. O clique no cartão abre a página do contato, como antes. Fica para um passo seguinte, se ele quiser antes da Fase 4.
+
+### Observação, sem mudança
+
+No Personalizar, em novembro, o bloco "Clientes" mostrou 1, e o Resumo mostrou 28. O bloco usa `/analytics/overview` com a regra antiga de cliente. É anterior a esta fase e entra na lista de casos conhecidos de `docs/metricas.md`.

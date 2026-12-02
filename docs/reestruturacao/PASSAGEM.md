@@ -21,7 +21,7 @@ Documentos que andam junto:
 | Fase | Situação |
 |---|---|
 | **1. Números confiáveis** | **Publicada** em 02/12/2026 às 11h03: `fase-1-numeros` entrou na `deploy-gratuito` (`ac0aeec`), e a produção confirma esse commit em `/health/versao`. Faltam os prints de antes e depois (seção 5). |
-| 2. Navegação (13 abas → 5 áreas) | **Plano escrito** em [`../FASE_2_PLANO.md`](../FASE_2_PLANO.md), na branch `fase-2-navegacao`. Esperando o OK e as respostas da seção 6 do plano. |
+| 2. Navegação (13 abas → 5 áreas) | **Pronta** na branch `fase-2-navegacao`, **não publicada**. Plano e decisões em [`../FASE_2_PLANO.md`](../FASE_2_PLANO.md) (seção 7). Pendentes: o seletor de clientes (mexe numa regra de segurança da API) e o painel lateral da conversa. Sem migration. |
 | 3. Textos (UX writing) | Não começou. Precisa de plano e de OK. |
 | 4. Design premium e marca do cliente | Não começou. Precisa de plano e de OK. |
 | 5. IA (Gemini) | Não começou. Precisa de plano e de OK. |
