@@ -2,6 +2,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/input";
+import { Info } from "@/components/ui/info";
 import { salesRequest } from "../../../vendas/(funil)/sales-workspace";
 
 type Source = {
@@ -102,11 +103,10 @@ export function SalesSources({
   }
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      <h1 className="font-display text-2xl font-semibold">Fontes de vendas</h1>
-      <p className="text-ink-soft">
-        Conecte seu CRM, ERP, pagamentos ou automações. Cada fonte tem uma
-        credencial própria e informa o que confirmou a venda.
-      </p>
+      <h1 className="font-display text-2xl font-semibold">
+        Fontes de vendas
+        <Info texto="Conecte seu CRM, ERP, pagamentos ou automações. Cada fonte tem uma credencial própria e informa o que confirmou a venda." />
+      </h1>
       {error && (
         <p role="alert" className="text-danger">
           {error}

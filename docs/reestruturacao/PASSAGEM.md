@@ -237,6 +237,8 @@ Perguntas para o Guilherme:
 
 ### Fase 3: textos
 
+**Estado (02/12/2026):** aplicada na branch `fase-3-textos`, só local, sem push e sem produção. O que foi feito e o que ficou de fora estão na seção 6 de `docs/FASE_3_PLANO.md`.
+
 - Varra todas as strings e centralize em `apps/web/src/lib/copy/pt-BR.ts`.
 - Monte a tabela antes/depois e mande ao Guilherme **antes de aplicar**.
 

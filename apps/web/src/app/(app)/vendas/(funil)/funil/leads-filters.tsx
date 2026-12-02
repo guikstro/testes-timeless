@@ -81,7 +81,7 @@ export function LeadsFilters({ total, pessoas = [] }: { total: number; pessoas?:
           value={texto}
           onChange={(e) => setTexto(e.target.value)}
           placeholder="Buscar por nome ou telefone"
-          aria-label="Buscar leads"
+          aria-label="Buscar contatos"
           className="h-11 w-full rounded-xl border border-line bg-panel pl-10 pr-4 text-corpo text-ink shadow-subtle transition-all duration-200 ease-soft placeholder:text-ink-mute hover:border-ink/20 focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent/10"
         />
         {pendente ? (
@@ -122,7 +122,7 @@ export function LeadsFilters({ total, pessoas = [] }: { total: number; pessoas?:
           className="h-9 w-auto"
         >
           <option value="">Todos os responsáveis</option>
-          <option value="eu">Meus leads</option>
+          <option value="eu">Meus contatos</option>
           <option value="nenhum">Sem responsável</option>
           {pessoas.map((pessoa) => (
             <option key={pessoa.id} value={pessoa.id}>
@@ -132,7 +132,7 @@ export function LeadsFilters({ total, pessoas = [] }: { total: number; pessoas?:
         </Select>
 
         <span className="ml-auto text-corpo tabular-nums text-ink-mute">
-          {total} {total === 1 ? "lead" : "leads"}
+          {total} {total === 1 ? "contato" : "contatos"}
         </span>
       </div>
     </div>

@@ -7,6 +7,7 @@ import { Caixa, FichaDoLead, FiltroDaCaixa, ItemDaCaixa } from "@/lib/conversas/
 import { ConversationList } from "./conversation-list";
 import { InboxChat } from "./inbox-chat";
 import { LeadSidePanel } from "./lead-side-panel";
+import { conversaMaisUrgente } from "@/lib/conversas/urgente";
 
 /** Espera antes de buscar enquanto a pessoa ainda está digitando. */
 const ESPERA_DA_BUSCA_MS = 300;
@@ -102,6 +103,19 @@ export function InboxView({
     } finally {
       if (mostrarCarregando) setCarregandoFicha(false);
     }
+  }, []);
+
+  /*
+    Sem `?lead=`, a tela já entra na conversa mais urgente, em vez de pedir
+    para escolher. Só com a lista e a conversa lado a lado: no celular, abrir
+    sozinha esconderia a lista.
+  */
+  useEffect(() => {
+    if (leadInicial || !window.matchMedia("(min-width: 768px)").matches) return;
+    const urgente = conversaMaisUrgente(caixaInicial.conversations);
+    if (urgente) setSelecionado(urgente);
+    // Só na abertura da tela.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -200,7 +214,7 @@ export function InboxView({
         <div className="fixed inset-0 z-40 lg:hidden">
           <button
             type="button"
-            aria-label="Fechar painel do lead"
+            aria-label="Fechar painel do contato"
             onClick={() => setPainelAberto(false)}
             className="absolute inset-0 bg-ink/25 backdrop-blur-[2px]"
           />

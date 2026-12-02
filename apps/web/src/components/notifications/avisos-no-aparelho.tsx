@@ -95,8 +95,8 @@ export function AvisosNoAparelho() {
       {estado === "ativo" && preferencias ? (
         <fieldset className="mt-2.5 space-y-1.5">
           <legend className="sr-only">Quais avisos receber neste aparelho</legend>
-          <Opcao marcada={preferencias.leadNovo} aoTrocar={() => void trocar("leadNovo")} rotulo="Lead novo" />
-          <Opcao marcada={preferencias.mensagem} aoTrocar={() => void trocar("mensagem")} rotulo="Mensagem de lead" />
+          <Opcao marcada={preferencias.leadNovo} aoTrocar={() => void trocar("leadNovo")} rotulo="Contato novo" />
+          <Opcao marcada={preferencias.mensagem} aoTrocar={() => void trocar("mensagem")} rotulo="Mensagem de contato" />
         </fieldset>
       ) : null}
       {erro ? <p className="mt-1.5 text-rotulo text-danger">{erro}</p> : null}

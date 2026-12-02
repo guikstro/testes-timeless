@@ -133,9 +133,7 @@ export function CampanhasView({
       <header className="mb-5 flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
           {nomeDoCliente ? <p className="truncate text-apoio text-ink-mute">{nomeDoCliente}</p> : null}
-          <h1 className="font-display text-2xl font-semibold tracking-tight text-ink">Anúncios</h1>
-          <p className="mt-0.5 text-corpo text-ink-mute">Quanto cada campanha investiu, quanto sobra e o que trouxe de volta.</p>
-        </div>
+          <h1 className="font-display text-2xl font-semibold tracking-tight text-ink">Anúncios</h1>        </div>
         <ComparacaoDoPeriodo
           periodo={periodoGlobal}
           comparacao={comparacao}
@@ -208,7 +206,7 @@ export function CampanhasView({
 
         {campanhas.length === 0 ? (
           <div className="surface p-8 text-center">
-            <p className="text-corpo text-ink-soft">Nenhuma campanha com gasto ou lead em {rotuloDoIntervalo(periodo)}.</p>
+            <p className="text-corpo text-ink-soft">Nenhuma campanha com gasto ou contato em {rotuloDoIntervalo(periodo)}.</p>
             <p className="mt-1.5 text-apoio text-ink-mute">
               Conecte a Meta em Integrações, ou lance o gasto por CSV ou à mão, para as campanhas aparecerem aqui.
             </p>
@@ -245,7 +243,7 @@ export function CampanhasView({
       */}
       {medido && semCampanha.atual > 0 ? (
         <p className="mt-4 text-apoio leading-relaxed text-ink-mute">
-          Mais {semCampanha.atual} {semCampanha.atual === 1 ? "lead entrou" : "leads entraram"} no período sem campanha
+          Mais {semCampanha.atual} {semCampanha.atual === 1 ? "contato entrou" : "contatos entraram"} no período sem campanha
           identificada, por mensagem direta ou por clique sem rastreio.{" "}
           {semCampanha.atual === 1 ? "Ele não entra" : "Eles não entram"} em nenhuma linha acima.
         </p>
@@ -254,7 +252,7 @@ export function CampanhasView({
       {semIdDaPlataforma > 0 && (
         <p className="mt-2 text-apoio leading-relaxed text-ink-mute">
           {semIdDaPlataforma === 1 ? "Uma campanha aparece" : `${semIdDaPlataforma} campanhas aparecem`} com gasto e
-          nenhum lead porque {semIdDaPlataforma === 1 ? "foi criada" : "foram criadas"} sem o id da plataforma. O lead
+          nenhum contato porque {semIdDaPlataforma === 1 ? "foi criada" : "foram criadas"} sem o id da plataforma. O lead
           é ligado à campanha pelo id que chega no clique, então preencha o id real do Google Ads ou do Meta ao criar a
           campanha, e use links de rastreio que carreguem esse id.
         </p>
@@ -584,7 +582,7 @@ function CelulaDaMetrica({
     case "custoPorLead":
       return (
         <Numero
-          valor={dinheiro(dados.custoPorLeadCentavos, dados.gastoCentavos > 0 ? "Nenhum lead" : "Sem gasto")}
+          valor={dinheiro(dados.custoPorLeadCentavos, dados.gastoCentavos > 0 ? "Nenhum contato" : "Sem gasto")}
           apagado={dados.custoPorLeadCentavos === null}
           variacao={variacao((d) => d.custoPorLeadCentavos)}
           invertido

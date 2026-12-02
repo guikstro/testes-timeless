@@ -42,7 +42,7 @@ export function OriginTable({ origens }: { origens: Origem[] }) {
   const melhorTaxa = Math.max(...origens.filter((o) => o.key !== "unknown" && o.leads >= 5).map(taxa), 0);
 
   const colunas: { chave: Criterio; rotulo: string }[] = [
-    { chave: "leads", rotulo: "Leads" },
+    { chave: "leads", rotulo: "Contatos" },
     { chave: "won", rotulo: "Vendas" },
     { chave: "taxa", rotulo: "Fecha" },
     { chave: "receita", rotulo: "Receita" },

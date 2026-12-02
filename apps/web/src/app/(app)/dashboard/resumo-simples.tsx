@@ -1,3 +1,6 @@
+import { Info } from "@/components/ui/info";
+import { textos } from "@/lib/copy/pt-BR";
+import { variacao } from "@/lib/copy/numeros";
 import type { Vocabulario } from "@/lib/vocabulario";
 import Link from "next/link";
 import type { Overview } from "./tipos";
@@ -38,7 +41,6 @@ export function ResumoSimples({
   const { totals, comparacao, atendimento, byOrigin, metricas } = overview;
   const clientes = metricas.clientes;
   const anterior = comparacao.clientes.anterior;
-  const diferenca = clientes - anterior;
   // O número principal são as conversas com origem comprovada (anúncio e
   // link). Quem escreveu direto aparece à parte, sem inflar o resultado.
   const rastreadas = metricas.conversasRastreadas;
@@ -59,39 +61,32 @@ export function ResumoSimples({
         <p className="font-display text-[5.5rem] font-semibold leading-none tracking-[-0.04em] text-ink sm:text-[7rem]">
           {clientes > 0 ? clientes : rastreadas}
         </p>
+        {/* Três linhas e nada mais: o número, o que ele é (com ⓘ) e a comparação. */}
         <p className="mt-3 text-lg text-ink">
           {clientes > 0
             ? `${clientes === 1 ? "novo cliente" : "novos clientes"} ${periodo}`
             : `${rastreadas === 1 ? "conversa veio" : "conversas vieram"} dos anúncios e links ${periodo}`}
+          <Info
+            texto={
+              clientes > 0
+                ? textos.inicio.oQueEhCliente(vocabulario)
+                : textos.inicio.semClienteAinda(vocabulario, diretas)
+            }
+          />
         </p>
-        <p className="mt-1 text-apoio text-ink-mute">
-          {clientes > 0
-            ? `Consideramos cliente quem já tem ${vocabulario.agendados.toLowerCase()} ou ${vocabulario.verboDoFechamento}.`
-            : `Nenhum cliente conquistado ainda. Consideramos cliente quem já tem ${vocabulario.agendados.toLowerCase()} ou ${vocabulario.verboDoFechamento}.`}
-        </p>
-        {clientes === 0 && diretas > 0 ? (
-          <p className="mt-1 text-apoio text-ink-mute">
-            + {diretas} {diretas === 1 ? "conversa direta" : "conversas diretas"}, sem anúncio
-          </p>
-        ) : null}
-        <Variacao
-          diferenca={clientes > 0 ? diferenca : totals.leads - comparacao.leads.anterior}
+        <Comparacao
+          atual={clientes > 0 ? clientes : totals.leads}
           anterior={clientes > 0 ? anterior : comparacao.leads.anterior}
-          referencia={dias === 1 ? "ontem" : "no período anterior"}
-          unidade={clientes > 0 ? null : ["contato", "contatos"]}
+          referencia={dias === 1 ? "ontem" : "período anterior"}
         />
       </section>
 
-      <section className="mx-auto grid max-w-2xl grid-cols-2 items-stretch gap-y-5 divide-line text-center sm:grid-cols-4 sm:divide-x">
-        {metricas.cliquesNoAnuncio !== null ? <Pequeno valor={String(metricas.cliquesNoAnuncio)} rotulo="cliques nos anúncios" /> : null}
-        <Pequeno valor={String(totals.emConversa)} rotulo="em conversa" />
-        {custoPorConversa !== null ? (
-          <Pequeno valor={reais(custoPorConversa)} rotulo="por conversa de anúncio" />
-        ) : investido ? (
-          <Pequeno valor={reais(investido)} rotulo="investidos" />
-        ) : null}
-        <Pequeno valor={String(clientes)} rotulo={clientes === 1 ? "cliente" : "clientes"} />
-      </section>
+      {investido || custoPorConversa !== null ? (
+        <section className="mx-auto grid max-w-md grid-cols-2 items-stretch divide-x divide-line text-center">
+          {investido ? <Pequeno valor={reais(investido)} rotulo="investido" /> : null}
+          {custoPorConversa !== null ? <Pequeno valor={reais(custoPorConversa)} rotulo="por conversa de anúncio" /> : null}
+        </section>
+      ) : null}
 
       <FaixaDeAnuncios anuncios={anuncios} contatos={totals.leads} />
 
@@ -129,7 +124,6 @@ export function ResumoSimples({
             <Link href={relatorioCompleto} className="focus-ring rounded text-corpo font-medium text-accent hover:underline">
               Abrir relatório completo
             </Link>
-            <p className="mt-1 text-apoio text-ink-mute">Funil detalhado, horários, atendimento e vendas</p>
           </div>
         </div>
       </details>
@@ -137,31 +131,11 @@ export function ResumoSimples({
   );
 }
 
-function Variacao({
-  diferenca,
-  anterior,
-  referencia,
-  unidade = null,
-}: {
-  diferenca: number;
-  anterior: number;
-  referencia: string;
-  /** Singular e plural ("contato", "contatos"); null quando o número fala sozinho. */
-  unidade?: [string, string] | null;
-}) {
-  const quantos = Math.abs(diferenca);
-  const comUnidade = unidade ? ` ${quantos === 1 ? unidade[0] : unidade[1]}` : "";
-  if (anterior === 0 && diferenca === 0) return null;
-  const texto =
-    diferenca === 0
-      ? `o mesmo que ${referencia}`
-      : `${quantos}${comUnidade} a ${diferenca > 0 ? "mais" : "menos"} que ${referencia}`;
-  return (
-    <p className={`mt-3 text-corpo font-medium ${diferenca > 0 ? "text-success" : diferenca < 0 ? "text-danger" : "text-ink-mute"}`}>
-      {diferenca > 0 ? "↗ " : diferenca < 0 ? "↘ " : ""}
-      {texto}
-    </p>
-  );
+function Comparacao({ atual, anterior, referencia }: { atual: number; anterior: number; referencia: string }) {
+  const v = variacao(atual, anterior, referencia);
+  if (!v) return null;
+  const cor = v.sentido === "sobe" ? "text-success" : v.sentido === "desce" ? "text-danger" : "text-ink-mute";
+  return <p className={`mt-3 text-corpo font-medium tabular-nums ${cor}`}>{v.texto}</p>;
 }
 
 function Pequeno({ valor, rotulo }: { valor: string; rotulo: string }) {

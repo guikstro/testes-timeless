@@ -339,10 +339,9 @@ export function SalesWorkspace({
     <div className="mx-auto max-w-6xl">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl font-semibold tracking-tight text-ink">Vendas</h1>
-          <p className="mt-1 text-corpo text-ink-mute">
-            As vendas registradas pela equipe e as identificadas automaticamente nas conversas, prontas para confirmar.
-          </p>
+          <h1 className="font-display text-2xl font-semibold tracking-tight text-ink">
+            {filtroInicial === "CONFIRMED" ? "Vendas confirmadas" : filtroInicial === "POSSIBLE" ? "Vendas a confirmar" : "Vendas"}
+          </h1>
         </div>
         {canManage && <Button onClick={() => setShowForm(true)}>Registrar venda</Button>}
       </header>
@@ -730,7 +729,7 @@ export function SalesWorkspace({
                           ))}
                         </Select>
                       ) : (
-                        <Input name="leadId" placeholder="Código do lead, do endereço da página dele" />
+                        <Input name="leadId" placeholder="Código do contato, do endereço da página dele" />
                       )}
                     </label>
                     <Button name="action" value="LINK" variant="secondary" size="sm" disabled={busy}>
@@ -808,6 +807,6 @@ const TIPOS: Record<string, string> = {
 
 const EVENTOS_DA_META: Record<string, string> = {
   LEAD: "Lead",
-  QUALIFIED_LEAD: "Lead qualificado",
+  QUALIFIED_LEAD: "Oportunidade real",
   PURCHASE: "Compra",
 };

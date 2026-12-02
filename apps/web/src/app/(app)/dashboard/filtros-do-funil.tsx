@@ -97,7 +97,7 @@ export function FiltrosDoFunil({
         className="h-9 sm:w-auto sm:max-w-[16rem]"
       >
         <option value="">Todos os responsáveis</option>
-        <option value="eu">Meus leads</option>
+        <option value="eu">Meus contatos</option>
         <option value="nenhum">Sem responsável</option>
         {opcoes.responsaveis.map((pessoa) => (
           <option key={pessoa.id} value={pessoa.id}>
@@ -123,8 +123,8 @@ export function FiltrosDoFunil({
         {pendente
           ? "Atualizando…"
           : recortado
-            ? `${noRecorte.toLocaleString("pt-BR")} de ${totalNoPeriodo.toLocaleString("pt-BR")} leads do período`
-            : `${totalNoPeriodo.toLocaleString("pt-BR")} ${totalNoPeriodo === 1 ? "lead" : "leads"} no período`}
+            ? `${noRecorte.toLocaleString("pt-BR")} de ${totalNoPeriodo.toLocaleString("pt-BR")} contatos do período`
+            : `${totalNoPeriodo.toLocaleString("pt-BR")} ${totalNoPeriodo === 1 ? "contato" : "contatos"} no período`}
       </span>
     </div>
   );

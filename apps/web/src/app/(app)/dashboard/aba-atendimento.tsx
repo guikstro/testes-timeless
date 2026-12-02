@@ -35,7 +35,7 @@ export function AbaAtendimento({ overview }: { overview: Overview }) {
           {/* Mediana e não média: um lead respondido três dias depois puxaria
               a média e faria uma operação boa parecer ruim. */}
           <p className="mt-3 max-w-xl text-corpo leading-relaxed text-ink-soft">
-            É a mediana, não a média: um único lead respondido dias depois puxaria a média e faria uma operação boa
+            É a mediana, não a média: um único contato respondido dias depois puxaria a média e faria uma operação boa
             parecer ruim.
           </p>
         </div>
@@ -83,7 +83,7 @@ export function AbaAtendimento({ overview }: { overview: Overview }) {
       </section>
 
       <section className="surface p-6">
-        <h2 className="font-display text-destaque font-semibold tracking-tight text-ink">Quando os leads chegam</h2>
+        <h2 className="font-display text-destaque font-semibold tracking-tight text-ink">Quando os contatos chegam</h2>
         <p className="mb-5 mt-0.5 text-apoio text-ink-mute">
           Por dia da semana e faixa de horário, no horário de Brasília
         </p>

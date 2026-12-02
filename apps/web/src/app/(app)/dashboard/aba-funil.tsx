@@ -12,7 +12,7 @@ import type { ChaveDaEtapa, FunilDoPeriodo } from "./tipos";
  * leads, e o funil precisa falar a mesma língua da tela onde o lead é movido.
  */
 const ETAPAS: Record<ChaveDaEtapa, { rotulo: string; chegada?: string }> = {
-  leads: { rotulo: "Leads" },
+  leads: { rotulo: "Contatos" },
   contatados: { rotulo: "Contatados", chegada: "foram contatados" },
   qualificados: { rotulo: "Qualificados", chegada: "foram qualificados" },
   reuniao: { rotulo: "Reunião marcada", chegada: "marcaram reunião" },
@@ -58,7 +58,7 @@ export function AbaFunil({ dados }: { dados: FunilDoPeriodo }) {
       />
 
       <section className="surface p-6 sm:p-8">
-        <h2 className="font-display text-destaque font-semibold tracking-tight text-ink">Para onde os leads vão</h2>
+        <h2 className="font-display text-destaque font-semibold tracking-tight text-ink">Para onde os contatos vão</h2>
         <p className="mb-6 mt-0.5 text-apoio text-ink-mute">
           Cada barra conta quem chegou naquela etapa ou foi além. Entre elas, quantos passaram e quem ficou.
         </p>
@@ -82,13 +82,13 @@ export function AbaFunil({ dados }: { dados: FunilDoPeriodo }) {
           </>
         ) : recortado ? (
           <EmptyState
-            title="Nenhum lead com estes filtros"
-            description="Troque ou limpe os filtros acima para ver os outros leads do período."
+            title="Nenhum contato com estes filtros"
+            description="Troque ou limpe os filtros acima para ver os outros contatos do período."
           />
         ) : (
           <EmptyState
-            title="Ainda não há funil para mostrar"
-            description="Ele aparece quando o primeiro lead chegar e começar a andar entre as etapas."
+            title="Nenhum contato andou entre as etapas ainda"
+            description="Ele aparece quando o primeiro contato chegar e começar a andar entre as etapas."
           />
         )}
       </section>
@@ -98,7 +98,7 @@ export function AbaFunil({ dados }: { dados: FunilDoPeriodo }) {
           <Resumo
             rotulo="Conversão total"
             valor={funil.conversaoTotal === null ? "Sem base" : porCento(funil.conversaoTotal)}
-            nota={`${vendas.toLocaleString("pt-BR")} de ${entraram.toLocaleString("pt-BR")} ${entraram === 1 ? "lead virou" : "leads viraram"} venda`}
+            nota={`${vendas.toLocaleString("pt-BR")} de ${entraram.toLocaleString("pt-BR")} ${entraram === 1 ? "contato virou" : "contatos viraram"} venda`}
           />
           <Resumo
             rotulo="Em aberto"
@@ -109,7 +109,7 @@ export function AbaFunil({ dados }: { dados: FunilDoPeriodo }) {
             rotulo="Perdidos"
             valor={funil.perdidos.toLocaleString("pt-BR")}
             nota={
-              funil.perdidos > 0 ? `${porCento(funil.perdidos / entraram)} dos leads` : "nenhum marcado como perdido"
+              funil.perdidos > 0 ? `${porCento(funil.perdidos / entraram)} dos contatos` : "nenhum marcado como perdido"
             }
           />
         </div>
@@ -118,7 +118,7 @@ export function AbaFunil({ dados }: { dados: FunilDoPeriodo }) {
       {funil.motivosDePerda.length > 0 ? (
         <section className="surface p-6">
           <h2 className="font-display text-destaque font-semibold tracking-tight text-ink">Por que foram perdidos</h2>
-          <p className="mb-5 mt-0.5 text-apoio text-ink-mute">O motivo escolhido ao marcar o lead como perdido.</p>
+          <p className="mb-5 mt-0.5 text-apoio text-ink-mute">O motivo escolhido ao marcar o contato como perdido.</p>
 
           <ul className="space-y-3">
             {funil.motivosDePerda.map((motivo) => (

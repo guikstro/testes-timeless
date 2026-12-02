@@ -174,3 +174,37 @@ Ficam sem comparação os números que não são do período: saldo da verba, se
 3. **Abrir a conversa mais urgente (exemplo 5)**: a lista de conversas já traz quem está esperando resposta, então isso fica só no painel, sem mudar a API. Ao abrir Conversas, a tela já entra nessa conversa. Concorda?
 4. **Comparações na linha de baixo do Início (3.5)**: quatro números com "vs. período anterior" podem pesar a tela. Coloco a comparação nos quatro, ou só em clientes e custo por conversa?
 5. **Telas da equipe** (Clientes, Saúde, Início da equipe): mantenho "lead" lá, já que é a equipe falando com a equipe?
+
+## 6. Execução (02/12/2026)
+
+Aprovado com "Pode aplicar", usando as sugestões das perguntas 1, 2, 3 e 5: "Oportunidade real", "Contato que voltou a falar", a conversa mais urgente abre sozinha e "lead" continua nas telas da equipe.
+
+**O que foi feito**
+- **Hero do Início:** agora tem 3 linhas (número, rótulo com ⓘ e "−15% vs. período anterior"). Abaixo ficam só "investido" e "por conversa de anúncio". "Clientes" (repetido), "cliques nos anúncios", "em conversa" e a frase "Funil detalhado…" saíram.
+- **Peças novas:**
+  - `lib/copy/numeros.ts`: `variacao()` é o formato único de comparação, com testes.
+  - `lib/copy/pt-BR.ts`: textos novos do Início.
+  - `components/ui/info.tsx`: o ⓘ, que usa o `Tooltip` que já existia.
+  - `lib/conversas/urgente.ts`: escolhe a conversa mais urgente, com testes.
+- **Os 8 exemplos do brief:**
+  - Exemplo 3: o texto "Monte a sua visão…" já não existia desde a Fase 2.
+  - Exemplo 5: Conversas abre a conversa mais urgente só em telas largas. No celular, abrir sozinha esconderia a lista.
+- **Títulos:** 10 subtítulos saíram ou foram para o ⓘ. O cartão vazio do Instagram manteve a explicação, porque é ela que orienta a conectar.
+- **"lead" → "contato":** cerca de 140 textos visíveis, incluindo frases montadas em fórmulas e a auditoria.
+- **"funil" → "Caminho até virar cliente":** nos textos voltados ao dono.
+- **Relatório:** Ticket médio, Custo por cliente e Retorno só aparecem quando há base. As comparações usam o formato novo.
+
+**O que não muda de propósito**
+- Os nomes das conversões enviadas ao Google e à Meta ("Lead qualificado"): são termos das plataformas, e a Meta está fora do escopo.
+- O texto que vai para a IA do relatório (`lib/relatorio/dados.ts`).
+- As chaves internas e os endereços.
+
+**O que ficou para depois**
+- **Comparação nos números pequenos do Início (3.5):** a API não devolve o período anterior do investido e do custo por conversa. Entra quando a Fase 4 montar o bloco "Dinheiro".
+- **"Sem base" → "—" com ⓘ (3.6):** só foi tirado do Relatório. Nas abas detalhadas do Início continua.
+- **Centralizar todos os 1.772 textos em `pt-BR.ts`:** só os textos novos foram para lá. Mover os outros não muda o que a pessoa lê e mexeria em quase todas as telas. Faço isso tela a tela, quando cada uma for redesenhada na Fase 4.
+
+**Verificação**
+- 243 testes passaram, o lint e os tipos estão limpos e o build está ok.
+- No navegador, com o cliente de demonstração local, 16 telas responderam 200 sem "lead" visível.
+- Conversas abriu sozinha na conversa que espera há mais tempo.

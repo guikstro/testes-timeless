@@ -304,8 +304,8 @@ function Tabela({
         {foco === "PRESENCA_LOCAL"
           ? "As ligações e os pedidos de rota de cada campanha aparecem em Campanhas."
           : foco === "AMBOS"
-            ? "Os leads que chegam aqui pelo WhatsApp, e as ligações e rotas, aparecem em Campanhas."
-            : "Os leads que chegam aqui pelo WhatsApp aparecem em Campanhas."}
+            ? "Os contatos que chegam aqui pelo WhatsApp, e as ligações e rotas, aparecem em Anúncios."
+            : "Os contatos que chegam aqui pelo WhatsApp aparecem em Anúncios."}
       </p>
     </div>
   );

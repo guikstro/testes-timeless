@@ -43,7 +43,7 @@ const ABAS_DE_LEADS = [
   { chave: "geral", rotulo: "Resumo", conclui: concluiVisaoGeral },
   // A frase do funil sai do próprio funil, que já vem com os recortes: ver
   // `subtitulo` abaixo.
-  { chave: "funil", rotulo: "Funil", conclui: () => "" },
+  { chave: "funil", rotulo: "Caminho até virar cliente", conclui: () => "" },
   { chave: "origem", rotulo: "Origem", conclui: concluiOrigem },
   { chave: "atendimento", rotulo: "Atendimento", conclui: concluiAtendimento },
 ] as const;
@@ -161,7 +161,7 @@ export default async function DashboardPage({
       : aba === "funil"
         ? funil
           ? concluiFunil(funil)
-          : "O funil não carregou agora."
+          : "Não foi possível carregar o caminho até virar cliente."
         : escolhida.conclui(overview);
 
   // A visão geral virou a tela simples: um número, o contexto e o que fazer
@@ -330,7 +330,7 @@ export default async function DashboardPage({
         funil ? (
           <AbaFunil dados={funil} />
         ) : (
-          <Alert tom="warning" titulo="Não foi possível carregar o funil agora">
+          <Alert tom="warning" titulo="Não foi possível carregar o caminho até virar cliente">
             As outras abas continuam funcionando. Tente de novo em alguns instantes.
           </Alert>
         )
@@ -348,7 +348,7 @@ export default async function DashboardPage({
         continua condicionado.
       */}
       {!local && !naPagina && medicao === "medido" && maioriaSemOrigem ? (
-        <Alert tom="warning" className="mt-6" titulo="A maior parte dos leads está sem origem identificada.">
+        <Alert tom="warning" className="mt-6" titulo="A maior parte dos contatos está sem origem identificada.">
           <p>
             A origem só é registrada quando a pessoa chega por um anúncio Click-to-WhatsApp ou por um link
             rastreável. Quem manda mensagem direto para o número não carrega essa evidência, e ela nunca é deduzida

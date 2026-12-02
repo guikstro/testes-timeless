@@ -40,7 +40,7 @@ export function AbaOrigem({ overview }: { overview: Overview }) {
                 {melhorTaxa.label}
               </p>
               <p className="mt-1 text-corpo text-ink-soft">
-                {Math.round((melhorTaxa.won / Math.max(melhorTaxa.leads, 1)) * 100)}% dos leads viram cliente,{" "}
+                {Math.round((melhorTaxa.won / Math.max(melhorTaxa.leads, 1)) * 100)}% dos contatos viram cliente,{" "}
                 {formatCentsAsBRL(melhorTaxa.revenueCents)}
               </p>
             </div>
@@ -51,7 +51,7 @@ export function AbaOrigem({ overview }: { overview: Overview }) {
                 {maiorVolume.label}
               </p>
               <p className="mt-1 text-corpo text-ink-soft">
-                {maiorVolume.leads} leads,{" "}
+                {maiorVolume.leads} contatos,{" "}
                 {maiorVolume.key === melhorTaxa.key
                   ? "e é também a que fecha melhor"
                   : `${Math.round((maiorVolume.won / Math.max(maiorVolume.leads, 1)) * 100)}% viram cliente`}
@@ -62,7 +62,7 @@ export function AbaOrigem({ overview }: { overview: Overview }) {
           {/* A frase que fecha o raciocínio, quando as duas não coincidem. */}
           {maiorVolume.key !== melhorTaxa.key ? (
             <p className="relative mt-6 border-t border-line/60 pt-5 text-corpo leading-relaxed text-ink-soft">
-              A origem que traz mais gente não é a que fecha melhor. Comparar as duas pelo número de leads levaria a
+              A origem que traz mais gente não é a que fecha melhor. Comparar as duas pelo número de contatos levaria a
               investir no lugar errado.
             </p>
           ) : null}
@@ -78,7 +78,7 @@ export function AbaOrigem({ overview }: { overview: Overview }) {
         ) : (
           <EmptyState
             title="Nenhuma origem registrada"
-            description="A origem aparece quando o lead chega por link rastreável ou por anúncio Click-to-WhatsApp."
+            description="A origem aparece quando o contato chega por link rastreável ou por anúncio Click-to-WhatsApp."
           />
         )}
       </section>

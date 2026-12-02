@@ -8,6 +8,7 @@ import { periodoValido } from "./periodos";
 import { LinhaDeConversao } from "@/lib/google/conversoes-csv";
 import { diaCivil } from "@/lib/periodo";
 import { temLeads } from "@/lib/foco";
+import { Info } from "@/components/ui/info";
 import { sessaoAtual } from "@/lib/sessao";
 
 interface Campanha {
@@ -58,12 +59,16 @@ export default async function GoogleAdsPage({
 
   return (
     <div className="mx-auto max-w-4xl">
-      <h1 className="font-display text-2xl font-semibold tracking-tight text-ink">Google Ads</h1>
-      <p className="mb-6 mt-1 text-corpo text-ink-mute">
-        {comLeads
-          ? "Quanto cada campanha gasta e o que ela traz, e as vendas devolvidas ao Google."
-          : "Quanto cada campanha gasta, e as ligações e os pedidos de rota que ela traz."}
-      </p>
+      <h1 className="mb-6 font-display text-2xl font-semibold tracking-tight text-ink">
+        Google Ads
+        <Info
+          texto={
+            comLeads
+              ? "Quanto cada campanha gasta e o que ela traz, e as vendas devolvidas ao Google."
+              : "Quanto cada campanha gasta, e as ligações e os pedidos de rota que ela traz."
+          }
+        />
+      </h1>
 
       <ConexaoGoogleAds
         situacao={situacao}

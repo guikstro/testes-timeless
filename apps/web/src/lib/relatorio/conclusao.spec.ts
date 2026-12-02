@@ -8,21 +8,21 @@ describe("frase que abre o relatório", () => {
   const base = { medido: true, leads: 42, vendas: 6, receitaCentavos: 420_000, investidoCentavos: 210_400 };
 
   it("leads: destaca as vendas, sem dizer que vieram dos leads do período", () => {
-    expect(texto(concluiRelatorioDeLeads(base))).toBe("[6 clientes novos] e 42 leads no período, com R$ 4.200,00 em vendas.");
+    expect(texto(concluiRelatorioDeLeads(base))).toBe("[6 clientes novos] e 42 contatos no período, com R$ 4.200,00 em vendas.");
     expect(texto(concluiRelatorioDeLeads({ ...base, vendas: 1, leads: 1, receitaCentavos: 0 }))).toBe(
-      "[1 cliente novo] e 1 lead no período.",
+      "[1 cliente novo] e 1 contato no período.",
     );
   });
 
   it("leads: sem venda, destaca os leads e o investimento", () => {
-    expect(texto(concluiRelatorioDeLeads({ ...base, vendas: 0 }))).toBe("[42 leads] no período, com R$ 2.104,00 investidos.");
+    expect(texto(concluiRelatorioDeLeads({ ...base, vendas: 0 }))).toBe("[42 contatos] no período, com R$ 2.104,00 investidos.");
     expect(texto(concluiRelatorioDeLeads({ ...base, vendas: 0, leads: 1234, investidoCentavos: 0 }))).toBe(
-      "[1.234 leads] no período.",
+      "[1.234 contatos] no período.",
     );
   });
 
   it("leads: zero medido é dito; sem medida, não há frase", () => {
-    expect(texto(concluiRelatorioDeLeads({ ...base, vendas: 0, leads: 0 }))).toBe("Nenhum lead no período.[]");
+    expect(texto(concluiRelatorioDeLeads({ ...base, vendas: 0, leads: 0 }))).toBe("Nenhum contato no período.[]");
     expect(concluiRelatorioDeLeads({ ...base, medido: false })).toBeNull();
   });
 

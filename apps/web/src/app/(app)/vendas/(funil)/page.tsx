@@ -12,6 +12,7 @@ import { FILTRO_DE_RESPONSAVEL, type Responsavel } from "@/lib/leads/acompanhame
 import { periodoGlobal } from "@/lib/periodo-global";
 import { periodoNaFrase } from "@/lib/periodo-global-calculo";
 import { SeletorDePeriodo } from "@/components/seletor-de-periodo";
+import { Info } from "@/components/ui/info";
 
 export const metadata = { title: "Vendas" };
 
@@ -89,10 +90,12 @@ export default async function LeadsPage({
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
           <p className="text-apoio font-medium text-ink-mute">{todos ? "Todos os períodos" : `Quem chegou ${periodoNaFrase(periodo)}`}</p>
-          <h1 className="mt-1 font-display text-2xl font-semibold tracking-tight text-ink">Funil de atendimento</h1>
-          <p className="mt-1 text-corpo text-ink-mute">
-            {regra ? DESCRICAO_DA_REGRA[regra.origemDosLeads] : "Cada pessoa que chamou no WhatsApp, da primeira mensagem ao fechamento, com a origem comprovada."}
-          </p>
+          <h1 className="mt-1 font-display text-2xl font-semibold tracking-tight text-ink">
+            Caminho até virar cliente
+            <Info
+              texto={regra ? DESCRICAO_DA_REGRA[regra.origemDosLeads] : "Cada pessoa que chamou no WhatsApp, da primeira mensagem ao fechamento, com a origem comprovada."}
+            />
+          </h1>
         </div>
         <SeletorDePeriodo periodo={periodo} comTodos todosAtivo={todos} />
       </div>
@@ -104,13 +107,13 @@ export default async function LeadsPage({
       {mostrados === 0 ? (
         <div className="surface">
           <EmptyState
-            title={filtrando ? "Nenhum lead com esses filtros" : "Nenhum lead ainda"}
+            title={filtrando ? "Nenhum contato com esses filtros" : "Nenhum contato ainda"}
             description={
               filtrando
                 ? "Tente outro termo, ou limpe os filtros para ver o quadro inteiro."
                 : medicao === "medido"
-                  ? "Assim que a primeira mensagem chegar no WhatsApp conectado, ela aparece aqui como lead."
-                  : "Os leads aparecem aqui quando as mensagens começarem a chegar no WhatsApp conectado."
+                  ? "Assim que a primeira mensagem chegar no WhatsApp conectado, ela aparece aqui como contato."
+                  : "Os contatos aparecem aqui quando as mensagens começarem a chegar no WhatsApp conectado."
             }
           />
         </div>
@@ -120,7 +123,7 @@ export default async function LeadsPage({
 
           {colunas.some((coluna) => coluna.total > coluna.itens.length) ? (
             <p className="mt-4 text-center text-apoio text-ink-mute">
-              Cada coluna mostra até {POR_COLUNA} leads, do contato mais recente. Use a busca para chegar nos
+              Cada coluna mostra até {POR_COLUNA} contatos, do contato mais recente. Use a busca para chegar nos
               outros.
             </p>
           ) : null}

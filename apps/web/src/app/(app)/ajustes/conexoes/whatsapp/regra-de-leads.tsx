@@ -9,7 +9,7 @@ const OPCOES: { valor: OrigemDosLeads; titulo: string; descricao: string }[] = [
     valor: "TRAFEGO_PAGO",
     titulo: "Só quem vem dos anúncios",
     descricao:
-      "Vira lead quem clicou num anúncio pago: o da Meta que abre o WhatsApp, e o do Google pelo link rastreável. Quem escreve direto não é registrado.",
+      "Entra como contato quem clicou num anúncio pago: o da Meta que abre o WhatsApp, e o do Google pelo link rastreável. Quem escreve direto não é registrado.",
   },
   {
     valor: "RASTREADO",
@@ -19,7 +19,7 @@ const OPCOES: { valor: OrigemDosLeads; titulo: string; descricao: string }[] = [
   {
     valor: "TODOS",
     titulo: "Todo mundo que escrever",
-    descricao: "Qualquer conversa nova vira lead, inclusive cliente antigo, fornecedor e contato pessoal.",
+    descricao: "Qualquer conversa nova entra como contato, inclusive cliente antigo, fornecedor e contato pessoal.",
   },
 ];
 
@@ -42,14 +42,14 @@ export function RegraDeLeads({
 
   return (
     <form action={formAction} className="surface p-6">
-      <h2 className="text-corpo font-semibold text-ink">Quem vira lead</h2>
+      <h2 className="text-corpo font-semibold text-ink">Quem entra como contato</h2>
       <p className="mt-1 text-apoio leading-relaxed text-ink-mute">
         O número recebe todas as mensagens, e o celular continua mostrando todas. Esta regra decide só o que o sistema
         registra. Quem já é lead continua sendo acompanhado, qualquer que seja a regra.
       </p>
 
       <fieldset className="mt-4 space-y-2">
-        <legend className="sr-only">Quem vira lead</legend>
+        <legend className="sr-only">Quem entra como contato</legend>
         {OPCOES.map((opcao) => {
           const ativa = opcao.valor === escolhida;
           return (

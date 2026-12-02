@@ -167,7 +167,7 @@ export function descreveRegistro(r: Pick<RegistroDeAuditoria, "action" | "entity
       return `Desconectou ${texto(antes.integracao) ?? "uma integração"}`;
     case "INTEGRATION_UPDATED": {
       if (depois.quemViraLead) {
-        return `Mudou quem vira lead no WhatsApp: de ${QUEM_VIRA_LEAD[String(antes.quemViraLead)] ?? antes.quemViraLead} para ${QUEM_VIRA_LEAD[String(depois.quemViraLead)] ?? depois.quemViraLead}`;
+        return `Mudou quem entra como contato no WhatsApp: de ${QUEM_VIRA_LEAD[String(antes.quemViraLead)] ?? antes.quemViraLead} para ${QUEM_VIRA_LEAD[String(depois.quemViraLead)] ?? depois.quemViraLead}`;
       }
       if ("linkExpiraEm" in depois) return "Gerou um link para conectar o WhatsApp";
       if ("pixel" in depois) return `Configurou a API de Conversões da Meta (pixel ${texto(depois.pixel) ?? "?"})`;
@@ -229,21 +229,21 @@ export function descreveRegistro(r: Pick<RegistroDeAuditoria, "action" | "entity
     case "SALE_DELETED":
       return "Excluiu uma venda";
     case "LEAD_STATUS_CHANGED":
-      return `Mudou um lead de ${ESTAGIOS[String(antes.status)] ?? antes.status} para ${ESTAGIOS[String(depois.status)] ?? depois.status}`;
+      return `Mudou um contato de ${ESTAGIOS[String(antes.status)] ?? antes.status} para ${ESTAGIOS[String(depois.status)] ?? depois.status}`;
     case "LEAD_DISQUALIFIED":
-      return texto(depois.reason) ? `Desqualificou um lead: ${depois.reason}` : "Desqualificou um lead";
+      return texto(depois.reason) ? `Desqualificou um contato: ${depois.reason}` : "Desqualificou um contato";
     case "LEAD_REACTIVATED":
-      return "Reativou um lead desqualificado";
+      return "Reativou um contato desqualificado";
     case "LEAD_EXCLUDED_FROM_METRICS":
       return depois.motivo === "CONTATO_EXISTENTE"
         ? "Marcou um contato como já existente, fora dos números"
         : depois.motivo === "ARQUIVADO"
           ? "Arquivou um contato, fora dos números"
-          : "Marcou um contato como \"não é lead\"";
+          : "Marcou um contato como \"não é contato de venda\"";
     case "LEAD_INCLUDED_IN_METRICS":
       return "Voltou um contato para os números";
     case "ATTRIBUTION_CHANGED":
-      return "Alterou a origem de um lead";
+      return "Alterou a origem de um contato";
 
     case "DATA_EXPORTED": {
       const linhas = numero(depois.linhas);

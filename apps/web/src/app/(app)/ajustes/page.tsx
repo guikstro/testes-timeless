@@ -81,15 +81,6 @@ export default async function SettingsPage({
   return (
     <div className="mx-auto max-w-4xl">
       <h1 className="font-display text-2xl font-semibold tracking-tight text-ink">Ajustes</h1>
-      <p className="mt-1 text-corpo text-ink-mute">
-        {areaDaTimeless
-          ? "Sua conta e a equipe Timeless: quem tem acesso, a aparência e a segurança."
-          : sessao.areas
-            ? "Sua senha, o segundo fator e onde a sua conta está aberta."
-            : comLeads
-              ? "Identidade, gatilhos, credenciais, quem tem acesso e o que foi feito."
-              : "Identidade, credenciais, quem tem acesso e o que foi feito."}
-      </p>
 
       {/*
         Abas em vez de uma página só. O conteúdo já não cabia numa rolagem

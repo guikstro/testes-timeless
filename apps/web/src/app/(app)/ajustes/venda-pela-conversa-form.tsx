@@ -30,7 +30,7 @@ export function VendaPelaConversaForm({ confirma: confirmaInicial }: { confirma:
           <span className="block text-corpo font-medium text-ink">Confirmar a venda pela frase da conversa</span>
           <span className="mt-0.5 block text-apoio text-ink-mute">
             {confirma
-              ? "A frase de venda confirma a venda, leva o lead a Ganho e, com valor, avisa a Meta. Frases com dúvida ou condição ficam para revisão em Vendas."
+              ? "A frase de venda confirma a venda, leva o contato a Ganho e, com valor, avisa a Meta. Frases com dúvida ou condição ficam para revisão em Vendas."
               : "Toda venda detectada na conversa espera alguém confirmar em Vendas. Até lá, ela fica fora da receita e a Meta não é avisada."}
           </span>
         </span>

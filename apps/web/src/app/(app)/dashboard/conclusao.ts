@@ -27,13 +27,13 @@ function comparacao(delta: number | null): string {
 }
 
 function leads(quantos: number): string {
-  return `${quantos} ${quantos === 1 ? "lead" : "leads"}`;
+  return `${quantos} ${quantos === 1 ? "contato" : "contatos"}`;
 }
 
 export function concluiVisaoGeral(overview: Overview): string {
   const { totals, comparacao: comp } = overview;
 
-  if (totals.leads === 0) return "Nenhum lead entrou neste período.";
+  if (totals.leads === 0) return "Nenhum contato entrou neste período.";
 
   const receita =
     totals.revenueCents > 0
@@ -47,7 +47,7 @@ export function concluiVisaoGeral(overview: Overview): string {
 
 /** Cada etapa no singular, para "de contatado para qualificado". */
 const NA_FRASE: Record<ChaveDaEtapa, string> = {
-  leads: "lead",
+  leads: "contato",
   contatados: "contatado",
   qualificados: "qualificado",
   reuniao: "reunião",
@@ -89,8 +89,8 @@ export function concluiFunil(dados: FunilDoPeriodo): string {
   const entraram = etapas[0]?.quantidade ?? 0;
   const vendas = etapas[etapas.length - 1]?.quantidade ?? 0;
 
-  if (dados.totalNoPeriodo === 0) return "Nenhum lead entrou neste período.";
-  if (entraram === 0) return "Nenhum lead do período tem esta combinação de filtros.";
+  if (dados.totalNoPeriodo === 0) return "Nenhum contato entrou neste período.";
+  if (entraram === 0) return "Nenhum contato do período tem esta combinação de filtros.";
 
   /*
     A maior queda do funil, e não o total de cada etapa.
@@ -115,13 +115,13 @@ export function concluiFunil(dados: FunilDoPeriodo): string {
 export function concluiOrigem(overview: Overview): string {
   const { totals, byOrigin } = overview;
 
-  if (totals.leads === 0) return "Nenhum lead entrou neste período.";
+  if (totals.leads === 0) return "Nenhum contato entrou neste período.";
 
   const identificados = byOrigin.filter((bucket) => bucket.key !== "unknown");
   const comLead = identificados.filter((bucket) => bucket.leads > 0);
 
   if (comLead.length === 0) {
-    return `Nenhum dos ${totals.leads} leads pôde ser ligado a uma origem.`;
+    return `Nenhum dos ${totals.leads} contatos pôde ser ligado a uma origem.`;
   }
 
   /*
@@ -137,7 +137,7 @@ export function concluiOrigem(overview: Overview): string {
 
   if (melhor.revenueCents === 0 && melhor.won === 0) {
     const porVolume = [...comLead].sort((a, b) => b.leads - a.leads)[0];
-    return `${porVolume.label} trouxe mais leads (${porVolume.leads}), e nenhuma origem fechou venda ainda.`;
+    return `${porVolume.label} trouxe mais contatos (${porVolume.leads}), e nenhuma origem fechou venda ainda.`;
   }
 
   const clientes = `${melhor.won} ${melhor.won === 1 ? "cliente" : "clientes"}`;
@@ -148,7 +148,7 @@ export function concluiOrigem(overview: Overview): string {
 export function concluiAtendimento(overview: Overview): string {
   const { atendimento, totals } = overview;
 
-  if (totals.leads === 0) return "Nenhum lead entrou neste período.";
+  if (totals.leads === 0) return "Nenhum contato entrou neste período.";
 
   const esperando =
     atendimento.aguardando > 0
@@ -158,11 +158,11 @@ export function concluiAtendimento(overview: Overview): string {
   // Sem nenhuma resposta dada, não existe mediana: não é "demorado", é sem medida.
   if (atendimento.medianaPrimeiraRespostaSegundos === null) {
     return atendimento.semResposta > 0
-      ? `Nenhum dos ${totals.leads} leads foi respondido ainda.`
+      ? `Nenhum dos ${totals.leads} contatos foi respondido ainda.`
       : `Sem resposta registrada no período.${esperando}`;
   }
 
-  return `Metade dos leads é respondida em até ${duracaoCurta(atendimento.medianaPrimeiraRespostaSegundos)}.${esperando}`;
+  return `Metade dos contatos é respondida em até ${duracaoCurta(atendimento.medianaPrimeiraRespostaSegundos)}.${esperando}`;
 }
 
 /** Duração em palavras curtas, arredondada para a unidade que a pessoa usaria. */

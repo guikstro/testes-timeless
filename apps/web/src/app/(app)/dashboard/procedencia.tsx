@@ -29,14 +29,14 @@ export function Procedencia({ overview }: { overview: Overview }) {
       <dl className="flex flex-wrap gap-x-8 gap-y-2 text-rotulo leading-relaxed text-ink-mute">
         <Linha rotulo="Período" valor={`${formataDia(period.from.slice(0, 10))} a ${formataDia(period.to.slice(0, 10))}`} />
         <Linha
-          rotulo="Leads"
+          rotulo="Contatos"
           valor={setup.whatsappConnected ? "WhatsApp conectado, em tempo real" : "WhatsApp desconectado"}
         />
         <Linha
           rotulo="Origem identificada"
           valor={
             // Zero por cento é medida; sem lead nenhum não há percentual a dar.
-            cobertura === null ? "Sem lead no período" : `${comOrigem} de ${contagem(totals.leads, "lead", "leads")} (${cobertura}%)`
+            cobertura === null ? "Nenhum contato no período" : `${comOrigem} de ${contagem(totals.leads, "contato", "contatos")} (${cobertura}%)`
           }
         />
         <Linha rotulo="Receita" valor="Somente vendas com valor registrado à mão" />

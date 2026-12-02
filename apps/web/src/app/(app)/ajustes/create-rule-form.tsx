@@ -25,7 +25,7 @@ export function CreateRuleForm() {
         onChange={(event) => setTarget(event.target.value)}
         className="rounded-md border border-line px-3 py-2 text-corpo focus:border-accent focus:outline-none"
       >
-        <option value="QUALIFIED">Qualifica o lead</option>
+        <option value="QUALIFIED">Qualifica o contato</option>
         <option value="MEETING_SCHEDULED">Marca reunião agendada</option>
         <option value="WON">Marca como venda</option>
       </select>

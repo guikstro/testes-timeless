@@ -68,7 +68,7 @@ function overview(over: Partial<Overview> = {}): Overview {
 describe("concluiVisaoGeral", () => {
   it("diz quanto entrou, se melhorou e quanto voltou", () => {
     expect(concluiVisaoGeral(overview())).toBe(
-      `48 leads, 12% acima do período anterior e ${reais(3_200_000)} em vendas atribuídas.`,
+      `48 contatos, 12% acima do período anterior e ${reais(3_200_000)} em vendas atribuídas.`,
     );
   });
 
@@ -80,7 +80,7 @@ describe("concluiVisaoGeral", () => {
 
   it("omite a comparação quando não houve período anterior", () => {
     const o = overview({ comparacao: { ...overview().comparacao, leads: { delta: null, anterior: 0 } } });
-    expect(concluiVisaoGeral(o)).toBe(`48 leads e ${reais(3_200_000)} em vendas atribuídas.`);
+    expect(concluiVisaoGeral(o)).toBe(`48 contatos e ${reais(3_200_000)} em vendas atribuídas.`);
   });
 
   it("distingue venda sem valor de ausência de venda", () => {
@@ -94,7 +94,7 @@ describe("concluiVisaoGeral", () => {
 
   it("não afirma queda quando não houve lead nenhum", () => {
     expect(concluiVisaoGeral(overview({ totals: { ...overview().totals, leads: 0 } }))).toBe(
-      "Nenhum lead entrou neste período.",
+      "Nenhum contato entrou neste período.",
     );
   });
 });
@@ -123,14 +123,14 @@ function funil(quantidades: number[], totalNoPeriodo = quantidades[0]): FunilDoP
 
 describe("concluiFunil", () => {
   /*
-    "48 leads, 40 contatados, 20 qualificados, 9 reuniões, 4 vendas" é a
+    "48 contatos, 40 contatados, 20 qualificados, 9 reuniões, 4 vendas" é a
     tabela lida em voz alta: quem lê ainda precisa fazer as subtrações. A
     queda maior é a resposta.
   */
   it("aponta a maior perda, e não repete cada etapa", () => {
     // 48→40 perde 8, 40→20 perde 20, 20→9 perde 11, 9→4 perde 5.
     expect(concluiFunil(funil([48, 40, 20, 9, 4]))).toBe(
-      "48 leads, 4 fecharam. A maior perda é de contatado para qualificado: 20.",
+      "48 contatos, 4 fecharam. A maior perda é de contatado para qualificado: 20.",
     );
   });
 
@@ -139,12 +139,12 @@ describe("concluiFunil", () => {
   });
 
   it("não inventa perda quando o funil não perdeu ninguém", () => {
-    expect(concluiFunil(funil([3, 3, 3, 3, 3]))).toBe("3 leads, 3 fecharam.");
+    expect(concluiFunil(funil([3, 3, 3, 3, 3]))).toBe("3 contatos, 3 fecharam.");
   });
 
   it("separa período vazio de recorte vazio", () => {
-    expect(concluiFunil(funil([0, 0, 0, 0, 0], 0))).toBe("Nenhum lead entrou neste período.");
-    expect(concluiFunil(funil([0, 0, 0, 0, 0], 12))).toBe("Nenhum lead do período tem esta combinação de filtros.");
+    expect(concluiFunil(funil([0, 0, 0, 0, 0], 0))).toBe("Nenhum contato entrou neste período.");
+    expect(concluiFunil(funil([0, 0, 0, 0, 0], 12))).toBe("Nenhum contato do período tem esta combinação de filtros.");
   });
 });
 
@@ -198,20 +198,20 @@ describe("concluiOrigem", () => {
       ],
     });
 
-    expect(concluiOrigem(o)).toBe("Direto trouxe mais leads (30), e nenhuma origem fechou venda ainda.");
+    expect(concluiOrigem(o)).toBe("Direto trouxe mais contatos (30), e nenhuma origem fechou venda ainda.");
   });
 
   it("não conta o balde de desconhecidos como origem", () => {
     // "Desconhecido" não é uma origem que se possa reforçar.
     const o = overview({ byOrigin: [origem({ key: "unknown", label: "Sem origem", leads: 48, won: 4 })] });
-    expect(concluiOrigem(o)).toBe("Nenhum dos 48 leads pôde ser ligado a uma origem.");
+    expect(concluiOrigem(o)).toBe("Nenhum dos 48 contatos pôde ser ligado a uma origem.");
   });
 });
 
 describe("concluiAtendimento", () => {
   it("dá a mediana em palavras e quantos ainda esperam", () => {
     expect(concluiAtendimento(overview())).toBe(
-      "Metade dos leads é respondida em até 14 minutos. 6 ainda esperam resposta.",
+      "Metade dos contatos é respondida em até 14 minutos. 6 ainda esperam resposta.",
     );
   });
 
@@ -219,12 +219,12 @@ describe("concluiAtendimento", () => {
     const o = overview({
       atendimento: { medianaPrimeiraRespostaSegundos: null, respondidos: 0, semResposta: 48, aguardando: 48 },
     });
-    expect(concluiAtendimento(o)).toBe("Nenhum dos 48 leads foi respondido ainda.");
+    expect(concluiAtendimento(o)).toBe("Nenhum dos 48 contatos foi respondido ainda.");
   });
 
   it("omite a fila quando ninguém está esperando", () => {
     const o = overview({ atendimento: { ...overview().atendimento, aguardando: 0 } });
-    expect(concluiAtendimento(o)).toBe("Metade dos leads é respondida em até 14 minutos.");
+    expect(concluiAtendimento(o)).toBe("Metade dos contatos é respondida em até 14 minutos.");
   });
 });
 

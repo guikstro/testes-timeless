@@ -11,13 +11,13 @@ import { Badge } from "@/components/ui/badge";
 import { LinkParaFicha } from "./inbox-chat";
 
 const ROTULO_DO_EVENTO: Record<string, string> = {
-  LEAD_CREATED: "Lead criado",
+  LEAD_CREATED: "Contato criado",
   CONVERSATION_STARTED: "Conversa iniciada",
   MESSAGE_RECEIVED: "Mensagem recebida",
-  QUALIFIED: "Lead qualificado",
+  QUALIFIED: "Oportunidade real",
   MEETING_SCHEDULED: "Reunião marcada",
   DISQUALIFIED: "Marcado como perdido",
-  REACTIVATED: "Lead reativado",
+  REACTIVATED: "Contato que voltou a falar",
   SALE_DETECTED: "Venda detectada",
   REVENUE_DETECTED: "Receita registrada",
   ATTENDANCE_STARTED: "Atendimento iniciado",

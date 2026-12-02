@@ -54,7 +54,7 @@ export function Procedencia({ dados, periodo }: { dados: Anuncios; periodo: { de
           // de alguma linha inflaria um criativo que não os trouxe.
           valor={
             semAnuncio > 0
-              ? `${semAnuncio} ${semAnuncio === 1 ? "lead sem anúncio identificado" : "leads sem anúncio identificado"}`
+              ? `${semAnuncio} ${semAnuncio === 1 ? "contato sem anúncio identificado" : "contatos sem anúncio identificado"}`
               : "Nada"
           }
         />

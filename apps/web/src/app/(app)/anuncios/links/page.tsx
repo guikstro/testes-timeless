@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { apiFetch } from "@/lib/api-client";
 import { BotaoCopiar } from "@/components/ui/copy-button";
+import { Info } from "@/components/ui/info";
 import { dataCompleta, tempoRelativo } from "@/lib/relative-time";
 import { CreateLinkForm } from "./create-link-form";
 import { plataformaDe, REDES, Rede, redeDe } from "./plataformas";
@@ -77,11 +78,10 @@ export default async function LinksPage({
 
   return (
     <div className="mx-auto max-w-5xl">
-      <h1 className="font-display text-2xl font-semibold tracking-tight text-ink">Links rastreáveis</h1>
-      <p className="mt-1 max-w-2xl text-corpo text-ink-mute">
-        Um endereço exclusivo para cada canal. Quando alguém clica e envia a primeira mensagem, você sabe exatamente de onde
-        essa pessoa veio.
-      </p>
+      <h1 className="font-display text-2xl font-semibold tracking-tight text-ink">
+        Links com origem rastreada
+        <Info texto="Um endereço para cada canal. Quando alguém clica e envia a primeira mensagem, o contato entra com a origem certa." />
+      </h1>
 
       {funil && items.length > 0 ? (
         <section className="mt-6 space-y-4 rounded-2xl border border-line bg-panel p-5 sm:p-6" aria-labelledby="titulo-do-funil">
@@ -207,12 +207,12 @@ function SeusLinks({
       <p className="max-w-2xl font-display text-xl font-medium leading-snug tracking-[-0.01em] text-ink">
         {items.length} {items.length === 1 ? "link" : "links"}, {inteiro(cliques)} {cliques === 1 ? "clique" : "cliques"} e{" "}
         <span className="text-accent">
-          {inteiro(leads)} {leads === 1 ? "lead" : "leads"}
+          {inteiro(leads)} {leads === 1 ? "contato" : "contatos"}
         </span>{" "}
         {funil ? `${noPeriodo}.` : "até agora."}
       </p>
       <p className="mt-1 text-apoio text-ink-mute">
-        Um clique vira lead quando a pessoa manda a primeira mensagem.{funil ? " Abra um link para ver quando e de onde clicaram." : ""}
+        Um clique vira contato quando a pessoa manda a primeira mensagem.{funil ? " Abra um link para ver quando e de onde clicaram." : ""}
       </p>
 
       <ul className="mt-6 border-t border-line/70">
@@ -262,7 +262,7 @@ function SeusLinks({
                 </div>
                 <div>
                   <p className="font-display text-2xl font-semibold tabular-nums text-accent">{inteiro(leadsDe(item))}</p>
-                  <p className="text-apoio text-ink-mute">{leadsDe(item) === 1 ? "lead" : "leads"}</p>
+                  <p className="text-apoio text-ink-mute">{leadsDe(item) === 1 ? "contato" : "contatos"}</p>
                 </div>
               </div>
             </li>
@@ -316,7 +316,7 @@ function ComoUsar({ exemplo }: { exemplo: string | null }) {
             "A pessoa clica no seu link.",
             "O sistema anota o clique, com a origem e a campanha, e abre o WhatsApp com uma mensagem pronta.",
             "No fim da mensagem vai um código curto, como [ref:AB12CD]. É ele que liga a conversa ao clique; não precisa explicar nada para a pessoa.",
-            "Quando ela envia, vira lead já com a origem certa.",
+            "Quando ela envia, entra como contato já com a origem certa.",
           ].map((texto, i) => (
             <li key={texto} className="grid grid-cols-[1.75rem_minmax(0,1fr)] gap-2">
               <span className="font-display font-semibold tabular-nums text-accent">{i + 1}.</span>
@@ -350,9 +350,9 @@ function ComoUsar({ exemplo }: { exemplo: string | null }) {
       <Secao titulo="Como testar">
         <ol className="space-y-3">
           {[
-            "Abra o link no celular, de preferência em um número que ainda não seja lead.",
+            "Abra o link no celular, de preferência em um número que ainda não seja contato.",
             "Envie a mensagem que aparece pronta, sem apagar o código do fim.",
-            "Em até um minuto, o lead aparece em Leads com a origem do link. Se aparecer sem origem, o código foi apagado ou o link não é este.",
+            "Em até um minuto, o contato aparece em Vendas com a origem do link. Se aparecer sem origem, o código foi apagado ou o link não é este.",
           ].map((texto, i) => (
             <li key={texto} className="grid grid-cols-[1.75rem_minmax(0,1fr)] gap-2">
               <span className="font-display font-semibold tabular-nums text-accent">{i + 1}.</span>
@@ -364,14 +364,14 @@ function ComoUsar({ exemplo }: { exemplo: string | null }) {
 
       <Secao titulo="Dúvidas comuns">
         <dl className="space-y-5">
-          <Pergunta pergunta="Por que tenho mais cliques que leads?">
+          <Pergunta pergunta="Por que tenho mais cliques que contatos?">
             Nem todo mundo que abre o WhatsApp envia a mensagem. O clique conta quem abriu; o lead, quem escreveu.
           </Pergunta>
           <Pergunta pergunta="Posso usar o mesmo link em dois lugares?">
             Pode, mas o relatório não vai saber separar o que cada lugar trouxe. Um link por lugar dá a resposta certa.
           </Pergunta>
           <Pergunta pergunta="E se a pessoa apagar o código da mensagem?">
-            Ela vira lead do mesmo jeito, mas sem origem. Por isso o código vai no fim, onde quase ninguém mexe.
+            Ela vira contato do mesmo jeito, mas sem origem. Por isso o código vai no fim, onde quase ninguém mexe.
           </Pergunta>
         </dl>
       </Secao>

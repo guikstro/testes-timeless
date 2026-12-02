@@ -119,7 +119,7 @@ export function resumoDaMetrica(
           : totais.gastoCentavos <= 0
             ? "Sem gasto"
             : totais.leads === 0
-              ? "Nenhum lead"
+              ? "Nenhum contato"
               : formatCentsAsBRL(Math.round(totais.gastoCentavos / totais.leads)),
         apagado: !medido || totais.gastoCentavos <= 0 || totais.leads === 0,
       };

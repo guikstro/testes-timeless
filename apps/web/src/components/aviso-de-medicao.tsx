@@ -71,7 +71,7 @@ export async function AvisoDeMedicao({
       }
     >
       {medicao === "antes-do-whatsapp" && desde
-        ? `O WhatsApp foi configurado em ${formataDia(desde)}. O que aconteceu antes disso não passou pelo sistema, então leads, vendas e retorno deste período ficam sem medida.`
+        ? `O WhatsApp foi configurado em ${formataDia(desde)}. O que aconteceu antes disso não passou pelo sistema, então contatos, vendas e retorno deste período ficam sem medida.`
         : texto.corpo}
       {conversas > 0 ? (
         <>
@@ -91,21 +91,21 @@ export async function AvisoDeMedicao({
 
 const TEXTOS: Record<Exclude<Medicao, "medido">, { titulo: string; corpo: string; acao: string | null }> = {
   "sem-whatsapp": {
-    titulo: "Nenhum WhatsApp conectado, então nenhum lead é contado",
+    titulo: "Nenhum WhatsApp conectado, então nenhum contato é contado",
     corpo:
-      "O lead entra quando a mensagem chega no WhatsApp conectado ao sistema. Sem ele, leads, vendas e retorno ficam sem medida, e não zerados: zero diria que ninguém escreveu.",
+      "O contato entra quando a mensagem chega no WhatsApp conectado ao sistema. Sem ele, contatos, vendas e retorno ficam sem medida, e não zerados: zero diria que ninguém escreveu.",
     acao: "Conectar WhatsApp",
   },
   "antes-do-whatsapp": {
     titulo: "Este período é anterior ao WhatsApp",
     corpo:
-      "O que aconteceu antes da configuração do WhatsApp não passou pelo sistema, então leads, vendas e retorno deste período ficam sem medida.",
+      "O que aconteceu antes da configuração do WhatsApp não passou pelo sistema, então contatos, vendas e retorno deste período ficam sem medida.",
     acao: null,
   },
   "whatsapp-fora": {
     titulo: "O WhatsApp não está conectado agora",
     corpo:
-      "Enquanto ele estiver fora, as mensagens não chegam ao sistema, e um zero aqui pode ser só isso. Leads, vendas e retorno ficam sem medida até a conexão voltar.",
+      "Enquanto ele estiver fora, as mensagens não chegam ao sistema, e um zero aqui pode ser só isso. Contatos, vendas e retorno ficam sem medida até a conexão voltar.",
     acao: "Reconectar WhatsApp",
   },
 };
