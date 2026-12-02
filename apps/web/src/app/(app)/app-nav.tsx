@@ -166,10 +166,11 @@ const NAV_ITEMS = TODOS_OS_ITENS;
 
 /** O ícone de cada seção é o da tela principal dela. */
 const ICONE_DA_SECAO: Record<Secao["chave"], string> = {
-  visao: "/dashboard",
-  contatos: "/leads",
-  origens: "/links",
-  configuracoes: "/settings",
+  inicio: "/dashboard",
+  vendas: "/leads",
+  anuncios: "/campanhas",
+  conteudo: "/dashboard/meu-painel",
+  ajustes: "/settings",
 };
 
 /** Quantos itens cabem na barra de baixo do celular; o resto vai para "Mais". */
@@ -218,7 +219,7 @@ const ITENS_DA_TIMELESS: NavItem[] = [
       </svg>
     ),
   },
-  doCliente("/settings"),
+  { ...doCliente("/settings"), href: "/ajustes", label: "Ajustes" },
 ];
 
 /** O bloco com o nome da organização. Para a equipe Timeless, leva à lista de clientes. */
@@ -237,8 +238,6 @@ function isActive(pathname: string, href: string, secao?: Secao["chave"]): boole
   // Prefixo, não igualdade: /leads/<id> continua marcando "Leads".
   // A verba do mês é uma aba de Campanhas, e marca Campanhas.
   // "Meu painel" mora dentro de /dashboard, mas tem item próprio.
-  if (href === "/dashboard" && pathname.startsWith("/dashboard/meu-painel")) return false;
-  if (href === "/campanhas" && (pathname === "/verba" || pathname.startsWith("/verba/"))) return true;
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 

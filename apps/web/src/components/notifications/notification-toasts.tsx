@@ -66,7 +66,7 @@ function Aviso({ evento, aoDispensar }: { evento: EventoDeNotificacao; aoDispens
         chegar na conversa em um toque, e não em ser lido e esquecido.
       */}
       {evento.leadId ? (
-        <Link href={`/leads/${evento.leadId}`} onClick={aoDispensar} className={`focus-ring ${classe}`}>
+        <Link href={`/vendas/contato/${evento.leadId}`} onClick={aoDispensar} className={`focus-ring ${classe}`}>
           {conteudo}
         </Link>
       ) : (

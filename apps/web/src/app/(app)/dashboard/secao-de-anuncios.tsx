@@ -2,8 +2,8 @@ import Link from "next/link";
 import { AvisoDeCobertura, comparavel } from "@/components/aviso-de-cobertura";
 import { formatCentsAsBRL } from "@/lib/currency";
 import { Conjunto, Metrica } from "@/lib/campanhas/metricas";
-import { Resumo, resumoDaMetrica, SeletorDeMetricas, somaAnteriores } from "../campanhas/metricas-ui";
-import type { DesempenhoDeCampanhas } from "../campanhas/tipos";
+import { Resumo, resumoDaMetrica, SeletorDeMetricas, somaAnteriores } from "../anuncios/metricas-ui";
+import type { DesempenhoDeCampanhas } from "../anuncios/tipos";
 
 /**
  * Os números dos anúncios no painel: investimento, impressões, cliques, CTR,

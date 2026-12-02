@@ -10,8 +10,8 @@ import { parametrosDoPeriodo, periodoNaFrase } from "@/lib/periodo-global-calcul
 import { SeletorDePeriodo } from "@/components/seletor-de-periodo";
 import { ResumoSimples } from "./resumo-simples";
 import { vocabularioAtual } from "@/lib/vocabulario-atual";
-import { CampanhasPorResultado } from "../campanhas/campanhas-por-resultado";
-import { buscaCampanhas, BuscaDeCampanhas, montaLinhas } from "../campanhas/dados-por-resultado";
+import { CampanhasPorResultado } from "../anuncios/campanhas-por-resultado";
+import { buscaCampanhas, BuscaDeCampanhas, montaLinhas } from "../anuncios/dados-por-resultado";
 import { AbaFunil } from "./aba-funil";
 import { AbaOrigem } from "./aba-origem";
 import { AbaAtendimento } from "./aba-atendimento";
@@ -198,7 +198,7 @@ export default async function DashboardPage({
                   rotuloDoPeriodo={periodo.chave === "hoje" ? "hoje" : periodo.rotulo.toLowerCase()}
                   rotuloDaComparacao={days === 1 ? "ontem" : `os ${days} dias anteriores`}
                 />
-                <Link href="/campanhas" className="mt-4 inline-flex text-corpo font-medium text-accent underline underline-offset-2">
+                <Link href="/anuncios" className="mt-4 inline-flex text-corpo font-medium text-accent underline underline-offset-2">
                   Ver todas as campanhas
                 </Link>
               </>
@@ -314,7 +314,7 @@ export default async function DashboardPage({
           </p>
           {setup.trackingLinkCount === 0 ? (
             <p className="mt-2">
-              <Link href="/links" className="underline">Crie um link rastreável</Link> para usar na bio e nas campanhas.
+              <Link href="/anuncios/links" className="underline">Crie um link rastreável</Link> para usar na bio e nas campanhas.
             </p>
           ) : null}
         </Alert>

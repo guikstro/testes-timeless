@@ -195,7 +195,7 @@ function FaixaDeAnuncios({ anuncios, contatos }: { anuncios: { campanhas: number
 
   return (
     <Link
-      href="/integrations"
+      href="/ajustes/conexoes"
       className="focus-ring mt-8 flex items-start gap-3 rounded-2xl border border-warning-line bg-warning-soft px-5 py-4 transition-opacity hover:opacity-95"
     >
       <span className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full bg-warning" aria-hidden />
@@ -219,7 +219,7 @@ function FaixaDeEspera({ aguardando, mais }: { aguardando: number; mais: boolean
   }
   return (
     <Link
-      href="/conversas?filtro=awaiting"
+      href="/vendas/conversas?filtro=awaiting"
       className="focus-ring mt-8 flex items-center gap-3 rounded-2xl bg-ink px-5 py-4 text-canvas transition-opacity hover:opacity-95"
     >
       <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-warning-line" aria-hidden />

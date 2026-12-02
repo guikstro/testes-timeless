@@ -68,7 +68,7 @@ export function AvisoDeCobertura({
 
   const acao = semHistorico ? (
     <Link
-      href="/integrations/google"
+      href="/ajustes/conexoes/google"
       className="focus-ring whitespace-nowrap text-apoio font-medium underline underline-offset-2 hover:opacity-80"
     >
       Abrir o Google Ads

@@ -21,7 +21,7 @@ export function AbaPagina({ dados, dias }: { dados: InsightsDaPagina; dias: numb
           title="Nenhuma Página escolhida"
           description="Escolha a Página do Facebook em Integrações, Meta Ads, para ver aqui visualizações, visitas, interações, seguidores e vídeos."
           action={
-            <Link href="/integrations/meta" className="focus-ring text-corpo font-medium text-ink underline underline-offset-2">
+            <Link href="/ajustes/conexoes/meta" className="focus-ring text-corpo font-medium text-ink underline underline-offset-2">
               Escolher a Página
             </Link>
           }
@@ -46,7 +46,7 @@ export function AbaPagina({ dados, dias }: { dados: InsightsDaPagina; dias: numb
       {dados.pagina.erro ? (
         <Alert tom="warning" titulo="A última leitura da Página não deu certo">
           {dados.pagina.erro}{" "}
-          <Link href="/integrations/meta" className="underline">
+          <Link href="/ajustes/conexoes/meta" className="underline">
             Ver em Integrações
           </Link>
         </Alert>

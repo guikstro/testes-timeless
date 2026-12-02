@@ -106,7 +106,7 @@ export function RelatorioView({
               {presencaLocal ? null : (
                 <>
                   {" "}
-                  <Link href="/campanhas" className="text-ink underline decoration-line underline-offset-4">
+                  <Link href="/anuncios" className="text-ink underline decoration-line underline-offset-4">
                     Lance o investimento
                   </Link>{" "}
                   para os dois incluírem custo por lead e retorno.

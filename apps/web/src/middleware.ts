@@ -13,7 +13,7 @@ import {
 // removido na Fase 9. "/admin" saiu quando a administração virou site
 // próprio, com sessão, cookies e middleware dela — este aqui não a alcança
 // mais, e manter o caminho na lista daria a impressão de que alcança.
-const PROTECTED_PREFIXES = ["/dashboard", "/conversas", "/leads", "/links", "/integrations", "/settings", "/campanhas", "/verba", "/vendas", "/relatorio", "/notifications", "/clientes", "/inicio", "/equipe", "/relatorio-geral", "/design", "/saude"];
+const PROTECTED_PREFIXES = ["/dashboard", "/conversas", "/leads", "/links", "/integrations", "/settings", "/campanhas", "/verba", "/vendas", "/relatorio", "/notifications", "/clientes", "/inicio", "/equipe", "/relatorio-geral", "/design", "/saude", "/anuncios", "/conteudo", "/ajustes"];
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001/api";
 
 /**
@@ -121,6 +121,10 @@ export const config = {
     "/relatorio-geral/:path*",
     "/design/:path*",
     "/saude/:path*",
+    // As 5 áreas da Fase 2. Os endereços antigos acima redirecionam (next.config.ts).
+    "/anuncios/:path*",
+    "/conteudo/:path*",
+    "/ajustes/:path*",
     // As chamadas que a tela faz depois de aberta também renovam a sessão.
     "/api/:path*",
   ],

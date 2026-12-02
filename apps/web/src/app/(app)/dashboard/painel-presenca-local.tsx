@@ -254,8 +254,8 @@ const inteiro = (valor: number | null) => (valor ?? 0).toLocaleString("pt-BR");
 /** O aviso de quando ligação e rota não estão chegando, e o que fazer. */
 export function SituacaoDaMedicao({ medicao: dados }: { medicao: MedicaoLocal }) {
   const irAoGoogle = (
-    <SePuderAbrir href="/integrations/google">
-      <ButtonLink href="/integrations/google" variant="secondary" size="sm">
+    <SePuderAbrir href="/ajustes/conexoes/google">
+      <ButtonLink href="/ajustes/conexoes/google" variant="secondary" size="sm">
         Abrir Google Ads
       </ButtonLink>
     </SePuderAbrir>

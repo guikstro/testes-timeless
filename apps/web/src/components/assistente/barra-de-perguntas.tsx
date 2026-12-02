@@ -237,7 +237,7 @@ function RespostaDaBusca({ r, fechar }: { r: Resposta; fechar: () => void }) {
             return (
               <li key={i}>
                 {a.leadId ? (
-                  <Link href={`/leads/${a.leadId}`} onClick={fechar} className="block rounded-xl border border-line px-3 py-2 hover:border-accent/40">
+                  <Link href={`/vendas/contato/${a.leadId}`} onClick={fechar} className="block rounded-xl border border-line px-3 py-2 hover:border-accent/40">
                     {corpo}
                   </Link>
                 ) : (

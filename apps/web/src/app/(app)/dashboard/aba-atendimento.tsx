@@ -54,7 +54,7 @@ export function AbaAtendimento({ overview }: { overview: Overview }) {
             </dd>
             {atendimento.aguardando > 0 ? (
               <Link
-                href="/conversas?status=unread"
+                href="/vendas/conversas?status=unread"
                 className="focus-ring mt-1 inline-block rounded text-rotulo text-ink-mute underline decoration-line underline-offset-4 transition-colors hover:text-ink"
               >
                 Abrir na caixa de entrada

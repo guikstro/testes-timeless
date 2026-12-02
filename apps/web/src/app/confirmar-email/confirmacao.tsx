@@ -20,7 +20,7 @@ export function ConfirmacaoDeEmail() {
         rodape={
           <>
             Peça a troca de novo em{" "}
-            <Link href="/settings" className="focus-ring rounded font-medium text-ink underline decoration-line underline-offset-4 transition-colors hover:decoration-accent">
+            <Link href="/ajustes" className="focus-ring rounded font-medium text-ink underline decoration-line underline-offset-4 transition-colors hover:decoration-accent">
               configurações
             </Link>
             .

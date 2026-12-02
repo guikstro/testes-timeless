@@ -82,8 +82,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               expande sobre este canto, e um indicador que some quando o mouse
               passa no menu não serve como sinal permanente.
             */}
-            {!podeVer(session.areas, "/conversas") ? null : <BarraDePerguntas />}
-            {!mostraWhatsApp ? null : <ConnectionStatus conexao={conexao} podeAbrir={podeVer(session.areas, "/integrations")} />}
+            {!podeVer(session.areas, "/vendas/conversas") ? null : <BarraDePerguntas />}
+            {!mostraWhatsApp ? null : <ConnectionStatus conexao={conexao} podeAbrir={podeVer(session.areas, "/ajustes/conexoes")} />}
             <NotificationBell />
           </div>
 

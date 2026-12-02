@@ -55,7 +55,7 @@ function descreve(conexao: ConexaoDoWhatsApp | null): {
       rotulo: "Sem WhatsApp conectado",
       cor: "bg-ink-mute",
       pulsa: false,
-      href: "/integrations/whatsapp",
+      href: "/ajustes/conexoes/whatsapp",
     };
   }
   if (conexao.status === "CONNECTED") {
@@ -66,7 +66,7 @@ function descreve(conexao: ConexaoDoWhatsApp | null): {
       rotulo: "Leia o QR Code para conectar",
       cor: "bg-amber-500",
       pulsa: true,
-      href: "/integrations/whatsapp",
+      href: "/ajustes/conexoes/whatsapp",
     };
   }
   return {
@@ -75,6 +75,6 @@ function descreve(conexao: ConexaoDoWhatsApp | null): {
     rotulo: "WhatsApp caiu, nenhum lead está entrando",
     cor: "bg-red-500",
     pulsa: true,
-    href: "/integrations/whatsapp",
+    href: "/ajustes/conexoes/whatsapp",
   };
 }
