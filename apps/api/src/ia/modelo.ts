@@ -45,7 +45,7 @@ export const MODELO_DE_IA = Symbol("MODELO_DE_IA");
  * Flash-Lite: o modelo com a maior cota grátis. O apelido "latest" acompanha
  * a versão estável mais nova sem trocar o nome aqui.
  */
-export const MODELO_PADRAO = "gemini-flash-lite-latest";
+export const MODELO_PADRAO = "gemini-3.5-flash-lite";
 
 export class ModeloGemini implements ModeloDeIa {
   private readonly cliente: GoogleGenAI;

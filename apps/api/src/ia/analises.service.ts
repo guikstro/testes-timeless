@@ -8,6 +8,7 @@ import { diasDoGasto, Periodo } from "../metricas/periodo";
 import { RecursoDeIa } from "./cota";
 import { metricasParaAIa } from "./chat.service";
 import { IaIndisponivel, IaService, MotivoDeIaIndisponivel } from "./ia.service";
+import { REGRA_DE_PLURAL, corrigePlural } from "./texto";
 
 /**
  * Os dois textos que a IA escreve sem ninguém perguntar: a análise do
@@ -83,7 +84,8 @@ const ESQUEMA_DA_LEITURA = {
 const REGRAS_DE_TEXTO =
   "Português do Brasil, tom profissional, frases curtas, sem emoji, sem exclamação, sem frase genérica. " +
   "Use SOMENTE os números dos dados. Nunca invente resultado, causa comprovada ou número. " +
-  "Métrica ausente nos dados não foi medida: não a cite nem a trate como zero.";
+  "Métrica ausente nos dados não foi medida: não a cite nem a trate como zero. " +
+  REGRA_DE_PLURAL;
 
 /** Lê o JSON da IA e descarta o que não tem a forma pedida. */
 export function blocosValidos(texto: string): BlocoDaAnalise[] {
@@ -99,7 +101,14 @@ export function blocosValidos(texto: string): BlocoDaAnalise[] {
             (k) => typeof (b as Record<string, unknown>)[k] === "string" && ((b as Record<string, string>)[k]).trim() !== "",
           ),
       )
-      .slice(0, 4);
+      .slice(0, 4)
+      .map((b) => ({
+        titulo: corrigePlural(b.titulo.trim()),
+        observacao: corrigePlural(b.observacao.trim()),
+        interpretacao: corrigePlural(b.interpretacao.trim()),
+        impacto: corrigePlural(b.impacto.trim()),
+        decisao: corrigePlural(b.decisao.trim()),
+      }));
   } catch {
     return [];
   }
@@ -117,7 +126,7 @@ export function itensValidos(texto: string): LeituraDoInicio["itens"] {
           (i as { texto: string }).texto.trim() !== "" &&
           (ACOES as readonly string[]).includes((i as { acao?: string }).acao ?? ""),
       )
-      .map((i) => ({ texto: i.texto.trim().replace(/!+/g, "."), acao: i.acao }))
+      .map((i) => ({ texto: corrigePlural(i.texto.trim().replace(/!+/g, ".")), acao: i.acao }))
       .slice(0, 3);
   } catch {
     return [];
@@ -217,7 +226,8 @@ export class AnalisesService {
         });
         return { itens: itensValidos(resposta.texto) } as unknown as Prisma.InputJsonObject;
       });
-      return { itens: (conteudo as LeituraDoInicio).itens, geradaEm, motivo: null };
+      const itens = (conteudo as LeituraDoInicio).itens.map((i) => ({ ...i, texto: corrigePlural(i.texto) }));
+      return { itens, geradaEm, motivo: null };
     } catch (erro) {
       if (erro instanceof IaIndisponivel) return { itens: [], geradaEm: null, motivo: erro.motivo };
       throw erro;
