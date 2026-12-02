@@ -1,0 +1,168 @@
+import { HttpStatus, Injectable } from "@nestjs/common";
+import { LeadStatus } from "@prisma/client";
+import { PrismaService } from "../common/prisma/prisma.service";
+import { AppException } from "../common/exceptions/app-exception";
+import { enderecoPublico } from "../common/configuracao/ambiente";
+import { TipoDeClique, aparelhoDe, aplicativoDe, classificaCliques } from "./classifica-clique";
+
+/** Um teto para a consulta não crescer sem limite num link muito usado. */
+const MAXIMO_DE_CLIQUES = 20_000;
+
+/** O fuso em que o dono do negócio lê "que horas as pessoas clicam". */
+const FUSO = "America/Fortaleza";
+
+const QUALIFICADO: LeadStatus[] = ["QUALIFIED", "MEETING_SCHEDULED", "WON"];
+const REUNIAO: LeadStatus[] = ["MEETING_SCHEDULED", "WON"];
+
+/** A partir de quantos cliques de gente sem nenhuma conversa o link merece um alerta. */
+export const CLIQUES_PARA_ALERTA = 5;
+
+export interface Funil {
+  cliques: number;
+  conversas: number;
+  qualificados: number;
+  reunioes: number;
+  contratos: number;
+}
+
+const diaNoFuso = new Intl.DateTimeFormat("en-CA", { timeZone: FUSO, year: "numeric", month: "2-digit", day: "2-digit" });
+const horaNoFuso = new Intl.DateTimeFormat("en-US", { timeZone: FUSO, hour: "numeric", hourCycle: "h23" });
+
+function contaPor<T>(itens: T[], chave: (item: T) => string): { nome: string; total: number }[] {
+  const mapa = new Map<string, number>();
+  for (const item of itens) mapa.set(chave(item), (mapa.get(chave(item)) ?? 0) + 1);
+  return [...mapa.entries()].map(([nome, total]) => ({ nome, total })).sort((a, b) => b.total - a.total);
+}
+
+@Injectable()
+export class AnaliseDeCliquesService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  private desde(dias: number): Date {
+    return new Date(Date.now() - dias * 24 * 60 * 60 * 1000);
+  }
+
+  /** Os cliques do período, já classificados, com o lead que cada um trouxe. */
+  private async cliques(organizationId: string, desde: Date, trackingLinkId?: string) {
+    const linhas = await this.prisma.trackingClick.findMany({
+      where: { organizationId, clickedAt: { gte: desde }, ...(trackingLinkId ? { trackingLinkId } : {}) },
+      select: {
+        id: true,
+        trackingLinkId: true,
+        clickedAt: true,
+        userAgent: true,
+        attribution: { select: { lead: { select: { id: true, status: true, name: true } } } },
+      },
+      orderBy: { clickedAt: "asc" },
+      take: MAXIMO_DE_CLIQUES,
+    });
+    return classificaCliques(linhas, (clique) => Boolean(clique.attribution?.lead));
+  }
+
+  private funilDe(cliques: { tipo: TipoDeClique; attribution: { lead: { status: LeadStatus } | null } | null }[]): Funil {
+    const leads = cliques.flatMap((c) => (c.attribution?.lead ? [c.attribution.lead] : []));
+    return {
+      // Só gente: robô e clique repetido não entram, mas o lead entra sempre,
+      // porque quem mandou mensagem é gente por definição.
+      cliques: cliques.filter((c) => c.tipo === "real").length,
+      conversas: leads.length,
+      qualificados: leads.filter((l) => QUALIFICADO.includes(l.status)).length,
+      reunioes: leads.filter((l) => REUNIAO.includes(l.status)).length,
+      contratos: leads.filter((l) => l.status === "WON").length,
+    };
+  }
+
+  /** O funil de cada link, do clique ao contrato, e quais merecem atenção. */
+  async funilPorLink(organizationId: string, dias: number) {
+    const [links, cliques] = await Promise.all([
+      this.prisma.trackingLink.findMany({
+        where: { organizationId, deletedAt: null },
+        select: { id: true, name: true, code: true, defaultSource: true },
+        orderBy: { createdAt: "desc" },
+      }),
+      this.cliques(organizationId, this.desde(dias)),
+    ]);
+
+    const itens = links.map((link) => {
+      const doLink = cliques.filter((c) => c.trackingLinkId === link.id);
+      const funil = this.funilDe(doLink);
+      return {
+        id: link.id,
+        nome: link.name,
+        origem: link.defaultSource,
+        ...funil,
+        robos: doLink.filter((c) => c.tipo === "robo").length,
+        repetidos: doLink.filter((c) => c.tipo === "repetido").length,
+        alerta: funil.cliques >= CLIQUES_PARA_ALERTA && funil.conversas === 0,
+      };
+    });
+
+    const total = itens.reduce<Funil>(
+      (soma, item) => ({
+        cliques: soma.cliques + item.cliques,
+        conversas: soma.conversas + item.conversas,
+        qualificados: soma.qualificados + item.qualificados,
+        reunioes: soma.reunioes + item.reunioes,
+        contratos: soma.contratos + item.contratos,
+      }),
+      { cliques: 0, conversas: 0, qualificados: 0, reunioes: 0, contratos: 0 },
+    );
+
+    return {
+      dias,
+      total,
+      robos: itens.reduce((s, i) => s + i.robos, 0),
+      repetidos: itens.reduce((s, i) => s + i.repetidos, 0),
+      links: itens,
+    };
+  }
+
+  /** Tudo sobre um link: quando clicam, de onde, e quem virou conversa. */
+  async analiseDoLink(organizationId: string, id: string, dias: number) {
+    const link = await this.prisma.trackingLink.findFirst({
+      where: { id, organizationId, deletedAt: null },
+      select: { id: true, name: true, code: true, destinationUrl: true, defaultSource: true, createdAt: true },
+    });
+    if (!link) throw new AppException("NOT_FOUND", "Link não encontrado.", HttpStatus.NOT_FOUND);
+
+    const desde = this.desde(dias);
+    const cliques = await this.cliques(organizationId, desde, id);
+    const reais = cliques.filter((c) => c.tipo === "real");
+
+    // Um ponto por dia do período, inclusive os dias sem clique: um gráfico
+    // que pula os dias vazios mente sobre o ritmo.
+    const porDia = new Map<string, { reais: number; robos: number; repetidos: number }>();
+    for (let i = dias - 1; i >= 0; i--) {
+      porDia.set(diaNoFuso.format(new Date(Date.now() - i * 86_400_000)), { reais: 0, robos: 0, repetidos: 0 });
+    }
+    const porHora = Array.from({ length: 24 }, () => 0);
+    for (const clique of cliques) {
+      const dia = porDia.get(diaNoFuso.format(clique.clickedAt));
+      if (dia) dia[clique.tipo === "real" ? "reais" : clique.tipo === "robo" ? "robos" : "repetidos"] += 1;
+      if (clique.tipo === "real") porHora[Number(horaNoFuso.format(clique.clickedAt)) % 24] += 1;
+    }
+
+    return {
+      link: { ...link, publicUrl: `${enderecoPublico()}/r/${link.code}` },
+      dias,
+      funil: this.funilDe(cliques),
+      robos: cliques.length - reais.length - cliques.filter((c) => c.tipo === "repetido").length,
+      repetidos: cliques.filter((c) => c.tipo === "repetido").length,
+      porDia: [...porDia.entries()].map(([dia, valores]) => ({ dia, ...valores })),
+      porHora,
+      aparelhos: contaPor(reais, (c) => aparelhoDe(c.userAgent)),
+      aplicativos: contaPor(reais, (c) => aplicativoDe(c.userAgent)),
+      recentes: [...cliques]
+        .reverse()
+        .slice(0, 30)
+        .map((c) => ({
+          id: c.id,
+          quando: c.clickedAt,
+          tipo: c.tipo,
+          aparelho: aparelhoDe(c.userAgent),
+          aplicativo: c.tipo === "robo" ? "Robô ou prévia de link" : aplicativoDe(c.userAgent),
+          lead: c.attribution?.lead ? { id: c.attribution.lead.id, nome: c.attribution.lead.name } : null,
+        })),
+    };
+  }
+}

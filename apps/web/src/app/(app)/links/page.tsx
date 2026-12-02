@@ -5,6 +5,18 @@ import { BotaoCopiar } from "@/components/ui/copy-button";
 import { dataCompleta, tempoRelativo } from "@/lib/relative-time";
 import { CreateLinkForm } from "./create-link-form";
 import { plataformaDe, REDES, Rede, redeDe } from "./plataformas";
+import { diasEscolhidos } from "@/lib/periodo-escolhido";
+import { LembraPeriodo } from "@/components/lembra-periodo";
+import {
+  AlertasDeLinks,
+  BarrasDoFunil,
+  FunilDoLink,
+  FunilPorLink,
+  NotaDoQueFicouDeFora,
+  PERIODOS_DOS_LINKS,
+  SeletorDePeriodo,
+  TabelaDoFunil,
+} from "./analise";
 
 export const metadata = { title: "Links" };
 
@@ -41,10 +53,16 @@ type Aba = "todos" | Rede | "como-usar";
 export default async function LinksPage({
   searchParams,
 }: {
-  searchParams: Promise<{ aba?: string; criar?: string }>;
+  searchParams: Promise<{ aba?: string; criar?: string; days?: string }>;
 }) {
   const params = await searchParams;
-  const { items } = await apiFetch<PaginatedResult<TrackingLinkListItem>>("/tracking-links?limit=100");
+  const dias = await diasEscolhidos(params.days, PERIODOS_DOS_LINKS);
+  // O funil é de uma versão nova da API: se ela ainda não estiver no ar, a
+  // tela continua mostrando os números totais, como antes.
+  const [{ items }, funil] = await Promise.all([
+    apiFetch<PaginatedResult<TrackingLinkListItem>>("/tracking-links?limit=100"),
+    apiFetch<FunilPorLink>(`/tracking-links/funil?days=${dias}`).catch(() => null),
+  ]);
 
   const validas: Aba[] = ["todos", ...REDES.map((r) => r.chave), "como-usar"];
   const aba: Aba = validas.includes(params.aba as Aba) ? (params.aba as Aba) : items.length ? "todos" : "como-usar";
@@ -54,6 +72,7 @@ export default async function LinksPage({
   const daRede = (chave: Rede) => items.filter((item) => redeDe(item.defaultSource, item.defaultMedium) === chave);
   const visiveis = rede ? daRede(rede.chave) : items;
   const hrefDaAba = (chave: Aba) => `/links?aba=${chave}`;
+  const funilDosVisiveis = funil ? new Map(funil.links.map((l) => [l.id, l])) : null;
 
   return (
     <div className="mx-auto max-w-5xl">
@@ -62,6 +81,31 @@ export default async function LinksPage({
         Um endereço para colar onde a pessoa clica para falar com você. Quando ela manda a mensagem, o sistema sabe de onde
         ela veio.
       </p>
+
+      <LembraPeriodo dias={dias} />
+
+      {funil && items.length > 0 ? (
+        <section className="mt-6 space-y-4 rounded-2xl border border-line bg-panel p-5 sm:p-6" aria-labelledby="titulo-do-funil">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 id="titulo-do-funil" className="font-display text-xl font-semibold tracking-tight text-ink">
+                Do clique ao contrato
+              </h2>
+              <p className="mt-0.5 text-apoio text-ink-mute">Todos os links, nos últimos {dias} dias.</p>
+            </div>
+            <SeletorDePeriodo dias={dias} href={(p) => `/links?aba=${aba}&days=${p}`} />
+          </div>
+          <BarrasDoFunil funil={funil.total} />
+          <TabelaDoFunil links={funil.links} />
+          <NotaDoQueFicouDeFora robos={funil.robos} repetidos={funil.repetidos} />
+        </section>
+      ) : null}
+
+      {funil ? (
+        <div className="mt-4">
+          <AlertasDeLinks links={funil.links} />
+        </div>
+      ) : null}
 
       <nav className="mb-8 mt-6 flex gap-1 overflow-x-auto border-b border-line" aria-label="Redes">
         <Aba href={hrefDaAba("todos")} ativa={aba === "todos"} rotulo="Todos" quantos={items.length} />
@@ -105,7 +149,7 @@ export default async function LinksPage({
           ) : null}
 
           <div className="mt-8">
-            <SeusLinks items={visiveis} rede={rede?.rotulo ?? null} />
+            <SeusLinks items={visiveis} rede={rede?.rotulo ?? null} funil={funilDosVisiveis} dias={dias} />
           </div>
         </>
       )}
@@ -132,7 +176,18 @@ function Aba({ href, ativa, rotulo, quantos, cor }: { href: string; ativa: boole
   );
 }
 
-function SeusLinks({ items, rede }: { items: TrackingLinkListItem[]; rede: string | null }) {
+function SeusLinks({
+  items,
+  rede,
+  funil,
+  dias,
+}: {
+  items: TrackingLinkListItem[];
+  rede: string | null;
+  /** Números do período por link; null quando a API ainda é a anterior. */
+  funil: Map<string, FunilDoLink> | null;
+  dias: number;
+}) {
   if (items.length === 0) {
     return (
       <p className="border-t border-line/70 py-10 text-center text-corpo text-ink-mute">
@@ -141,8 +196,11 @@ function SeusLinks({ items, rede }: { items: TrackingLinkListItem[]; rede: strin
     );
   }
 
-  const cliques = items.reduce((soma, item) => soma + item._count.clicks, 0);
-  const leads = items.reduce((soma, item) => soma + (item.leads ?? 0), 0);
+  // Com o funil, os números são do período e só de gente; sem ele, os totais de sempre.
+  const cliquesDe = (item: TrackingLinkListItem) => (funil ? (funil.get(item.id)?.cliques ?? 0) : item._count.clicks);
+  const leadsDe = (item: TrackingLinkListItem) => (funil ? (funil.get(item.id)?.conversas ?? 0) : (item.leads ?? 0));
+  const cliques = items.reduce((soma, item) => soma + cliquesDe(item), 0);
+  const leads = items.reduce((soma, item) => soma + leadsDe(item), 0);
 
   return (
     <div>
@@ -151,9 +209,11 @@ function SeusLinks({ items, rede }: { items: TrackingLinkListItem[]; rede: strin
         <span className="text-accent">
           {inteiro(leads)} {leads === 1 ? "lead" : "leads"}
         </span>{" "}
-        até agora.
+        {funil ? `nos últimos ${dias} dias.` : "até agora."}
       </p>
-      <p className="mt-1 text-apoio text-ink-mute">Um clique vira lead quando a pessoa manda a primeira mensagem.</p>
+      <p className="mt-1 text-apoio text-ink-mute">
+        Um clique vira lead quando a pessoa manda a primeira mensagem.{funil ? " Abra um link para ver quando e de onde clicaram." : ""}
+      </p>
 
       <ul className="mt-6 border-t border-line/70">
         {items.map((item) => {
@@ -161,7 +221,14 @@ function SeusLinks({ items, rede }: { items: TrackingLinkListItem[]; rede: strin
           return (
             <li key={item.id} className="grid gap-3 border-b border-line/70 py-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)_9rem] md:items-center md:gap-6">
               <div className="min-w-0">
-                <p className="truncate text-destaque font-semibold text-ink">{item.name}</p>
+                <Link href={`/links/${item.id}`} className="focus-ring block truncate rounded text-destaque font-semibold text-ink hover:underline hover:underline-offset-4">
+                  {item.name}
+                  {funil?.get(item.id)?.alerta ? (
+                    <span className="ml-2 rounded-full bg-amber-500/15 px-2 py-0.5 align-middle text-rotulo font-medium text-amber-600 dark:text-amber-400">
+                      sem conversa
+                    </span>
+                  ) : null}
+                </Link>
                 <p className="mt-0.5 flex items-center gap-1.5 text-apoio text-ink-mute">
                   {plataforma || item.defaultSource ? (
                     <>
@@ -190,12 +257,12 @@ function SeusLinks({ items, rede }: { items: TrackingLinkListItem[]; rede: strin
 
               <div className="flex gap-6 md:justify-end md:text-right">
                 <div>
-                  <p className="font-display text-2xl font-semibold tabular-nums text-ink">{inteiro(item._count.clicks)}</p>
-                  <p className="text-apoio text-ink-mute">{item._count.clicks === 1 ? "clique" : "cliques"}</p>
+                  <p className="font-display text-2xl font-semibold tabular-nums text-ink">{inteiro(cliquesDe(item))}</p>
+                  <p className="text-apoio text-ink-mute">{cliquesDe(item) === 1 ? "clique" : "cliques"}</p>
                 </div>
                 <div>
-                  <p className="font-display text-2xl font-semibold tabular-nums text-accent">{inteiro(item.leads ?? 0)}</p>
-                  <p className="text-apoio text-ink-mute">{item.leads === 1 ? "lead" : "leads"}</p>
+                  <p className="font-display text-2xl font-semibold tabular-nums text-accent">{inteiro(leadsDe(item))}</p>
+                  <p className="text-apoio text-ink-mute">{leadsDe(item) === 1 ? "lead" : "leads"}</p>
                 </div>
               </div>
             </li>

@@ -21,11 +21,35 @@ import { TrackingLinksService } from "./tracking-links.service";
 import { CreateTrackingLinkDto } from "./dto/create-tracking-link.dto";
 import { autorDe } from "../auditoria/auditoria.service";
 import { UpdateTrackingLinkDto } from "./dto/update-tracking-link.dto";
+import { AnaliseDeCliquesService } from "./analise-de-cliques.service";
+
+/** As janelas aceitas na análise; qualquer outra vira 30 dias. */
+const diasDaAnalise = (pedido?: string) => ([7, 30, 90].includes(Number(pedido)) ? Number(pedido) : 30);
 
 @Controller("tracking-links")
 @UseGuards(JwtAuthGuard)
 export class TrackingLinksController {
-  constructor(private readonly trackingLinksService: TrackingLinksService) {}
+  constructor(
+    private readonly trackingLinksService: TrackingLinksService,
+    private readonly analise: AnaliseDeCliquesService,
+  ) {}
+
+  // Antes de ":id", senão "funil" seria lido como um id e recusado.
+  @Requer("link.read")
+  @Get("funil")
+  funil(@CurrentUser() user: AuthenticatedUser, @Query("days") days?: string) {
+    return this.analise.funilPorLink(user.organizationId, diasDaAnalise(days));
+  }
+
+  @Requer("link.read")
+  @Get(":id/analise")
+  analiseDoLink(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Query("days") days?: string,
+  ) {
+    return this.analise.analiseDoLink(user.organizationId, id, diasDaAnalise(days));
+  }
 
   @Requer("link.manage")
   @Post()
