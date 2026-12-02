@@ -61,3 +61,10 @@ O item 7 do pedido original (Conteúdo cruzando posts do Instagram) depende da M
 2. Concorda que a leitura de conversas (5B) só liga com a chave paga, nunca com a grátis?
 3. O limite padrão de US$ 2 por cliente no mês está bom?
 4. No Kanban, a IA move o card sozinha com "desfazer" (como no pedido original) ou só sugere e você aceita?
+
+## 6. Respostas dele (02/12/2026)
+
+1. Paga o **Google AI Pro**: a pista paga usa os US$ 10 de créditos do mês (depósito único de US$ 5 no Google Cloud, feito por ele).
+2. **A leitura de conversas pode usar a chave grátis.** Ficou registrado que, na grátis, o Google pode usar e revisar o texto. Como a chave paga existe, a regra fica: com `GEMINI_API_KEY_PAGA` colada, toda leitura de conversa vai por ela; sem ela, vai pela grátis. A 5B deixa de depender da chave paga.
+3. Limite padrão de **US$ 2 por cliente** no mês.
+4. No Kanban, a IA **move o card com "desfazer"**.
