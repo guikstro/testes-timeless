@@ -47,8 +47,32 @@ describe("LeadsService", () => {
     await service.list("org-1", { offset: 0, limit: 20 });
 
     expect(prisma.lead.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { organizationId: "org-1" } }),
+      expect.objectContaining({ where: { organizationId: "org-1", foraDasMetricas: false } }),
     );
+  });
+
+  it("filtra o quadro pelo período de chegada, no fuso de Brasília", async () => {
+    const { service, prisma } = buildService();
+    prisma.lead.findMany.mockResolvedValue([]);
+    prisma.lead.count.mockResolvedValue(0);
+
+    await service.list("org-1", { offset: 0, limit: 20, de: "2026-11-01", ate: "2026-11-30" });
+
+    const where = prisma.lead.findMany.mock.calls[0][0].where;
+    expect(where.firstContactAt.gte.toISOString()).toBe("2026-11-01T03:00:00.000Z");
+    expect(where.firstContactAt.lte.toISOString()).toBe("2026-12-01T02:59:59.999Z");
+  });
+
+  it("o filtro FORA mostra só quem está fora das métricas", async () => {
+    const { service, prisma } = buildService();
+    prisma.lead.findMany.mockResolvedValue([]);
+    prisma.lead.count.mockResolvedValue(0);
+
+    await service.list("org-1", { offset: 0, limit: 20, status: "FORA" });
+
+    const where = prisma.lead.findMany.mock.calls[0][0].where;
+    expect(where.foraDasMetricas).toBe(true);
+    expect(where.status).toBeUndefined();
   });
 
   it("never resolves a lead belonging to another organization", async () => {

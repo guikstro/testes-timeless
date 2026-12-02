@@ -79,7 +79,20 @@ export class AnaliseDeCliquesService {
         cidade: true,
         estado: true,
         pais: true,
-        attribution: { select: { lead: { select: { id: true, status: true, name: true } } } },
+        attribution: {
+          select: {
+            lead: {
+              select: {
+                id: true,
+                status: true,
+                name: true,
+                foraDasMetricas: true,
+                // Venda é venda confirmada, a mesma regra da camada de métricas.
+                sales: { where: { status: "CONFIRMED", needsReview: false, deletedAt: null }, select: { id: true }, take: 1 },
+              },
+            },
+          },
+        },
       },
       orderBy: { clickedAt: "asc" },
       take: MAXIMO_DE_CLIQUES,
@@ -87,8 +100,14 @@ export class AnaliseDeCliquesService {
     return classificaCliques(linhas, (clique) => Boolean(clique.attribution?.lead));
   }
 
-  private funilDe(cliques: { tipo: TipoDeClique; attribution: { lead: { status: LeadStatus } | null } | null }[]): Funil {
-    const leads = cliques.flatMap((c) => (c.attribution?.lead ? [c.attribution.lead] : []));
+  private funilDe(
+    cliques: {
+      tipo: TipoDeClique;
+      attribution: { lead: { status: LeadStatus; foraDasMetricas: boolean; sales: { id: string }[] } | null } | null;
+    }[],
+  ): Funil {
+    // Quem está fora das métricas (não é lead) não entra no funil do link.
+    const leads = cliques.flatMap((c) => (c.attribution?.lead && !c.attribution.lead.foraDasMetricas ? [c.attribution.lead] : []));
     return {
       // Só gente: robô e clique repetido não entram, mas o lead entra sempre,
       // porque quem mandou mensagem é gente por definição.
@@ -96,7 +115,7 @@ export class AnaliseDeCliquesService {
       conversas: leads.length,
       qualificados: leads.filter((l) => QUALIFICADO.includes(l.status)).length,
       reunioes: leads.filter((l) => REUNIAO.includes(l.status)).length,
-      contratos: leads.filter((l) => l.status === "WON").length,
+      contratos: leads.filter((l) => l.sales.length > 0).length,
     };
   }
 

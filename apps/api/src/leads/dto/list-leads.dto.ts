@@ -1,3 +1,4 @@
+import { DiaCivil } from "../../common/validation/dia-civil";
 import { IsIn, IsOptional, IsString, Matches, MaxLength } from "class-validator";
 import { PaginationQueryDto } from "../../common/dto/pagination.dto";
 
@@ -26,8 +27,17 @@ export class ListLeadsDto extends PaginationQueryDto {
    * é uma categoria como qualquer outra.
    */
   @IsOptional()
-  @IsIn(["NEW", "IN_PROGRESS", "QUALIFIED", "MEETING_SCHEDULED", "WON", "DISQUALIFIED", "AWAITING"])
-  status?: "NEW" | "IN_PROGRESS" | "QUALIFIED" | "MEETING_SCHEDULED" | "WON" | "DISQUALIFIED" | "AWAITING";
+  @IsIn(["NEW", "IN_PROGRESS", "QUALIFIED", "MEETING_SCHEDULED", "WON", "DISQUALIFIED", "AWAITING", "FORA"])
+  status?: "NEW" | "IN_PROGRESS" | "QUALIFIED" | "MEETING_SCHEDULED" | "WON" | "DISQUALIFIED" | "AWAITING" | "FORA";
+
+  /** Só contatos que chegaram neste período (dias civis, inclusivos). Sem os dois, todos. */
+  @IsOptional()
+  @DiaCivil()
+  de?: string;
+
+  @IsOptional()
+  @DiaCivil()
+  ate?: string;
 
   /** Ver `FILTRO_DE_RESPONSAVEL`. */
   @IsOptional()
