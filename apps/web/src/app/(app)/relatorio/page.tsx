@@ -12,6 +12,7 @@ import { RelatorioLocalImpresso } from "./relatorio-local-impresso";
 import { montaBlocoDePresencaLocal, DadosDePresencaLocal } from "@/lib/relatorio/dados";
 import { sessaoAtual } from "@/lib/sessao";
 import type { PresencaLocal } from "../dashboard/painel-presenca-local";
+import type { FunilDoPeriodo } from "../dashboard/tipos";
 
 export const metadata = { title: "Relatório" };
 
@@ -71,11 +72,13 @@ export default async function RelatorioPage({
   const { organization } = await sessaoAtual();
   if (organization.foco === "PRESENCA_LOCAL") return <RelatorioDePresencaLocal periodo={periodo} cliente={organization.name} />;
 
-  const [overview, investimentos, organizacao, conexao] = await Promise.all([
+  const [overview, investimentos, organizacao, conexao, funil] = await Promise.all([
     apiFetch<Overview>(`/analytics/overview?${noPeriodo}`),
     apiFetch<Investimento[]>(`/campaigns/investimento?${noPeriodo}`),
     apiFetch<Organizacao>("/organizations/current"),
     conexaoDoWhatsApp(),
+    // O mesmo funil da aba Funil. Opcional: sem ele o relatório usa o total de cada etapa.
+    apiFetch<FunilDoPeriodo>(`/analytics/funil?${noPeriodo}`).catch(() => null),
   ]);
 
   const inicio = periodo.de;
@@ -128,6 +131,7 @@ export default async function RelatorioPage({
   const dados: DadosDoRelatorio = {
     cliente: organizacao.name,
     medido: medicao === "medido",
+    funil: funil ? etapasDoFunil(funil) : null,
     periodo: { de: inicio, ate: fim, dias: days },
     totais: {
       leads: overview.metricas.conversas,
@@ -220,4 +224,15 @@ async function RelatorioDePresencaLocal({ periodo, cliente }: { periodo: Periodo
       periodo={periodo}
     />
   );
+}
+
+/** As quatro etapas do relatório, tiradas do funil da aba Funil. */
+function etapasDoFunil(funil: FunilDoPeriodo): NonNullable<DadosDoRelatorio["funil"]> {
+  const quantidade = (chave: string) => funil.funil.etapas.find((e) => e.chave === chave)?.quantidade ?? 0;
+  return {
+    leads: quantidade("leads"),
+    qualificados: quantidade("qualificados"),
+    reunioes: quantidade("reuniao"),
+    fecharam: quantidade("vendas"),
+  };
 }

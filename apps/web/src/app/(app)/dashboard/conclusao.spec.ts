@@ -130,7 +130,7 @@ describe("concluiFunil", () => {
   it("aponta a maior perda, e não repete cada etapa", () => {
     // 48→40 perde 8, 40→20 perde 20, 20→9 perde 11, 9→4 perde 5.
     expect(concluiFunil(funil([48, 40, 20, 9, 4]))).toBe(
-      "48 leads viraram 4 clientes. A maior perda é de contatado para qualificado: 20.",
+      "48 leads, 4 fecharam. A maior perda é de contatado para qualificado: 20.",
     );
   });
 
@@ -139,7 +139,7 @@ describe("concluiFunil", () => {
   });
 
   it("não inventa perda quando o funil não perdeu ninguém", () => {
-    expect(concluiFunil(funil([3, 3, 3, 3, 3]))).toBe("3 leads viraram 3 clientes.");
+    expect(concluiFunil(funil([3, 3, 3, 3, 3]))).toBe("3 leads, 3 fecharam.");
   });
 
   it("separa período vazio de recorte vazio", () => {

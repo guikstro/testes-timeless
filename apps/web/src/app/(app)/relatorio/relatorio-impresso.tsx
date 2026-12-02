@@ -39,6 +39,11 @@ export interface DadosDoRelatorio {
   // O id, e não o nome, identifica a linha: a Meta aceita duas campanhas com o
   // mesmo nome, e é comum duplicar uma para testar sem renomear.
   investimento: { id: string; campanha: string; plataforma: string; totalCentavos: number; dias: number }[];
+  /**
+   * O funil do período, o mesmo da aba Funil: quem chegou no período e até
+   * onde foi. Null quando a consulta falhou; aí vale o total de cada etapa.
+   */
+  funil: { leads: number; qualificados: number; reunioes: number; fecharam: number } | null;
   /** Da camada única de métricas: os mesmos números do Resumo. */
   custos: {
     investidoCentavos: number;
@@ -168,10 +173,10 @@ export function RelatorioImpresso({ dados }: { dados: DadosDoRelatorio }) {
       <Secao titulo="Onde as pessoas param">
         <FunilSimples
           etapas={[
-            { chave: "leads", rotulo: "Chegaram", valor: totais.leads, saida: "foram descartados ou não responderam" },
-            { chave: "qualificados", rotulo: "Qualificados", valor: totais.qualificados, saida: "não avançaram" },
-            { chave: "reunioes", rotulo: "Reuniões", valor: totais.reunioes, saida: "não fecharam" },
-            { chave: "vendas", rotulo: "Contratos fechados", valor: totais.vendas },
+            { chave: "leads", rotulo: "Chegaram", valor: dados.funil?.leads ?? totais.leads, saida: "foram descartados ou não responderam" },
+            { chave: "qualificados", rotulo: "Qualificados", valor: dados.funil?.qualificados ?? totais.qualificados, saida: "não avançaram" },
+            { chave: "reunioes", rotulo: "Reuniões", valor: dados.funil?.reunioes ?? totais.reunioes, saida: "não fecharam" },
+            { chave: "vendas", rotulo: "Fecharam", valor: dados.funil?.fecharam ?? totais.vendas },
           ]}
         />
       </Secao>
