@@ -9,6 +9,7 @@ import { vocabularioAtual } from "@/lib/vocabulario-atual";
 import { dataCompleta, tempoRelativo } from "@/lib/relative-time";
 import { AtualizaAoVivo } from "@/components/notifications/atualiza-ao-vivo";
 import { BarrasDoFunil, Funil, NotaDoQueFicouDeFora } from "../analise";
+import { contagem } from "@/lib/plural";
 
 export const metadata = { title: "Link" };
 
@@ -155,7 +156,7 @@ function CliquesPorDia({ porDia }: { porDia: Analise["porDia"] }) {
   const rotulo = (dia: string) => `${dia.slice(8, 10)}/${dia.slice(5, 7)}`;
   return (
     <div className="rounded-2xl border border-line bg-panel p-4">
-      <div className="flex h-40 items-end gap-[2px]" role="img" aria-label={`${total} cliques de gente no período`}>
+      <div className="flex h-40 items-end gap-[2px]" role="img" aria-label={`${contagem(total, "clique", "cliques")} de gente no período`}>
         {porDia.map((d) => {
           const tudo = d.reais + d.robos + d.repetidos;
           return (

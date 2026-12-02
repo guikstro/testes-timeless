@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { formataDia } from "@/lib/periodo";
 import type { Overview } from "./tipos";
+import { contagem } from "@/lib/plural";
 
 /**
  * De onde estes números vêm, e o que não está neles.
@@ -35,7 +36,7 @@ export function Procedencia({ overview }: { overview: Overview }) {
           rotulo="Origem identificada"
           valor={
             // Zero por cento é medida; sem lead nenhum não há percentual a dar.
-            cobertura === null ? "Sem lead no período" : `${comOrigem} de ${totals.leads} leads (${cobertura}%)`
+            cobertura === null ? "Sem lead no período" : `${comOrigem} de ${contagem(totals.leads, "lead", "leads")} (${cobertura}%)`
           }
         />
         <Linha rotulo="Receita" valor="Somente vendas com valor registrado à mão" />

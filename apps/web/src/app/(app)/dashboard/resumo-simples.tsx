@@ -78,7 +78,7 @@ export function ResumoSimples({
           diferenca={clientes > 0 ? diferenca : totals.leads - comparacao.leads.anterior}
           anterior={clientes > 0 ? anterior : comparacao.leads.anterior}
           referencia={dias === 1 ? "ontem" : "no período anterior"}
-          unidade={clientes > 0 ? "" : " contato"}
+          unidade={clientes > 0 ? null : ["contato", "contatos"]}
         />
       </section>
 
@@ -137,12 +137,25 @@ export function ResumoSimples({
   );
 }
 
-function Variacao({ diferenca, anterior, referencia, unidade = "" }: { diferenca: number; anterior: number; referencia: string; unidade?: string }) {
+function Variacao({
+  diferenca,
+  anterior,
+  referencia,
+  unidade = null,
+}: {
+  diferenca: number;
+  anterior: number;
+  referencia: string;
+  /** Singular e plural ("contato", "contatos"); null quando o número fala sozinho. */
+  unidade?: [string, string] | null;
+}) {
+  const quantos = Math.abs(diferenca);
+  const comUnidade = unidade ? ` ${quantos === 1 ? unidade[0] : unidade[1]}` : "";
   if (anterior === 0 && diferenca === 0) return null;
   const texto =
     diferenca === 0
       ? `o mesmo que ${referencia}`
-      : `${Math.abs(diferenca)}${unidade} a ${diferenca > 0 ? "mais" : "menos"} que ${referencia}`;
+      : `${quantos}${comUnidade} a ${diferenca > 0 ? "mais" : "menos"} que ${referencia}`;
   return (
     <p className={`mt-3 text-corpo font-medium ${diferenca > 0 ? "text-success" : diferenca < 0 ? "text-danger" : "text-ink-mute"}`}>
       {diferenca > 0 ? "↗ " : diferenca < 0 ? "↘ " : ""}

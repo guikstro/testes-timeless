@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { contagem } from "@/lib/plural";
 
 interface Celula {
   diaSemana: number;
@@ -68,7 +69,7 @@ export function ArrivalHeatmap({ celulas }: { celulas: Celula[] }) {
                       onFocus={() => setAtiva(celula)}
                       onMouseLeave={() => setAtiva(null)}
                       onBlur={() => setAtiva(null)}
-                      aria-label={`${DIAS[dia]}, ${faixa * 3}h: ${celula.leads} leads`}
+                      aria-label={`${DIAS[dia]}, ${faixa * 3}h: ${contagem(celula.leads, "lead", "leads")}`}
                       className="focus-ring h-6 rounded-md transition-transform duration-200 ease-soft hover:scale-110"
                       style={{
                         // Piso visível nas células vazias: sem ele a grade some
