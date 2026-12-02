@@ -22,8 +22,11 @@ export class ConversationsService {
     opcoes: { status?: FiltroDaCaixa; search?: string; agora?: Date; de?: string; ate?: string } = {},
   ) {
     const agora = opcoes.agora ?? new Date();
+    // Um lado só também vale: só `ate` é "as mais antigas", de antes do período.
     const esperaEntre =
-      opcoes.de && opcoes.ate ? { inicio: inicioDoDia(opcoes.de), fim: fimDoDia(opcoes.ate) } : undefined;
+      opcoes.de || opcoes.ate
+        ? { inicio: opcoes.de ? inicioDoDia(opcoes.de) : undefined, fim: opcoes.ate ? fimDoDia(opcoes.ate) : undefined }
+        : undefined;
     const linhas = await buscaCaixaDeEntrada(this.prisma, organizationId, {
       status: opcoes.status,
       search: opcoes.search,

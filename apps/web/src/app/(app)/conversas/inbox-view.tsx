@@ -1,5 +1,6 @@
 "use client";
 
+import { consultaDoFiltro } from "@/lib/conversas/consulta-do-filtro";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useEventoDeNotificacao } from "@/components/notifications/notification-provider";
 import { Caixa, FichaDoLead, FiltroDaCaixa, ItemDaCaixa } from "@/lib/conversas/tipos";
@@ -24,12 +25,15 @@ export function InboxView({
   motivoParaNaoResponder,
   leadInicial,
   filtroInicial = "all",
+  periodo,
 }: {
   caixaInicial: Caixa;
   motivoParaNaoResponder: string | null;
   /** Veio de `?lead=` na URL, para um link de aviso abrir direto na conversa. */
   leadInicial: string | null;
   filtroInicial?: FiltroDaCaixa;
+  /** O período global: "Atrasadas" conta só a espera começada nele. */
+  periodo: { de: string; ate: string };
 }) {
   const [caixa, setCaixa] = useState<Caixa>(caixaInicial);
   const [busca, setBusca] = useState("");
@@ -64,7 +68,7 @@ export function InboxView({
       try {
         const params = new URLSearchParams();
         if (termo.trim()) params.set("search", termo.trim());
-        if (filtroAtual !== "all") params.set("status", filtroAtual);
+        for (const [chave, valor] of Object.entries(consultaDoFiltro(filtroAtual, periodo))) params.set(chave, valor);
         const resposta = await fetch(`/api/conversations?${params.toString()}`, { cache: "no-store" });
         if (resposta.ok) setCaixa((await resposta.json()) as Caixa);
       } catch {
@@ -74,7 +78,7 @@ export function InboxView({
         if (mostrarCarregando) setCarregandoLista(false);
       }
     },
-    [],
+    [periodo],
   );
 
   // Busca e filtro: espera a pessoa parar de digitar antes de perguntar.

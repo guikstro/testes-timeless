@@ -9,6 +9,9 @@ import { LeadBoard } from "./lead-board";
 import { LeadCartao } from "./lead-card";
 import { LeadsFilters } from "./leads-filters";
 import { FILTRO_DE_RESPONSAVEL, type Responsavel } from "@/lib/leads/acompanhamento";
+import { periodoGlobal } from "@/lib/periodo-global";
+import { periodoNaFrase } from "@/lib/periodo-global-calculo";
+import { SeletorDePeriodo } from "@/components/seletor-de-periodo";
 
 export const metadata = { title: "Leads" };
 
@@ -36,10 +39,14 @@ const DESCRICAO_DA_REGRA = {
 export default async function LeadsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ search?: string; aguardando?: string; responsavel?: string }>;
+  searchParams: Promise<{ search?: string; aguardando?: string; responsavel?: string; periodo?: string; de?: string; ate?: string; days?: string }>;
 }) {
   const params = await searchParams;
   const soAguardando = params.aguardando === "1";
+  // O quadro segue o período global (quem chegou nele). "Todos" mostra o
+  // quadro inteiro, de todos os tempos.
+  const todos = params.periodo === "todos";
+  const periodo = await periodoGlobal(todos ? { ...params, periodo: undefined } : params);
   // Um valor estranho na URL é ignorado, e não um 400 na tela.
   const responsavel = params.responsavel && FILTRO_DE_RESPONSAVEL.test(params.responsavel) ? params.responsavel : null;
 
@@ -50,6 +57,10 @@ export default async function LeadsPage({
       ESTAGIOS.map(async (estagio) => {
         const consulta = new URLSearchParams({ limit: String(POR_COLUNA), offset: "0", status: estagio });
         if (params.search) consulta.set("search", params.search);
+        if (!todos) {
+          consulta.set("de", periodo.de);
+          consulta.set("ate", periodo.ate);
+        }
         if (responsavel) consulta.set("responsavel", responsavel);
 
         const { items, total } = await apiFetch<PaginatedResult<LeadCartao>>(`/leads?${consulta.toString()}`);
@@ -69,16 +80,22 @@ export default async function LeadsPage({
 
   const totalGeral = colunas.reduce((soma, coluna) => soma + coluna.total, 0);
   const mostrados = colunas.reduce((soma, coluna) => soma + coluna.itens.length, 0);
-  const filtrando = Boolean(params.search || soAguardando || responsavel);
+  const filtrando = Boolean(params.search || soAguardando || responsavel || !todos);
   // Com filtro, zero é resposta ao filtro e não diz nada sobre a conexão.
   const medicao = filtrando ? "medido" : medicaoDeLeads({ conexao, ate: hojeEmBrasilia(), leads: totalGeral });
 
   return (
     <div className="mx-auto max-w-[100rem]">
-      <h1 className="font-display text-2xl font-semibold tracking-tight text-ink">Funil de atendimento</h1>
-      <p className="mb-6 mt-1 text-corpo text-ink-mute">
-        {regra ? DESCRICAO_DA_REGRA[regra.origemDosLeads] : "Cada pessoa que chamou no WhatsApp, da primeira mensagem ao fechamento, com a origem comprovada."}
-      </p>
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0">
+          <p className="text-apoio font-medium text-ink-mute">{todos ? "Todos os períodos" : `Quem chegou ${periodoNaFrase(periodo)}`}</p>
+          <h1 className="mt-1 font-display text-2xl font-semibold tracking-tight text-ink">Funil de atendimento</h1>
+          <p className="mt-1 text-corpo text-ink-mute">
+            {regra ? DESCRICAO_DA_REGRA[regra.origemDosLeads] : "Cada pessoa que chamou no WhatsApp, da primeira mensagem ao fechamento, com a origem comprovada."}
+          </p>
+        </div>
+        <SeletorDePeriodo periodo={periodo} comTodos todosAtivo={todos} />
+      </div>
 
       <AvisoDeMedicao medicao={medicao} desde={conexao ? inicioDaMedicao(conexao) : null} />
 

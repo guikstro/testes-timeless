@@ -11,7 +11,8 @@ const FILTROS: { valor: FiltroDaCaixa; rotulo: string; explicacao: string }[] = 
   // A especificação pedia "Aguardando", mas pela definição de não lida os dois
   // filtros seriam a mesma coisa: toda não lida está aguardando. Aqui este
   // significa "espera há mais de trinta minutos", que é o ponto vermelho.
-  { valor: "awaiting", rotulo: "Atrasadas", explicacao: "Sem resposta há mais de trinta minutos" },
+  { valor: "awaiting", rotulo: "Atrasadas", explicacao: "Sem resposta há mais de trinta minutos, com a espera começada no período escolhido" },
+  { valor: "antigas", rotulo: "Mais antigas", explicacao: "Sem resposta desde antes do período escolhido" },
 ];
 
 /**

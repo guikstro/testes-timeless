@@ -18,10 +18,15 @@ export function SeletorDePeriodo({
   periodo,
   opcoes = OPCOES_DO_PERIODO,
   comPersonalizado = true,
+  comTodos = false,
+  todosAtivo = false,
 }: {
   periodo: PeriodoGlobal;
   opcoes?: typeof OPCOES_DO_PERIODO;
   comPersonalizado?: boolean;
+  /** Uma opção "Todos", sem período (o quadro do Funil inteiro). */
+  comTodos?: boolean;
+  todosAtivo?: boolean;
 }) {
   const pathname = usePathname();
   const busca = useSearchParams();
@@ -31,8 +36,9 @@ export function SeletorDePeriodo({
   const [ate, setAte] = useState(periodo.ate);
 
   useEffect(() => {
+    if (todosAtivo) return;
     document.cookie = `${COOKIE_DO_PERIODO}=${periodo.valorDoCookie}; path=/; max-age=${60 * 60 * 24 * 180}; samesite=lax`;
-  }, [periodo.valorDoCookie]);
+  }, [periodo.valorDoCookie, todosAtivo]);
 
   const hrefPara = (novos: Record<string, string>) => {
     const p = new URLSearchParams(busca.toString());
@@ -51,7 +57,7 @@ export function SeletorDePeriodo({
   return (
     <div className="relative flex flex-wrap items-center gap-2">
       <GrupoDePilulas
-        ativo={periodo.chave}
+        ativo={todosAtivo ? "todos" : periodo.chave}
         opcoes={[
           ...opcoes.map((opcao) => ({ chave: opcao.chave, rotulo: opcao.rotulo, href: hrefPara({ periodo: opcao.chave }) })),
           ...(comPersonalizado
@@ -63,6 +69,7 @@ export function SeletorDePeriodo({
                 },
               ]
             : []),
+          ...(comTodos ? [{ chave: "todos", rotulo: "Todos", href: hrefPara({ periodo: "todos" }) }] : []),
         ]}
       />
       {abrirPersonalizado ? (
