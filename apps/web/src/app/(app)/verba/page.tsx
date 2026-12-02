@@ -54,13 +54,14 @@ export default async function VerbaPage({ searchParams }: { searchParams: Promis
   const global = await periodoGlobal(params);
   const periodo = { de: global.de, ate: global.ate };
 
-  const { organization } = await sessaoAtual();
+  const { organization, metaEmUso } = await sessaoAtual();
   const [situacao, verbas, dados, sessao, saude, recargas, busca, conexao, vocabulario] = await Promise.all([
     apiFetch<SituacaoDaVerba | null>("/verbas/resumo"),
     apiFetch<Verba[]>("/verbas"),
     apiFetch<Anuncios>(`/analytics/anuncios?de=${periodo.de}&ate=${periodo.ate}`),
     apiFetch<{ capacidades: string[] }>("/auth/session"),
-    apiFetch<SaudeDaConta | null>("/integrations/meta/saude"),
+    // Sem a Meta em uso não há saldo para ler, nem alerta para dar.
+    metaEmUso ? apiFetch<SaudeDaConta | null>("/integrations/meta/saude") : Promise.resolve(null),
     // Opcionais: sem eles a tela continua, só sem o saldo do Google e sem a lista por campanha.
     apiFetch<Recargas>("/verbas/recargas").catch(() => null),
     buscaCampanhas({ periodo, comparacao: comparacaoDoDetalhe(periodo, null), foco: organization.foco }).catch(() => null),
@@ -110,6 +111,7 @@ export default async function VerbaPage({ searchParams }: { searchParams: Promis
       */}
       <SaldoDasContas
         saude={saude}
+        metaEmUso={Boolean(metaEmUso)}
         recargas={recargas}
         linhas={linhas}
         vocabulario={vocabulario}

@@ -66,6 +66,8 @@ export interface Acesso {
   areas: string[] | null;
   foco: Foco;
   impersonating: boolean;
+  /** A aba Instagram depende da Meta: sem ela em uso, a aba sai do menu. */
+  metaEmUso?: boolean;
 }
 
 const casa = (caminho: string, href: string) => caminho === href || caminho.startsWith(`${href}/`);
@@ -76,7 +78,8 @@ export function abasVisiveis(secao: Secao, acesso: Acesso): AbaDaSecao[] {
     (aba) =>
       podeVer(acesso.areas, aba.href) &&
       focoMostra(acesso.foco, aba.href) &&
-      (!aba.soDaEquipe || acesso.impersonating),
+      (!aba.soDaEquipe || acesso.impersonating) &&
+      (aba.href !== "/instagram" || Boolean(acesso.metaEmUso)),
   );
 }
 

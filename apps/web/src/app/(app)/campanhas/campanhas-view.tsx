@@ -53,6 +53,7 @@ export function CampanhasView({
   objetivoInicial = null,
   comparacaoEscolhida,
   periodoGlobal,
+  metaEmUso = true,
   perfilDoNegocio = null,
   vocabulario,
 }: {
@@ -83,6 +84,8 @@ export function CampanhasView({
   comparacaoEscolhida: Intervalo | null;
   /** O período global escolhido (o mesmo das outras abas). */
   periodoGlobal: PeriodoGlobal;
+  /** Meta conectada e sincronizando. */
+  metaEmUso?: boolean;
   /** O perfil do negócio numa frase, para a análise dizer o que considera. */
   perfilDoNegocio?: string | null;
   /** As palavras do negócio (contrato, paciente, pedido...). */
@@ -147,7 +150,7 @@ export function CampanhasView({
         className="mb-5"
       />
 
-      <CanaisConectados frescor={frescor} porPlataforma={porPlataforma(linhas)} />
+      <CanaisConectados frescor={frescor} porPlataforma={porPlataforma(linhas)} metaEmUso={metaEmUso} />
 
       {linhas.length ? (
         <p className="mb-4 mt-4 text-destaque text-ink-soft">

@@ -19,6 +19,7 @@ type Plataforma = "META" | "GOOGLE";
  */
 export function SaldoDasContas({
   saude,
+  metaEmUso = true,
   recargas,
   linhas,
   vocabulario,
@@ -26,6 +27,8 @@ export function SaldoDasContas({
   podeRegistrar,
 }: {
   saude: SaudeDaConta | null;
+  /** Sem a Meta em uso, o cartão dela só aparece com gasto no período. */
+  metaEmUso?: boolean;
   recargas: Recargas | null;
   linhas: LinhaDeCampanha[];
   vocabulario: Vocabulario;
@@ -35,7 +38,7 @@ export function SaldoDasContas({
 }) {
   const tem = (p: Plataforma) => linhas.some((l) => l.plataforma === p);
   const plataformas: Plataforma[] = [];
-  if (saude || tem("META")) plataformas.push("META");
+  if ((metaEmUso && saude) || tem("META")) plataformas.push("META");
   if (recargas?.saldos.GOOGLE || tem("GOOGLE")) plataformas.push("GOOGLE");
   if (plataformas.length === 0) return null;
 
@@ -50,6 +53,7 @@ export function SaldoDasContas({
             key={plataforma}
             plataforma={plataforma}
             saude={plataforma === "META" ? saude : null}
+            metaEmUso={metaEmUso}
             recargas={recargas}
             linhas={linhas.filter((l) => l.plataforma === plataforma)}
             vocabulario={vocabulario}
@@ -65,6 +69,7 @@ export function SaldoDasContas({
 function CartaoDaConta({
   plataforma,
   saude,
+  metaEmUso,
   recargas,
   linhas,
   vocabulario,
@@ -73,6 +78,7 @@ function CartaoDaConta({
 }: {
   plataforma: Plataforma;
   saude: SaudeDaConta | null;
+  metaEmUso: boolean;
   recargas: Recargas | null;
   linhas: LinhaDeCampanha[];
   vocabulario: Vocabulario;
@@ -149,9 +155,14 @@ function CartaoDaConta({
               automaticamente.
             </p>
           </>
+        ) : !metaEmUso ? (
+          <>
+            <p className="text-destaque font-medium text-ink">Sem conexão ativa</p>
+            <p className="mt-1 text-corpo text-ink-mute">O saldo da Meta não é acompanhado. Abaixo, o gasto já registrado no período.</p>
+          </>
         ) : (
           <>
-            <p className="text-destaque font-medium text-ink">Saldo não informado</p>
+            <p className="text-destaque font-medium text-ink">Saldo ainda não lido</p>
             <p className="mt-1 text-corpo text-ink-mute">A leitura da conta chega na próxima sincronização com a Meta.</p>
           </>
         )}

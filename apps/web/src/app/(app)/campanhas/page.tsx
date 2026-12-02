@@ -35,7 +35,7 @@ interface Busca {
  */
 export default async function CampanhasPage({ searchParams }: { searchParams: Promise<Busca> }) {
   const params = await searchParams;
-  const { organization } = await sessaoAtual();
+  const { organization, metaEmUso } = await sessaoAtual();
 
   // O período global, o mesmo das outras abas.
   const global = await periodoGlobal(params);
@@ -92,6 +92,7 @@ export default async function CampanhasPage({ searchParams }: { searchParams: Pr
       objetivoInicial={leObjetivo(params.objetivo)}
       comparacaoEscolhida={comparacao}
       periodoGlobal={global}
+      metaEmUso={Boolean(metaEmUso)}
       perfilDoNegocio={resumoDoPerfil(perfil)}
       vocabulario={vocabulario}
     />

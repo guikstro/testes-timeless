@@ -22,13 +22,16 @@ interface Canal {
 export function CanaisConectados({
   frescor,
   porPlataforma,
+  metaEmUso = true,
 }: {
   frescor: Frescor | null;
+  /** Sem a Meta em uso, o cartão dela só aparece com gasto no período, e sem alerta de conexão. */
+  metaEmUso?: boolean;
   /** Gasto e quantidade de campanhas de cada canal no período. */
   porPlataforma: Map<string, { gastoCentavos: number; campanhas: number }>;
 }) {
   const canais: Canal[] = [
-    { chave: "META" as const, nome: "Meta Ads", logo: <LogoMeta />, frescor: frescor?.meta ?? null },
+    { chave: "META" as const, nome: "Meta Ads", logo: <LogoMeta />, frescor: metaEmUso ? (frescor?.meta ?? null) : null },
     { chave: "GOOGLE" as const, nome: "Google Ads", logo: <LogoGoogleAds />, frescor: frescor?.google ?? null },
   ].filter((canal) => canal.frescor !== null || porPlataforma.has(canal.chave));
 
@@ -53,7 +56,11 @@ export function CanaisConectados({
                   ? `${reais(numeros.gastoCentavos)} em ${numeros.campanhas} ${numeros.campanhas === 1 ? "campanha" : "campanhas"}`
                   : "Sem gasto neste período"}
               </p>
-              <EstadoDoCanal frescor={canal.frescor} />
+              {canal.chave === "META" && !metaEmUso ? (
+                <p className="text-apoio text-ink-mute">Sem conexão ativa. Mostra o gasto já registrado.</p>
+              ) : (
+                <EstadoDoCanal frescor={canal.frescor} />
+              )}
             </div>
           </li>
         );
