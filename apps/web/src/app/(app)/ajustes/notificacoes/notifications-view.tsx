@@ -107,7 +107,7 @@ export function NotificationsView({
 
   return (
     <div className="mx-auto max-w-3xl">
-      <h1 className="font-display text-2xl font-semibold tracking-tight text-ink">Avisos</h1>
+      <h1 className="font-display text-2xl font-semibold tracking-tight text-ink">Notificações</h1>
       <p className="mb-6 mt-1 text-corpo text-ink-mute">
         Tudo o que pediu a sua atenção enquanto você estava em outra tela ou longe do painel.
       </p>

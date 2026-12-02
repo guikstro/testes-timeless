@@ -6,7 +6,7 @@ import { sessaoAtual } from "@/lib/sessao";
 import { COR_DA_MARCA, LogoGoogleAds, LogoMeta, LogoWhatsApp } from "./logos";
 import { Cartao, Tom } from "./integration-card";
 
-export const metadata = { title: "Integrações" };
+export const metadata = { title: "Conexões" };
 
 interface ConexaoWhatsApp {
   provider: "CLOUD_API" | "EVOLUTION";
@@ -68,7 +68,7 @@ export default async function IntegrationsPage() {
 
   return (
     <div className="mx-auto max-w-5xl">
-      <h1 className="font-display text-2xl font-semibold tracking-tight text-ink">Integrações</h1>
+      <h1 className="font-display text-2xl font-semibold tracking-tight text-ink">Conexões</h1>
       <p className="mb-6 mt-1 text-corpo text-ink-mute">
         {comLeads
           ? "As fontes que alimentam o seu painel: por onde chegam os contatos e quanto foi investido para trazê-los."

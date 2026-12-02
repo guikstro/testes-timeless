@@ -26,8 +26,10 @@ import { sessaoAtual } from "@/lib/sessao";
 import { Foco, temPresencaLocal } from "@/lib/foco";
 import { concluiPresencaLocal, PainelPresencaLocal, PresencaLocal } from "./painel-presenca-local";
 import { FILTRO_DE_RESPONSAVEL } from "@/lib/leads/acompanhamento";
+import { ButtonLink } from "@/components/ui/button";
+import { MeuPainel } from "./meu-painel/meu-painel";
 
-export const metadata = { title: "Resumo" };
+export const metadata = { title: "Início" };
 
 /**
  * Uma pergunta por aba.
@@ -68,6 +70,8 @@ export default async function DashboardPage({
     responsavel?: string;
     /** As métricas dos anúncios, separadas por vírgula, como na tela de Campanhas. */
     metricas?: string;
+    /** "1" abre o modo de montar os blocos do Início (o antigo Meu painel). */
+    personalizar?: string;
   }>;
 }) {
   const params = await searchParams;
@@ -76,7 +80,30 @@ export default async function DashboardPage({
   // O período vai para a API como de/ate: é o mesmo em todas as abas.
   const noPeriodo = `days=${days}&${periodo.consulta}`;
   const doPeriodo = new URLSearchParams(parametrosDoPeriodo(periodo)).toString();
-  const { organization } = await sessaoAtual();
+  const { organization, impersonating } = await sessaoAtual();
+
+  // Início → Personalizar: arrastar, remover e salvar os blocos.
+  if (params.personalizar === "1") {
+    return (
+      <div className="mx-auto max-w-6xl space-y-5">
+        <header className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="text-apoio font-medium text-ink-mute">
+              {periodo.rotulo}, de {formataDia(periodo.de)} a {formataDia(periodo.ate)}
+            </p>
+            <h1 className="mt-1 font-display text-2xl font-semibold tracking-tight text-ink">Personalizar o Início</h1>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <SeletorDePeriodo periodo={periodo} />
+            <ButtonLink href={`/dashboard?${doPeriodo}`} size="sm">
+              Concluir
+            </ButtonLink>
+          </div>
+        </header>
+        <MeuPainel periodo={periodo} editavel />
+      </div>
+    );
+  }
 
   // Só presença local: o painel inteiro é o do Google, sem nada de lead.
   if (organization.foco === "PRESENCA_LOCAL") return <DashboardDePresencaLocal periodo={periodo} />;
@@ -163,8 +190,23 @@ export default async function DashboardPage({
               </>
             ) : null}
           </p>
-          <SeletorDePeriodo periodo={periodo} />
+          <div className="flex flex-wrap items-center gap-2">
+            <SeletorDePeriodo periodo={periodo} />
+            <ButtonLink href={`/dashboard?personalizar=1&${doPeriodo}`} variant="secondary" size="sm">
+              Personalizar
+            </ButtonLink>
+            {/* O relatório é montado pela equipe Timeless; o cliente não vê o botão. */}
+            {impersonating ? (
+              <ButtonLink href={`/relatorio?${doPeriodo}`} variant="secondary" size="sm">
+                Gerar relatório
+              </ButtonLink>
+            ) : null}
+          </div>
         </header>
+        {/* Os blocos de quem personalizou o Início vêm antes do Resumo. */}
+        <div className="mt-6">
+          <MeuPainel periodo={periodo} editavel={false} />
+        </div>
         {medicao === "medido" ? (
           <ResumoSimples
             vocabulario={await vocabularioAtual()}

@@ -10,7 +10,7 @@ import { Papel } from "./papeis";
 import { Capacidade, pode } from "@/lib/permissoes";
 import { Foco, temLeads } from "@/lib/foco";
 
-export const metadata = { title: "Configurações" };
+export const metadata = { title: "Ajustes" };
 
 /*
   Na ordem em que se usa, e não na ordem em que foram escritas. Gatilhos e
@@ -19,9 +19,9 @@ export const metadata = { title: "Configurações" };
 */
 const ABAS = [
   { chave: "operacao", rotulo: "Operação" },
-  { chave: "negocio", rotulo: "Perfil do negócio" },
+  { chave: "negocio", rotulo: "Negócio" },
   { chave: "equipe", rotulo: "Equipe" },
-  { chave: "aparencia", rotulo: "Aparência" },
+  { chave: "aparencia", rotulo: "Marca" },
   { chave: "seguranca", rotulo: "Segurança" },
   { chave: "auditoria", rotulo: "Auditoria" },
 ] as const;
@@ -80,7 +80,7 @@ export default async function SettingsPage({
 
   return (
     <div className="mx-auto max-w-4xl">
-      <h1 className="font-display text-2xl font-semibold tracking-tight text-ink">Configurações</h1>
+      <h1 className="font-display text-2xl font-semibold tracking-tight text-ink">Ajustes</h1>
       <p className="mt-1 text-corpo text-ink-mute">
         {areaDaTimeless
           ? "Sua conta e a equipe Timeless: quem tem acesso, a aparência e a segurança."

@@ -1,4 +1,4 @@
-import { HttpStatus, Injectable, Logger } from "@nestjs/common";
+import { HttpStatus, Injectable, Logger, Optional } from "@nestjs/common";
 import { Prisma, FocoDoCliente } from "@prisma/client";
 import { PrismaService } from "../common/prisma/prisma.service";
 import { AppException } from "../common/exceptions/app-exception";
@@ -14,6 +14,9 @@ import { MfaService } from "../auth/mfa/mfa.service";
 import { WhatsAppConnectionsService } from "../integrations/whatsapp/whatsapp-connections.service";
 import { LinkDeConexaoService, LinkGerado } from "../integrations/whatsapp/link-de-conexao.service";
 import { preencheDemonstracao } from "./demonstracao/preenche-demonstracao";
+import { MetricasService } from "../metricas/metricas.service";
+import { hojeLocal } from "../common/tempo";
+import { NumerosDaSemana, numerosDaSemana, semanas } from "./numeros-da-semana";
 
 /**
  * Prazo absoluto de uma visita a um cliente. Curto de propósito: o caso de
@@ -43,6 +46,8 @@ export class AdminService {
     private readonly links: LinkDeConexaoService,
     private readonly convites: ConvitesService,
     private readonly mfa: MfaService,
+    // Opcional só para os testes que montam o serviço à mão; no app, sempre vem.
+    @Optional() private readonly metricas?: MetricasService,
   ) {}
 
   /** Lista os clientes com os números que dizem se a conta está viva ou parada. */
@@ -652,8 +657,10 @@ export class AdminService {
             where: { organizationId: { in: ids }, firstContactAt: { gte: seteDias } },
             _count: { _all: true },
           }),
-          this.prisma.$queryRaw<{ organizationId: string; quantos: number }[]>(Prisma.sql`
-            SELECT c.organization_id AS "organizationId", COUNT(*)::int AS "quantos"
+          this.prisma.$queryRaw<{ organizationId: string; quantos: number; agora: number }[]>(Prisma.sql`
+            SELECT c.organization_id AS "organizationId",
+              COUNT(*) FILTER (WHERE u.timestamp < now() - interval '24 hours')::int AS "quantos",
+              COUNT(*)::int AS "agora"
             FROM conversations c
             JOIN LATERAL (
               SELECT m.direction, m.timestamp FROM messages m
@@ -663,7 +670,7 @@ export class AdminService {
             ) u ON true
             WHERE c.organization_id = ANY(${ids})
               AND u.direction = 'INBOUND'
-              AND u.timestamp < now() - interval '24 hours'
+              AND u.timestamp < now() - interval '30 minutes'
               AND u.timestamp > now() - interval '30 days'
             GROUP BY c.organization_id
           `),
@@ -672,6 +679,9 @@ export class AdminService {
 
     const leadsDe = new Map(leads.map((l) => [l.organizationId, l._count._all]));
     const esperandoDe = new Map(esperando.map((e) => [e.organizationId, e.quantos]));
+    // "Esperando resposta" é mais de 30 minutos (decisão da Fase 1).
+    const esperandoAgoraDe = new Map(esperando.map((e) => [e.organizationId, e.agora]));
+    const semanaDe = await this.numerosDasSemanas(clientes.filter((c) => c.foco !== "PRESENCA_LOCAL").map((c) => c.id));
     const TRES_HORAS = 3 * 60 * 60 * 1000;
 
     return clientes.map((cliente) => {
@@ -703,6 +713,8 @@ export class AdminService {
         brandColor: cliente.brandColor,
         logoUrl: cliente.logoUrl,
         leadsSeteDias: medeLeads ? (leadsDe.get(cliente.id) ?? 0) : null,
+        esperandoResposta: medeLeads ? (esperandoAgoraDe.get(cliente.id) ?? 0) : null,
+        semana: semanaDe.get(cliente.id) ?? null,
         conexoes: {
           whatsapp: medeLeads ? (zap?.status ?? null) : null,
           meta: cliente.metaConnection?.status ?? null,
@@ -711,5 +723,27 @@ export class AdminService {
         alertas,
       };
     });
+  }
+
+  /**
+   * Conversas, variação e custo por conversa de cada cliente na semana, pela
+   * camada única de métricas. Um cliente que falhar fica sem os números, e
+   * não derruba o painel dos outros.
+   */
+  private async numerosDasSemanas(ids: string[]): Promise<Map<string, NumerosDaSemana>> {
+    const resultado = new Map<string, NumerosDaSemana>();
+    if (!this.metricas || ids.length === 0) return resultado;
+    const { atual, anterior } = semanas(hojeLocal());
+    await Promise.all(
+      ids.map(async (id) => {
+        try {
+          const [agora, antes] = await Promise.all([this.metricas!.doPeriodo(id, atual), this.metricas!.doPeriodo(id, anterior)]);
+          resultado.set(id, numerosDaSemana(agora, antes));
+        } catch (error) {
+          this.logger.warn(`Números da semana de ${id} não saíram: ${(error as Error).message}`);
+        }
+      }),
+    );
+    return resultado;
   }
 }

@@ -65,10 +65,16 @@ export function PainelArrastavel({
   inicial,
   overview,
   links,
+  editavel = true,
 }: {
   inicial: Bloco[];
   overview: Overview;
   links: LinkDoPainel[];
+  /**
+   * Falso no Início fora do modo "Personalizar": os blocos aparecem como a
+   * pessoa os deixou, sem arrastar, sem ajustes e sem o catálogo ao lado.
+   */
+  editavel?: boolean;
 }) {
   const [blocos, setBlocos] = useState<Bloco[]>(inicial);
   const [arrastando, setArrastando] = useState<Arrastando>(null);
@@ -120,6 +126,18 @@ export function PainelArrastavel({
     setArrastando(null);
     setAlvo(null);
   };
+
+  if (!editavel) {
+    return (
+      <section aria-label="Seus indicadores" className="grid content-start gap-4 md:grid-cols-3">
+        {blocos.map((bloco) => (
+          <div key={bloco.id} className={`col-span-1 ${LARGURA[bloco.largura]}`}>
+            <ConteudoDoBloco bloco={bloco} overview={overview} links={links} onAltera={(m) => altera(bloco.id, m)} />
+          </div>
+        ))}
+      </section>
+    );
+  }
 
   return (
     <div className="grid gap-5 lg:grid-cols-[1fr_240px]">
