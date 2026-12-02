@@ -28,7 +28,7 @@ export function ArrivalHeatmap({ celulas }: { celulas: Celula[] }) {
   const total = celulas.reduce((soma, c) => soma + c.leads, 0);
 
   if (total === 0) {
-    return <p className="py-8 text-center text-corpo text-ink-mute">Nenhum lead no período.</p>;
+    return <p className="py-8 text-center text-corpo text-ink-mute">Nenhum contato no período.</p>;
   }
 
   return (
@@ -69,7 +69,7 @@ export function ArrivalHeatmap({ celulas }: { celulas: Celula[] }) {
                       onFocus={() => setAtiva(celula)}
                       onMouseLeave={() => setAtiva(null)}
                       onBlur={() => setAtiva(null)}
-                      aria-label={`${DIAS[dia]}, ${faixa * 3}h: ${contagem(celula.leads, "lead", "leads")}`}
+                      aria-label={`${DIAS[dia]}, ${faixa * 3}h: ${contagem(celula.leads, "contato", "contatos")}`}
                       className="focus-ring h-6 rounded-md transition-transform duration-200 ease-soft hover:scale-110"
                       style={{
                         // Piso visível nas células vazias: sem ele a grade some
@@ -95,7 +95,7 @@ export function ArrivalHeatmap({ celulas }: { celulas: Celula[] }) {
               {DIAS[ativa.diaSemana]}, {String(ativa.faixa * 3).padStart(2, "0")}h às{" "}
               {String(ativa.faixa * 3 + 3).padStart(2, "0")}h
             </span>{" "}
-           , {ativa.leads} {ativa.leads === 1 ? "lead" : "leads"}
+           , {ativa.leads} {ativa.leads === 1 ? "contato" : "contatos"}
           </>
         ) : (
           "Passe o mouse para ver um horário"

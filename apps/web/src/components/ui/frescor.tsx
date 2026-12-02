@@ -139,7 +139,7 @@ function AoVivo() {
     <Tooltip
       conteudo={
         conectado
-          ? "A tela se atualiza sozinha quando chega lead ou mensagem."
+          ? "A tela se atualiza sozinha quando chega contato ou mensagem."
           : "A conexão ao vivo caiu; a tela confere se há novidade a cada 30 segundos."
       }
     >

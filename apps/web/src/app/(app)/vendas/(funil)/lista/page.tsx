@@ -57,7 +57,7 @@ export default async function ListaDeContatosPage({ searchParams }: { searchPara
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
           <p className="text-apoio font-medium text-ink-mute">{todos ? "Todos os períodos" : `Quem chegou ${periodoNaFrase(periodo)}`}</p>
-          <h1 className="mt-1 font-display text-2xl font-semibold tracking-tight text-ink">Lista de contatos</h1>
+          <h1 className="mt-1 font-display text-2xl font-semibold tracking-tight text-ink">Contatos</h1>
         </div>
         <SeletorDePeriodo periodo={periodo} comTodos todosAtivo={todos} />
       </div>

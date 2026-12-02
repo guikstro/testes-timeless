@@ -94,7 +94,7 @@ export const METRICAS: DefinicaoDaMetrica[] = [
   },
   {
     chave: "leads",
-    rotulo: "Leads aqui",
+    rotulo: "Contatos aqui",
     daPlataforma: false,
     custo: false,
     definicao:
@@ -102,17 +102,17 @@ export const METRICAS: DefinicaoDaMetrica[] = [
   },
   {
     chave: "custoPorLead",
-    rotulo: "Custo por lead",
+    rotulo: "Custo por contato",
     daPlataforma: false,
     custo: true,
-    definicao: "O investimento dividido pelos leads que chegaram aqui.",
+    definicao: "O investimento dividido pelos contatos que chegaram aqui.",
   },
   {
     chave: "vendas",
     rotulo: "Vendas",
     daPlataforma: false,
     custo: false,
-    definicao: "Leads desta campanha que viraram venda.",
+    definicao: "Contatos desta campanha que viraram venda.",
   },
   {
     chave: "receita",
@@ -140,7 +140,7 @@ export type Conjunto = "entrega" | "conversas" | "vendas" | "todas";
 
 export const CONJUNTOS: Record<Conjunto, { rotulo: string; metricas: Metrica[] }> = {
   entrega: { rotulo: "Entrega", metricas: ["impressoes", "cpm", "cliques", "ctr", "cpc"] },
-  conversas: { rotulo: "Conversas e leads", metricas: ["cliques", "ctr", "conversas", "custoPorConversa", "leads", "custoPorLead"] },
+  conversas: { rotulo: "Conversas e contatos", metricas: ["cliques", "ctr", "conversas", "custoPorConversa", "leads", "custoPorLead"] },
   // O conjunto que a tela mostrava sozinha antes de dar para escolher.
   vendas: { rotulo: "Vendas", metricas: ["conversas", "leads", "vendas", "receita", "custoPorLead", "retorno"] },
   todas: { rotulo: "Todas", metricas: ORDEM },

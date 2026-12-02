@@ -4,6 +4,7 @@ import { formatDuration } from "@/lib/duration";
 import { formataDia } from "@/lib/periodo";
 import { Marca } from "@/components/marca";
 import { concluiRelatorioDeLeads, FraseDeConclusao } from "@/lib/relatorio/conclusao";
+import { variacao as variacaoDoPainel } from "@/lib/copy/numeros";
 
 /**
  * O relatório em si, pronto para ser lido e impresso.
@@ -54,12 +55,9 @@ export interface DadosDoRelatorio {
   };
 }
 
+/** O mesmo formato do painel inteiro: "−19% vs. período anterior". */
 function variacao(atual: number, anterior: number): string | null {
-  // Sem base anterior não há proporção: sair de zero para dez é começar, não
-  // crescer infinitamente.
-  if (anterior === 0) return null;
-  const delta = Math.round(((atual - anterior) / anterior) * 100);
-  return `${delta >= 0 ? "+" : ""}${delta}%`;
+  return variacaoDoPainel(atual, anterior)?.texto ?? null;
 }
 
 export function RelatorioImpresso({ dados }: { dados: DadosDoRelatorio }) {
@@ -103,17 +101,15 @@ export function RelatorioImpresso({ dados }: { dados: DadosDoRelatorio }) {
 
       <Secao titulo="O período em números">
         <div className="grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-4">
-          <Numero rotulo="Leads" valor={String(totais.leads)} nota={variacao(totais.leads, anterior.leads)} />
+          <Numero rotulo="Contatos" valor={String(totais.leads)} nota={variacao(totais.leads, anterior.leads)} />
           <Numero rotulo="Clientes novos" valor={String(totais.clientes)} nota={variacao(totais.clientes, anterior.clientes)} />
           <Numero
             rotulo="Receita"
             valor={formatCentsAsBRL(totais.receitaCentavos)}
             nota={variacao(totais.receitaCentavos, anterior.receitaCentavos)}
           />
-          <Numero
-            rotulo="Ticket médio"
-            valor={ticket === null ? "Sem base" : formatCentsAsBRL(ticket)}
-          />
+          {/* Sem a 1ª venda com valor, o bloco não aparece: "Sem base" não informa nada. */}
+          {ticket !== null && ticket > 0 ? <Numero rotulo="Ticket médio" valor={formatCentsAsBRL(ticket)} /> : null}
         </div>
       </Secao>
 
@@ -129,12 +125,11 @@ export function RelatorioImpresso({ dados }: { dados: DadosDoRelatorio }) {
               rotulo="Custo por conversa de anúncio"
               valor={custoPorLead === null ? "Sem base" : formatCentsAsBRL(custoPorLead)}
             />
-            <Numero rotulo="Custo por cliente" valor={custoPorVenda === null ? "Sem base" : formatCentsAsBRL(custoPorVenda)} />
-            <Numero
-              rotulo="Retorno"
-              valor={retorno === null ? "Sem base" : `${retorno.toFixed(2).replace(".", ",")}x`}
-              destaque
-            />
+            {custoPorVenda !== null ? <Numero rotulo="Custo por cliente" valor={formatCentsAsBRL(custoPorVenda)} /> : null}
+            {/* "Retorno 0,00x" antes da 1ª venda só assusta: o bloco espera a receita. */}
+            {retorno !== null && totais.receitaCentavos > 0 ? (
+              <Numero rotulo="Retorno" valor={`${retorno.toFixed(2).replace(".", ",")}x`} destaque />
+            ) : null}
           </div>
 
           <table className="mt-6 w-full text-left">
@@ -187,7 +182,7 @@ export function RelatorioImpresso({ dados }: { dados: DadosDoRelatorio }) {
             <thead>
               <tr className="border-b border-line text-apoio font-medium text-ink-mute">
                 <th className="py-2 font-semibold">Origem</th>
-                <th className="py-2 text-right font-semibold">Leads</th>
+                <th className="py-2 text-right font-semibold">Contatos</th>
                 <th className="py-2 text-right font-semibold">Clientes</th>
                 <th className="py-2 text-right font-semibold">Fecha</th>
                 <th className="py-2 text-right font-semibold">Receita</th>

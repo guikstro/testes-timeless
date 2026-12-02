@@ -60,7 +60,7 @@ export function InboxChat({
     return (
       <div className="flex h-full items-center justify-center p-8">
         <p className="max-w-xs text-center text-corpo leading-relaxed text-ink-mute">
-          Escolha uma conversa à esquerda para ler e responder.
+          Nenhuma conversa aberta.
         </p>
       </div>
     );
@@ -98,7 +98,7 @@ export function InboxChat({
             type="button"
             onClick={aoAlternarPainel}
             aria-pressed={painelAberto}
-            aria-label={painelAberto ? "Esconder painel do lead" : "Mostrar painel do lead"}
+            aria-label={painelAberto ? "Esconder painel do contato" : "Mostrar painel do contato"}
             // Vale também no telefone: a gaveta já funciona nesse tamanho, e o
             // contexto do lead ao lado da conversa é a razão de a caixa existir.
             className="focus-ring inline-flex h-8 w-8 items-center justify-center rounded-full text-ink-soft transition-colors hover:bg-ink/[0.06] hover:text-ink"

@@ -57,7 +57,7 @@ export default async function IntegrationsPage() {
       nome="Google Ads"
       descricao={
         comLeads
-          ? "Registre campanhas e o gasto diário para medir custo por lead."
+          ? "Registre campanhas e o gasto diário para medir o custo por contato."
           : "O script manda o gasto, as ligações e os pedidos de rota de cada campanha."
       }
       cor={COR_DA_MARCA.google}
@@ -68,19 +68,14 @@ export default async function IntegrationsPage() {
 
   return (
     <div className="mx-auto max-w-5xl">
-      <h1 className="font-display text-2xl font-semibold tracking-tight text-ink">Conexões</h1>
-      <p className="mb-6 mt-1 text-corpo text-ink-mute">
-        {comLeads
-          ? "As fontes que alimentam o seu painel: por onde chegam os contatos e quanto foi investido para trazê-los."
-          : "As fontes que alimentam o seu painel: investimento, ligações e rotas geradas pelos anúncios."}
-      </p>
+      <h1 className="mb-6 font-display text-2xl font-semibold tracking-tight text-ink">Conexões</h1>
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
         {comLeads ? (
           <Cartao
             href="/ajustes/conexoes/whatsapp"
             nome="WhatsApp"
-            descricao="Conecte um número para capturar e responder leads dentro da plataforma."
+            descricao="Conecte um número para receber e responder contatos dentro da plataforma."
             cor={COR_DA_MARCA.whatsapp}
             logo={<LogoWhatsApp />}
             {...estadoDoWhatsApp(whatsapp)}
@@ -139,7 +134,7 @@ export default async function IntegrationsPage() {
 
 function estadoDoWhatsApp(conexao: ConexaoWhatsApp | null): { rotulo: string; tom: Tom; detalhe: string } {
   if (!conexao) {
-    return { rotulo: "Não conectado", tom: "neutral", detalhe: "Nenhum lead entra sem esta conexão" };
+    return { rotulo: "Não conectado", tom: "neutral", detalhe: "Nenhum contato entra sem esta conexão" };
   }
   if (conexao.status === "CONNECTED") {
     const via = conexao.provider === "EVOLUTION" ? "QR Code" : "Cloud API";
@@ -148,7 +143,7 @@ function estadoDoWhatsApp(conexao: ConexaoWhatsApp | null): { rotulo: string; to
   if (conexao.status === "PENDING_QR") {
     return { rotulo: "Aguardando", tom: "warning", detalhe: "Leia o QR Code para ativar" };
   }
-  return { rotulo: "Fora do ar", tom: "danger", detalhe: "Nenhum lead está entrando agora" };
+  return { rotulo: "Fora do ar", tom: "danger", detalhe: "Nenhum contato está entrando agora" };
 }
 
 function estadoDoMeta(conexao: ConexaoMeta | null): { rotulo: string; tom: Tom; detalhe: string } {

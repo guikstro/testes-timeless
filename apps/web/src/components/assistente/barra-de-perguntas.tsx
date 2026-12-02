@@ -22,12 +22,12 @@ interface Resposta {
 type Item = { pergunta: string; carregando: boolean; resposta?: Resposta; erro?: string };
 
 const SUGESTOES = [
-  "Quantos leads chegaram essa semana?",
-  "Qual link trouxe mais leads?",
+  "Quantos contatos chegaram essa semana?",
+  "Qual link trouxe mais contatos?",
   "Quem falou em rescisão?",
 ];
 
-const ROTULO: Record<Achado["tipo"], string> = { mensagem: "Mensagem", lead: "Lead", link: "Link" };
+const ROTULO: Record<Achado["tipo"], string> = { mensagem: "Mensagem", lead: "Contato", link: "Link" };
 
 /** Os trechos destacados pelo Postgres vêm entre « ». */
 function Destacado({ texto }: { texto: string }) {
@@ -117,7 +117,7 @@ export function BarraDePerguntas() {
           <circle cx="11" cy="11" r="7" />
           <path d="m20 20-3.5-3.5" />
         </svg>
-        <span className="truncate">Pergunte sobre seus leads…</span>
+        <span className="truncate">Pergunte, ex.: qual campanha trouxe mais clientes?</span>
         <kbd className="ml-auto hidden rounded border border-line px-1.5 text-rotulo sm:inline">⌘K</kbd>
       </button>
 
@@ -134,7 +134,7 @@ export function BarraDePerguntas() {
               {itens.length === 0 ? (
                 <div className="space-y-3 py-4 text-center">
                   <p className="text-lg font-semibold text-ink">O que você quer saber?</p>
-                  <p className="text-apoio text-ink-mute">Busco nas conversas, nos leads e nos links da sua empresa.</p>
+                  <p className="text-apoio text-ink-mute">Busco nas conversas, nos contatos e nos links da sua empresa.</p>
                   <div className="flex flex-wrap justify-center gap-2 pt-2">
                     {SUGESTOES.map((s) => (
                       <button
@@ -213,7 +213,7 @@ function RespostaDaBusca({ r, fechar }: { r: Resposta; fechar: () => void }) {
         <p className="whitespace-pre-line text-apoio leading-relaxed text-ink">{r.resposta}</p>
       ) : (
         <p className="text-apoio text-ink">
-          Nos últimos 7 dias chegaram <b>{r.numeros.leads7}</b> leads; em 30 dias, <b>{r.numeros.leads30}</b>
+          Nos últimos 7 dias chegaram <b>{r.numeros.leads7}</b> contatos; em 30 dias, <b>{r.numeros.leads30}</b>
           {" "}({r.numeros.qualificados30} qualificados, {r.numeros.clientes30} clientes).
           {r.achados.length ? " Veja o que encontrei:" : " Não achei nada com esses termos."}
         </p>

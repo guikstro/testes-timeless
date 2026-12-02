@@ -7,7 +7,7 @@ import { LinhaDeConversaEsqueleto } from "@/components/ui/skeleton";
 
 const FILTROS: { valor: FiltroDaCaixa; rotulo: string; explicacao: string }[] = [
   { valor: "all", rotulo: "Todas", explicacao: "Todas as conversas" },
-  { valor: "unread", rotulo: "Não lidas", explicacao: "Com mensagem do lead ainda sem resposta" },
+  { valor: "unread", rotulo: "Não lidas", explicacao: "Com mensagem do contato ainda sem resposta" },
   // A especificação pedia "Aguardando", mas pela definição de não lida os dois
   // filtros seriam a mesma coisa: toda não lida está aguardando. Aqui este
   // significa "espera há mais de trinta minutos", que é o ponto vermelho.

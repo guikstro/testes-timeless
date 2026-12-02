@@ -15,7 +15,7 @@ import { GrupoDePilulas } from "@/components/ui/pill-group";
 
 const FILTROS: { rotulo: string; tipo: TipoDeNotificacao | null }[] = [
   { rotulo: "Tudo", tipo: null },
-  { rotulo: "Novos leads", tipo: "lead.created" },
+  { rotulo: "Novos contatos", tipo: "lead.created" },
   { rotulo: "Qualificados", tipo: "lead.qualified" },
   { rotulo: "Vendas", tipo: "lead.won" },
   { rotulo: "Mensagens", tipo: "message.received" },
@@ -107,10 +107,7 @@ export function NotificationsView({
 
   return (
     <div className="mx-auto max-w-3xl">
-      <h1 className="font-display text-2xl font-semibold tracking-tight text-ink">Notificações</h1>
-      <p className="mb-6 mt-1 text-corpo text-ink-mute">
-        Tudo o que pediu a sua atenção enquanto você estava em outra tela ou longe do painel.
-      </p>
+      <h1 className="mb-6 font-display text-2xl font-semibold tracking-tight text-ink">Notificações</h1>
 
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <GrupoDePilulas
@@ -148,7 +145,7 @@ export function NotificationsView({
         <div className="surface p-10 text-center">
           <p className="text-corpo text-ink-soft">Nada por aqui.</p>
           <p className="mt-1.5 text-apoio text-ink-mute">
-            Avisos aparecem quando um lead chega, avança no funil ou uma mensagem não sai.
+            Avisos aparecem quando um contato chega, muda de etapa ou uma mensagem não sai.
           </p>
         </div>
       ) : (

@@ -40,8 +40,8 @@ export function TabelaDeAnuncios({
             <tr className="border-b border-line text-apoio font-medium text-ink-mute">
               <th className="px-4 py-3 font-semibold">Anúncio</th>
               <th className="px-4 py-3 text-right font-semibold">Investido</th>
-              <th className="px-4 py-3 text-right font-semibold">Leads</th>
-              <th className="px-4 py-3 text-right font-semibold">Por lead</th>
+              <th className="px-4 py-3 text-right font-semibold">Contatos</th>
+              <th className="px-4 py-3 text-right font-semibold">Por contato</th>
               <th className="px-4 py-3 text-right font-semibold">Clientes</th>
               <th className="px-4 py-3 text-right font-semibold">Por cliente</th>
               <th className="px-4 py-3 text-right font-semibold">Retorno</th>
@@ -79,7 +79,7 @@ export function TabelaDeAnuncios({
                     */}
                     {anuncio.custoPorLeadCentavos === null
                       ? desperdicio
-                        ? "Sem lead"
+                        ? "Nenhum contato"
                         : "-"
                       : formatCentsAsBRL(anuncio.custoPorLeadCentavos)}
                   </td>

@@ -47,14 +47,14 @@ export function AbaVisaoGeral({
       {anuncios}
 
       <section className="surface p-6">
-        <h2 className="font-display text-destaque font-semibold tracking-tight text-ink">Leads e vendas por dia</h2>
+        <h2 className="font-display text-destaque font-semibold tracking-tight text-ink">Contatos e vendas por dia</h2>
         <p className="mb-5 mt-0.5 text-apoio text-ink-mute">Passe o mouse para ver um dia específico</p>
 
         {totals.leads > 0 ? (
           <LeadsAreaChart data={daily} />
         ) : (
           <EmptyState
-            title="Nenhum lead neste período"
+            title="Nenhum contato no período"
             description="Quando alguém mandar a primeira mensagem, ela aparece aqui no mesmo dia."
           />
         )}

@@ -26,7 +26,7 @@ interface ClassificationRule {
 
 /** O que cada gatilho faz, com o tom do estágio para onde ele leva. */
 const ALVO: Record<ClassificationRule["targetStatus"], { rotulo: string; tom: "info" | "warning" | "success" }> = {
-  QUALIFIED: { rotulo: "Qualifica o lead", tom: "info" },
+  QUALIFIED: { rotulo: "Qualifica o contato", tom: "info" },
   MEETING_SCHEDULED: { rotulo: "Marca reunião", tom: "warning" },
   WON: { rotulo: "Marca venda", tom: "success" },
 };
@@ -69,8 +69,8 @@ export async function AbaOperacao() {
 
       <Card className="p-6">
         <CardHeader
-          title="Frases que avançam o lead"
-          description="Quando o cliente escrever uma destas frases, o lead muda de etapa sozinho. Ex.: “quero contratar” leva para Qualificado."
+          title="Frases que avançam o contato"
+          description="Quando o cliente escrever uma destas frases, o contato muda de etapa sozinho. Ex.: “quero contratar” leva para Qualificado."
           className="mb-5"
         />
 
@@ -81,7 +81,7 @@ export async function AbaOperacao() {
         {rules.length === 0 ? (
           <EmptyState
             title="Nenhum gatilho configurado"
-            description="Sem gatilhos, o funil só anda quando alguém move o lead à mão."
+            description="Sem gatilhos, o contato só muda de etapa quando alguém o move à mão."
           />
         ) : (
           <ul className="divide-y divide-line/60 overflow-hidden rounded-xl border border-line/70">

@@ -28,15 +28,15 @@ export function concluiRelatorioDeLeads(d: {
 }): FraseDeConclusao | null {
   if (!d.medido) return null;
   if (d.vendas > 0) {
-    const leads = d.leads > 0 ? ` e ${contagem(d.leads, "lead", "leads")}` : "";
+    const leads = d.leads > 0 ? ` e ${contagem(d.leads, "contato", "contatos")}` : "";
     const receita = d.receitaCentavos > 0 ? `, com ${formatCentsAsBRL(d.receitaCentavos)} em vendas` : "";
     return { antes: "", destaque: contagem(d.vendas, "cliente novo", "clientes novos"), depois: `${leads} no período${receita}.` };
   }
   if (d.leads > 0) {
     const investido = d.investidoCentavos > 0 ? `, com ${formatCentsAsBRL(d.investidoCentavos)} investidos` : "";
-    return { antes: "", destaque: contagem(d.leads, "lead", "leads"), depois: ` no período${investido}.` };
+    return { antes: "", destaque: contagem(d.leads, "contato", "contatos"), depois: ` no período${investido}.` };
   }
-  return { antes: "Nenhum lead no período.", destaque: null, depois: "" };
+  return { antes: "Nenhum contato no período.", destaque: null, depois: "" };
 }
 
 export function concluiRelatorioLocal(d: {

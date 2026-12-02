@@ -1,4 +1,4 @@
-import { NumerosDaCampanha, objetivoDoTrabalho, resultadoDaCampanha } from "./resultado";
+import { NumerosDaCampanha, objetivoDoTrabalho, poucosDados, resultadoDaCampanha } from "./resultado";
 
 const base: NumerosDaCampanha = {
   plataforma: "META",
@@ -43,8 +43,13 @@ describe("resultadoDaCampanha", () => {
 
   it("campanha recente não é chamada de ruim: o que falta é amostra", () => {
     const r = resultadoDaCampanha("vendas", { ...base, diasAtivos: 2 }, { medido: true });
-    expect(r.conclusao).toEqual({ texto: "Ainda coletando dados", tom: "neutro" });
+    expect(r.conclusao).toEqual({ texto: "Poucos dados (0 conversas). Avalie em 1 dia.", tom: "neutro" });
     expect(r.atencao).toBe(0);
+  });
+
+  it("poucos dados diz quantas conversas e, quando falta só tempo, quando avaliar", () => {
+    expect(poucosDados({ ...base, leads: 8, diasAtivos: 1 })).toBe("Poucos dados (8 conversas). Avalie em 2 dias.");
+    expect(poucosDados({ ...base, leads: 1, gastoCentavos: 1_000, diasAtivos: 1 })).toBe("Poucos dados (1 conversa).");
   });
 
   it("conversa aberta que não chegou como contato aponta para o rastreio, como atenção", () => {

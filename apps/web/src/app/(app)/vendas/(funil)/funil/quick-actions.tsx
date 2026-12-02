@@ -121,7 +121,7 @@ export function QuickActions({
       <button
         type="button"
         onClick={() => setCompondo(true)}
-        title="Responder sem abrir o lead"
+        title="Responder sem abrir o contato"
         className="focus-ring inline-flex items-center gap-1.5 rounded-lg border border-line bg-panel px-2.5 py-1 text-rotulo text-ink-soft transition-all duration-200 hover:border-accent/40 hover:text-ink active:scale-95"
       >
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" className="h-3.5 w-3.5" aria-hidden>

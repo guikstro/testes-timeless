@@ -64,7 +64,7 @@ export default function RegisterPage() {
   return (
     <MolduraDeAutenticacao
       titulo="Criar organização"
-      descricao="Cada lead, do anúncio à venda, com a origem provada, nunca deduzida."
+      descricao="Cada contato, do anúncio à venda, com a origem provada, nunca deduzida."
       rodape={
         <>
           Já tem conta?{" "}

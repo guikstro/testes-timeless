@@ -132,13 +132,13 @@ interface LeadDetail {
 }
 
 const EVENT_LABELS: Record<string, string> = {
-  LEAD_CREATED: "Lead criado",
+  LEAD_CREATED: "Contato criado",
   CONVERSATION_STARTED: "Conversa iniciada",
   MESSAGE_RECEIVED: "Mensagem recebida",
-  QUALIFIED: "Lead qualificado",
+  QUALIFIED: "Oportunidade real",
   MEETING_SCHEDULED: "Reunião marcada",
   DISQUALIFIED: "Marcado como perdido",
-  REACTIVATED: "Lead reativado",
+  REACTIVATED: "Contato que voltou a falar",
   SALE_DETECTED: "Venda detectada",
   REVENUE_DETECTED: "Receita registrada",
   ATTENDANCE_STARTED: "Atendimento iniciado",
@@ -164,7 +164,7 @@ const STATUS: Record<LeadDetail["status"], { rotulo: string; tom: "neutral" | "i
 
 const CONVERSAO_ROTULO: Record<ConversionEvent["type"], string> = {
   LEAD: "Lead",
-  QUALIFIED_LEAD: "Lead qualificado",
+  QUALIFIED_LEAD: "Oportunidade real",
   PURCHASE: "Compra",
 };
 
@@ -393,7 +393,7 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
               <p className="mt-3 border-t border-line/50 pt-3 text-apoio leading-relaxed text-ink-mute">
                 {attribution?.method === "CTWA_REFERRAL"
                   ? "A Meta identificou o anúncio no referral da mensagem, sem clique rastreado por nós."
-                  : "Sem clique rastreado para este lead."}
+                  : "Sem clique rastreado para este contato."}
               </p>
             ) : null}
           </Painel>

@@ -70,7 +70,7 @@ export function AcompanhamentoForm({
         )}
       </Field>
 
-      <Field label="Valor potencial" hint="Quanto este lead pode valer, em reais.">
+      <Field label="Valor potencial" hint="Quanto este contato pode valer, em reais.">
         {(id, ligacao) => (
           <Input
             id={id}

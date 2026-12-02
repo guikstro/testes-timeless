@@ -27,7 +27,7 @@ export interface DailyPoint {
 // A cor sai de variável para o tema escuro receber o seu próprio passo do
 // mesmo tom, em vez de a mesma tinta clareada.
 const SERIES = [
-  { key: "leads" as const, label: "Leads", color: "rgb(var(--serie-1))" },
+  { key: "leads" as const, label: "Contatos", color: "rgb(var(--serie-1))" },
   { key: "won" as const, label: "Vendas", color: "rgb(var(--serie-2))" },
 ];
 
@@ -131,7 +131,7 @@ function niceCeiling(value: number): number {
 export function LeadsAreaChart({
   data,
   rotulos,
-  descricao = "Leads e vendas por dia no período",
+  descricao = "Contatos e vendas por dia no período",
 }: {
   data: DailyPoint[];
   /** Outros nomes para as duas séries, quando o gráfico não é de leads e vendas. */

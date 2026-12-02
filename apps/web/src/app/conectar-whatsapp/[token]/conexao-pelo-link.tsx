@@ -74,7 +74,7 @@ export function ConexaoPeloLink({ token }: { token: string }) {
 
   if (situacao.fase === "conectado") {
     return (
-      <MolduraDeAutenticacao rodape={null} titulo="WhatsApp conectado ✓" descricao={`O WhatsApp de ${situacao.organizacao} já está ligado à plataforma. Pode fechar esta página.`}>
+      <MolduraDeAutenticacao rodape={null} titulo="WhatsApp conectado" descricao={`O WhatsApp de ${situacao.organizacao} já está ligado à plataforma. Pode fechar esta página.`}>
         <span />
       </MolduraDeAutenticacao>
     );

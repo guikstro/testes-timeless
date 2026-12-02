@@ -44,10 +44,7 @@ export function RelatorioView({
     <div className="mx-auto max-w-4xl">
       {/* Some na impressão: cabeçalho, abas e botões não pertencem ao PDF. */}
       <div className="print:hidden">
-        <h1 className="font-display text-2xl font-semibold tracking-tight text-ink">Relatório para o cliente</h1>
-        <p className="mb-5 mt-1 text-corpo text-ink-mute">
-          Um retrato completo do período, com números reais, pronto para apresentar ao cliente.
-        </p>
+        <h1 className="mb-5 font-display text-2xl font-semibold tracking-tight text-ink">Relatório do período</h1>
 
         {aviso}
 

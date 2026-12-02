@@ -36,7 +36,7 @@ export function Hero({
       />
 
       <div className="relative flex flex-wrap items-end gap-x-12 gap-y-6">
-        <Numero rotulo="Leads no período" valor={leads.toLocaleString("pt-BR")} delta={deltaLeads} />
+        <Numero rotulo="Contatos no período" valor={leads.toLocaleString("pt-BR")} delta={deltaLeads} />
         <Numero
           rotulo="Receita atribuída"
           valor={formatCentsAsBRL(receitaCentavos)}

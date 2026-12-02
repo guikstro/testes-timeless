@@ -26,7 +26,7 @@ export function Identificacao({ dados }: { dados: Dados }) {
     <section className="surface p-6 sm:p-8">
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
         <h2 className="font-display text-xl font-semibold tracking-tight text-ink">
-          De onde vieram os leads
+          De onde vieram os contatos
         </h2>
         <p className="text-corpo text-ink-mute">
           <span className="font-medium text-ink">
@@ -102,7 +102,7 @@ export function Identificacao({ dados }: { dados: Dados }) {
 
       {dados.semOrigem > dados.atePeloAnuncio ? (
         <Alert tom="warning" className="mt-4">
-          A maior parte dos leads chegou sem origem, então o custo por lead da tabela acima está
+          A maior parte dos contatos chegou sem origem, então o custo por contato da tabela acima está
           calculado sobre a minoria identificada e sai mais alto que o real.{" "}
           <Link href="/anuncios/links" className="link font-medium">
             Links rastreados

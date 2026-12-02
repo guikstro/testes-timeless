@@ -155,7 +155,7 @@ export function ForaDosNumerosForm({
   }
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <BotaoForaDosNumeros leadId={leadId} motivo="NAO_E_LEAD" rotulo="Não é lead" />
+      <BotaoForaDosNumeros leadId={leadId} motivo="NAO_E_LEAD" rotulo="Não é contato de venda" />
       <BotaoForaDosNumeros leadId={leadId} motivo="CONTATO_EXISTENTE" rotulo="Já era contato" />
       <p className="w-full text-rotulo text-ink-mute">Sai dos números do painel. A conversa continua aqui.</p>
     </div>

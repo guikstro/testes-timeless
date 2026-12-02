@@ -61,7 +61,7 @@ export function ExpedienteForm({
             exatamente o caso que faz o número atual mentir.
           */}
           <span className="mt-0.5 block text-apoio leading-relaxed text-ink-mute">
-            Um lead que chega às 23h e é respondido às 9h passa a contar como poucos minutos, e não como dez horas.
+            Um contato que chega às 23h e é respondido às 9h passa a contar como poucos minutos, e não como dez horas.
             Desligado, tudo continua sendo medido em relógio corrido.
           </span>
         </span>

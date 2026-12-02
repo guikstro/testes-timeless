@@ -72,7 +72,7 @@ function descreve(conexao: ConexaoDoWhatsApp | null): {
   return {
     // O texto diz o que está em risco, não só o estado: "desconectado" é um
     // fato, "nenhum lead está entrando" é o motivo de largar tudo e resolver.
-    rotulo: "WhatsApp caiu, nenhum lead está entrando",
+    rotulo: "WhatsApp desconectado: nenhum contato está entrando",
     cor: "bg-red-500",
     pulsa: true,
     href: "/ajustes/conexoes/whatsapp",

@@ -35,12 +35,12 @@ export interface LinkDoPainel {
 /** O catálogo da direita: o que dá para arrastar para o painel. */
 export const CATALOGO: { tipo: TipoDeBloco; rotulo: string; descricao: string; largura: 1 | 2 | 3 }[] = [
   { tipo: "numero-leads", rotulo: "Conversas", descricao: "Quantas conversas chegaram no período", largura: 1 },
-  { tipo: "numero-qualificados", rotulo: "Qualificados", descricao: "Leads que valem conversa", largura: 1 },
+  { tipo: "numero-qualificados", rotulo: "Qualificados", descricao: "Contatos que valem conversa", largura: 1 },
   { tipo: "numero-clientes", rotulo: "Clientes", descricao: "Reunião marcada ou venda", largura: 1 },
   { tipo: "numero-faturamento", rotulo: "Faturamento", descricao: "Vendas registradas", largura: 1 },
-  { tipo: "grafico-diario", rotulo: "Leads por dia", descricao: "A curva do período", largura: 3 },
-  { tipo: "origens", rotulo: "Origens", descricao: "De onde vieram os leads", largura: 2 },
-  { tipo: "links", rotulo: "Links rastreáveis", descricao: "Cliques e leads por link", largura: 2 },
+  { tipo: "grafico-diario", rotulo: "Contatos por dia", descricao: "A curva do período", largura: 3 },
+  { tipo: "origens", rotulo: "Origens", descricao: "De onde vieram os contatos", largura: 2 },
+  { tipo: "links", rotulo: "Links rastreáveis", descricao: "Cliques e contatos por link", largura: 2 },
   { tipo: "teste-ab", rotulo: "Teste A/B", descricao: "Compare dois links lado a lado", largura: 2 },
   { tipo: "atendimento", rotulo: "Atendimento", descricao: "Respondidos e esperando", largura: 1 },
 ];
@@ -384,7 +384,7 @@ function ConteudoDoBloco({
       return <StatCard rotulo="Faturamento" numero={m.receitaConfirmadaCentavos / 100} formato="moeda" delta={c.revenueCents.delta} anterior={c.revenueCents.anterior / 100} />;
     case "grafico-diario":
       return (
-        <Caixa titulo="Leads por dia">
+        <Caixa titulo="Contatos por dia">
           <Barras pontos={overview.daily.map((p) => ({ rotulo: p.date.slice(5).split("-").reverse().join("/"), valor: p.leads }))} />
         </Caixa>
       );
@@ -397,7 +397,7 @@ function ConteudoDoBloco({
     case "links":
       return (
         <Caixa titulo="Links rastreáveis">
-          <Linhas linhas={links.map((l) => ({ nome: l.name, valor: l._count.clicks, extra: `${l.leads ?? 0} leads`, unidade: "cliques" }))} />
+          <Linhas linhas={links.map((l) => ({ nome: l.name, valor: l._count.clicks, extra: `${l.leads ?? 0} contatos`, unidade: "cliques" }))} />
         </Caixa>
       );
     case "atendimento":
@@ -427,7 +427,7 @@ function Numero({ rotulo, valor }: { rotulo: string; valor: number }) {
 function Barras({ pontos }: { pontos: { rotulo: string; valor: number }[] }) {
   const max = Math.max(1, ...pontos.map((p) => p.valor));
   return (
-    <div className="flex h-36 items-end gap-[3px]" role="img" aria-label="Leads por dia">
+    <div className="flex h-36 items-end gap-[3px]" role="img" aria-label="Contatos por dia">
       {pontos.map((p) => (
         <div key={p.rotulo} className="group/b relative flex-1" style={{ height: "100%" }}>
           <div
@@ -501,7 +501,7 @@ function TesteAB({ bloco, links, onAltera }: { bloco: Bloco; links: LinkDoPainel
       </div>
       <p className="mt-3 text-2xl font-semibold tabular-nums text-ink">{pct(taxa)}</p>
       <p className="text-rotulo text-ink-mute">
-        {link ? `${link.leads ?? 0} leads de ${link._count.clicks} cliques` : "lead por clique"}
+        {link ? `${link.leads ?? 0} contatos de ${link._count.clicks} cliques` : "contato por clique"}
         {vencedor === letra ? " · ganhando" : ""}
       </p>
     </div>

@@ -79,6 +79,18 @@ export function poucaAmostra(n: NumerosDaCampanha): boolean {
   return (n.diasAtivos ?? 0) < DIAS_MINIMOS || n.gastoCentavos < GASTO_MINIMO_CENTAVOS;
 }
 
+/**
+ * "Poucos dados (8 conversas). Avalie em 2 dias." O prazo só aparece quando
+ * o que falta é tempo; se falta gasto, não há data para prometer.
+ */
+export function poucosDados(n: NumerosDaCampanha): string {
+  const conversas = Math.max(n.leads, n.conversasNaPlataforma ?? 0);
+  const faltam = DIAS_MINIMOS - (n.diasAtivos ?? 0);
+  const prazo =
+    faltam > 0 && n.gastoCentavos >= GASTO_MINIMO_CENTAVOS ? ` Avalie em ${contagem(faltam, "dia", "dias")}.` : "";
+  return `Poucos dados (${contagem(conversas, "conversa", "conversas")}).${prazo}`;
+}
+
 const NOME_DA_PLATAFORMA: Record<string, string> = { META: "Meta", GOOGLE: "Google", TIKTOK: "TikTok" };
 
 function contadoPor(plataforma: string): string {
@@ -111,7 +123,7 @@ export function resultadoDaCampanha(
   // O resultado no idioma do negócio: contrato, paciente, pedido, matrícula...
   const um = opcoes.vocabulario?.fechado ?? "venda";
   const varios = opcoes.vocabulario?.fechados.toLowerCase() ?? "vendas";
-  const coletando = { texto: "Ainda coletando dados", tom: "neutro" as const };
+  const coletando = { texto: poucosDados(n), tom: "neutro" as const };
 
   if (objetivo === "audiencia") {
     if (n.visualizacoesDeVideo && n.visualizacoesDeVideo > 0) {
