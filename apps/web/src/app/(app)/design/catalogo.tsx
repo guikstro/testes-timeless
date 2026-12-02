@@ -18,6 +18,7 @@ import { ConfirmButton, Dialog, Drawer, Sheet } from "@/components/ui/dialog";
 import { useToast } from "@/components/ui/toast";
 import { DataTable } from "@/components/ui/table";
 import { GrupoDePilulas } from "@/components/ui/pill-group";
+import { DeOndeClicaram } from "../anuncios/links/cidades";
 import { FrescorDosDados } from "@/components/ui/frescor";
 import { formatCentsAsBRL } from "@/lib/currency";
 
@@ -335,6 +336,24 @@ export function Catalogo() {
             />
           </div>
         </div>
+      </Secao>
+
+      <Secao titulo="De onde clicaram" descricao="Mapa dos estados em blocos e ranking de cidades com barra de proporção. Dados de exemplo.">
+        <DeOndeClicaram
+          locais={[
+            { nome: "Fortaleza, CE", total: 41 },
+            { nome: "Caucaia, CE", total: 9 },
+            { nome: "Sobral, CE", total: 6 },
+            { nome: "Juazeiro do Norte, CE", total: 5 },
+            { nome: "Teresina, PI", total: 4 },
+            { nome: "Natal, RN", total: 3 },
+            { nome: "Recife, PE", total: 3 },
+            { nome: "São Paulo, SP", total: 2 },
+            { nome: "Brasília, DF", total: 1 },
+            { nome: "Lisboa, PT", total: 1 },
+          ]}
+          semLocal={4}
+        />
       </Secao>
     </div>
   );

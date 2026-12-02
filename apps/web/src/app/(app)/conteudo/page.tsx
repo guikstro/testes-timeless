@@ -196,7 +196,7 @@ function CartaoDaPublicacao({ p }: { p: Publicacao }) {
     <>
       <div className="relative aspect-[4/5] overflow-hidden bg-panel-soft">
         {p.capaUrl ? (
-          <img src={p.capaUrl} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" />
+          <img src={p.capaUrl} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.03]" />
         ) : (
           <span className="grid h-full place-items-center text-apoio text-ink-mute">Sem capa</span>
         )}

@@ -7,6 +7,7 @@ import type { Vocabulario } from "@/lib/vocabulario";
 import { LeadCard, LeadCartao } from "./lead-card";
 import { LiveRefresh } from "./live-refresh";
 import { moverEstagio } from "./actions";
+import { formatCentsAsBRL } from "@/lib/currency";
 
 
 
@@ -118,13 +119,19 @@ export function LeadBoard({ colunas, vocabulario }: { colunas: ColunaDoQuadro[];
         })}
       </div>
 
-      <div className={`grid grid-cols-1 gap-4 transition-opacity duration-300 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 ${pendente ? "opacity-60" : ""}`}>
+      <div className={`grid grid-cols-1 gap-4 transition-opacity duration-200 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 ${pendente ? "opacity-60" : ""}`}>
         {colunas.map((coluna) => {
           const { cor } = APARENCIA[coluna.estagio];
           const titulo = tituloDaColuna(coluna.estagio, vocabulario);
           const daColuna = coluna.itens;
           const recebe = arrastando !== null && podeReceber(coluna.estagio);
           const recusa = arrastando !== null && !podeReceber(coluna.estagio);
+          // Soma do valor só com a coluna inteira carregada: metade da coluna
+          // somada pareceria o total e não é.
+          const valor =
+            coluna.total === daColuna.length
+              ? daColuna.reduce((s, l) => s + (l.sale?.amountCents ?? l.valorPotencialCentavos ?? 0), 0)
+              : 0;
 
           return (
             <section
@@ -140,28 +147,29 @@ export function LeadBoard({ colunas, vocabulario }: { colunas: ColunaDoQuadro[];
                 evento.preventDefault();
                 soltar(coluna.estagio);
               }}
-              className={`${coluna.estagio === etapaNoCelular ? "flex" : "hidden sm:flex"} min-h-[12rem] flex-col rounded-2xl border p-3 transition-all duration-300 ease-soft ${
+              className={`${coluna.estagio === etapaNoCelular ? "flex" : "hidden sm:flex"} min-h-[10rem] flex-col rounded-2xl border p-2 transition-all duration-200 ease-soft ${
                 sobre === coluna.estagio
                   ? "border-accent bg-accent/[0.06] ring-4 ring-accent/10"
                   : recebe
-                    ? "border-dashed border-accent/40 bg-panel/60"
+                    ? "border-dashed border-accent/40 bg-panel-soft/40"
                     : recusa
-                      ? "border-line/40 bg-panel/30 opacity-50"
-                      : "border-line/70 bg-panel/60"
+                      ? "border-transparent bg-panel-soft/20 opacity-50"
+                      : "border-transparent bg-panel-soft/40"
               }`}
             >
-              <header className="mb-3 flex items-center gap-2 px-1">
-                <span className={`h-2 w-2 rounded-full ${cor}`} aria-hidden />
-                <h2 className="text-apoio font-medium text-ink-soft">{titulo}</h2>
+              <header className="mb-2 flex items-baseline gap-2 px-1.5 pt-1">
+                <span className={`h-2 w-2 shrink-0 self-center rounded-full ${cor}`} aria-hidden />
+                <h2 className="text-corpo font-medium text-ink">{titulo}</h2>
                 <span
-                  className="ml-auto rounded-full bg-panel-soft px-2 py-0.5 text-rotulo tabular-nums text-ink-mute"
+                  className="text-corpo tabular-nums text-ink-mute"
                   title={coluna.total > daColuna.length ? `${daColuna.length} de ${coluna.total} carregados` : undefined}
                 >
                   {coluna.total}
                 </span>
+                {valor > 0 ? <span className="ml-auto text-apoio tabular-nums text-ink-mute">{formatCentsAsBRL(valor)}</span> : null}
               </header>
 
-              <ul className="flex flex-1 flex-col gap-2.5">
+              <ul className="flex flex-1 flex-col gap-1.5">
                 {daColuna.map((lead, indice) => (
                   <LeadCard
                     key={lead.id}
@@ -176,7 +184,7 @@ export function LeadBoard({ colunas, vocabulario }: { colunas: ColunaDoQuadro[];
                 ))}
 
                 {daColuna.length === 0 ? (
-                  <li className="flex flex-1 items-center justify-center rounded-xl border border-dashed border-line/60 px-4 py-8 text-center text-apoio leading-snug text-ink-mute">
+                  <li className="flex items-center justify-center rounded-xl border border-dashed border-line/60 px-4 py-6 text-center text-apoio leading-snug text-ink-mute">
                     {recebe ? "Solte aqui" : DICA_DA_COLUNA_VAZIA[coluna.estagio] ?? "Vazio"}
                   </li>
                 ) : null}

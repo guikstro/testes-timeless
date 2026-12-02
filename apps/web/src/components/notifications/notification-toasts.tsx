@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect } from "react";
+import { motion, useReducedMotion } from "framer-motion";
 import { EventoDeNotificacao, ROTULO_POR_TIPO } from "@/lib/notifications/tipos";
 import { corDaNotificacao, IconeDaNotificacao } from "./notification-icons";
 import { useNotificacoes } from "./notification-provider";
@@ -33,6 +34,35 @@ export function NotificationToasts() {
   );
 }
 
+/**
+ * Venda detectada: o ícone entra com mola e um anel verde se abre por trás.
+ * É o único aviso que comemora, porque é o resultado que o painel existe para mostrar.
+ */
+function IconeDeVenda() {
+  const reduzido = useReducedMotion();
+  return (
+    <span className="relative mt-0.5 flex shrink-0 text-success">
+      {reduzido ? null : (
+        <motion.span
+          className="absolute inset-0 rounded-full border-2 border-current"
+          initial={{ scale: 0.6, opacity: 0.8 }}
+          animate={{ scale: 2.2, opacity: 0 }}
+          transition={{ duration: 0.9, ease: "easeOut", delay: 0.15 }}
+          aria-hidden
+        />
+      )}
+      <motion.span
+        className="relative"
+        initial={reduzido ? false : { scale: 0.4, rotate: -20 }}
+        animate={{ scale: 1, rotate: 0 }}
+        transition={{ type: "spring", stiffness: 420, damping: 16 }}
+      >
+        <IconeDaNotificacao tipo="lead.won" />
+      </motion.span>
+    </span>
+  );
+}
+
 function Aviso({ evento, aoDispensar }: { evento: EventoDeNotificacao; aoDispensar: () => void }) {
   useEffect(() => {
     const relogio = setTimeout(aoDispensar, DURACAO_MS);
@@ -41,9 +71,13 @@ function Aviso({ evento, aoDispensar }: { evento: EventoDeNotificacao; aoDispens
 
   const conteudo = (
     <>
-      <span className={`mt-0.5 shrink-0 ${corDaNotificacao(evento.type)}`}>
-        <IconeDaNotificacao tipo={evento.type} />
-      </span>
+      {evento.type === "lead.won" ? (
+        <IconeDeVenda />
+      ) : (
+        <span className={`mt-0.5 shrink-0 ${corDaNotificacao(evento.type)}`}>
+          <IconeDaNotificacao tipo={evento.type} />
+        </span>
+      )}
       <span className="min-w-0 flex-1">
         <span className="block text-apoio font-medium text-ink-mute">
           {ROTULO_POR_TIPO[evento.type]}
@@ -56,8 +90,9 @@ function Aviso({ evento, aoDispensar }: { evento: EventoDeNotificacao; aoDispens
     </>
   );
 
-  const classe =
-    "pointer-events-auto flex w-full animate-rise-in gap-2.5 rounded-2xl border border-line bg-panel p-3 text-left shadow-lifted";
+  const classe = `pointer-events-auto flex w-full animate-rise-in gap-2.5 rounded-2xl border bg-panel p-3 text-left shadow-lifted ${
+    evento.type === "lead.won" ? "border-success-line" : "border-line"
+  }`;
 
   return (
     <div className="relative">

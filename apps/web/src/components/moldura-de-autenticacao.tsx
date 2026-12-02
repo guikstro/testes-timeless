@@ -90,5 +90,5 @@ export const CAMPO =
 /** O mesmo botão grande e redondo da entrada. */
 export const BOTAO =
   "focus-ring group mt-1 inline-flex h-14 items-center justify-center gap-3 rounded-full bg-accent px-7 " +
-  "text-destaque font-semibold text-accent-contrast transition-all duration-300 ease-soft " +
+  "text-destaque font-semibold text-accent-contrast transition-all duration-200 ease-soft " +
   "hover:brightness-110 active:scale-[0.99] disabled:pointer-events-none disabled:opacity-60";

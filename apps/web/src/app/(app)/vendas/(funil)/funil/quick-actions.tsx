@@ -115,19 +115,19 @@ export function QuickActions({
 
   return (
     <div
-      className="mt-2.5 flex items-center gap-1.5 opacity-0 transition-opacity duration-200 ease-soft group-hover:opacity-100 group-focus-within:opacity-100"
+      className="absolute right-2 top-2 flex items-center gap-1 rounded-lg bg-panel p-0.5 opacity-0 shadow-subtle transition-opacity duration-150 ease-soft group-hover:opacity-100 group-focus-within:opacity-100"
       onClick={(evento) => evento.preventDefault()}
     >
       <button
         type="button"
         onClick={() => setCompondo(true)}
         title="Responder sem abrir o contato"
-        className="focus-ring inline-flex items-center gap-1.5 rounded-lg border border-line bg-panel px-2.5 py-1 text-rotulo text-ink-soft transition-all duration-200 hover:border-accent/40 hover:text-ink active:scale-95"
+        aria-label="Responder sem abrir o contato"
+        className="focus-ring inline-flex h-7 w-7 items-center justify-center rounded-md text-ink-soft transition-colors duration-150 hover:bg-panel-soft hover:text-ink active:scale-95"
       >
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" className="h-3.5 w-3.5" aria-hidden>
           <path d="M21 11.5a8.4 8.4 0 01-9 8.4 8.5 8.5 0 01-4-1L3 21l2.1-5a8.4 8.4 0 01-1-4 8.5 8.5 0 018.4-9 8.5 8.5 0 018.5 8.5z" />
         </svg>
-        Responder
       </button>
 
       {podeMarcarReuniao ? (
@@ -136,13 +136,13 @@ export function QuickActions({
           onClick={marcarReuniao}
           disabled={pendente}
           title="Marcar reunião agendada"
-          className="focus-ring inline-flex items-center gap-1.5 rounded-lg border border-line bg-panel px-2.5 py-1 text-rotulo text-ink-soft transition-all duration-200 hover:border-accent/40 hover:text-ink active:scale-95 disabled:opacity-40"
+          aria-label="Marcar reunião agendada"
+          className="focus-ring inline-flex h-7 w-7 items-center justify-center rounded-md text-ink-soft transition-colors duration-150 hover:bg-panel-soft hover:text-ink active:scale-95 disabled:opacity-40"
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" className="h-3.5 w-3.5" aria-hidden>
             <rect x="3" y="5" width="18" height="16" rx="2" />
             <path d="M8 3v4M16 3v4M3 11h18" />
           </svg>
-          Reunião
         </button>
       ) : null}
 

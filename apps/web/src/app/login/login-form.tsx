@@ -289,7 +289,7 @@ export function LoginForm() {
                 type="submit"
                 disabled={loading}
                 aria-busy={loading || undefined}
-                className="focus-ring group mt-1 inline-flex h-14 items-center justify-center gap-3 rounded-full bg-accent px-7 text-destaque font-semibold text-accent-contrast transition-all duration-300 ease-soft hover:brightness-110 active:scale-[0.99] disabled:pointer-events-none disabled:opacity-60"
+                className="focus-ring group mt-1 inline-flex h-14 items-center justify-center gap-3 rounded-full bg-accent px-7 text-destaque font-semibold text-accent-contrast transition-all duration-200 ease-soft hover:brightness-110 active:scale-[0.99] disabled:pointer-events-none disabled:opacity-60"
               >
                 <span>{loading ? "Confirmando" : "Confirmar"}</span>
                 {loading ? (
@@ -393,7 +393,7 @@ export function LoginForm() {
               type="submit"
               disabled={loading}
               aria-busy={loading || undefined}
-              className="focus-ring group mt-1 inline-flex h-14 items-center justify-center gap-3 rounded-full bg-accent px-7 text-destaque font-semibold text-accent-contrast transition-all duration-300 ease-soft hover:brightness-110 active:scale-[0.99] disabled:pointer-events-none disabled:opacity-60"
+              className="focus-ring group mt-1 inline-flex h-14 items-center justify-center gap-3 rounded-full bg-accent px-7 text-destaque font-semibold text-accent-contrast transition-all duration-200 ease-soft hover:brightness-110 active:scale-[0.99] disabled:pointer-events-none disabled:opacity-60"
             >
               <span>{loading ? "Entrando" : "Entrar"}</span>
               {loading ? (
@@ -411,7 +411,7 @@ export function LoginForm() {
             <p className="text-corpo text-ink-mute">Não tem conta?</p>
             <Link
               href="/register"
-              className="focus-ring inline-flex h-14 items-center justify-center rounded-full border border-line px-7 text-destaque font-semibold text-ink transition-colors duration-300 ease-soft hover:border-accent"
+              className="focus-ring inline-flex h-14 items-center justify-center rounded-full border border-line px-7 text-destaque font-semibold text-ink transition-colors duration-200 ease-soft hover:border-accent"
             >
               Criar conta
             </Link>

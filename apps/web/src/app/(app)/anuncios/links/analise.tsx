@@ -25,6 +25,10 @@ export interface FunilPorLink {
   robos: number;
   repetidos: number;
   links: FunilDoLink[];
+  /** Cidades e estados de todos os links; ausentes na API anterior. */
+  locais?: { nome: string; total: number }[];
+  estados?: { uf: string; total: number }[];
+  semLocal?: number;
 }
 
 const inteiro = (n: number) => n.toLocaleString("pt-BR");

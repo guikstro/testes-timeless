@@ -42,7 +42,7 @@ const SIZES: Record<Size, string> = {
 const BASE =
   "focus-ring relative isolate inline-flex select-none items-center justify-center overflow-hidden " +
   "rounded-full font-medium transition-[transform,box-shadow,background-color,border-color,filter] " +
-  "duration-300 ease-soft active:scale-[0.97] active:duration-75";
+  "duration-200 ease-soft active:scale-[0.97] active:duration-75";
 
 /** A aparência de botão, para o raro elemento que não é `<button>` nem link. */
 export function estiloDeBotao(variant: Variant = "primary", size: Size = "md"): string {

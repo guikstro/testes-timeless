@@ -10,6 +10,7 @@ import { dataCompleta, tempoRelativo } from "@/lib/relative-time";
 import { AtualizaAoVivo } from "@/components/notifications/atualiza-ao-vivo";
 import { BarrasDoFunil, Funil, NotaDoQueFicouDeFora } from "../analise";
 import { contagem } from "@/lib/plural";
+import { DeOndeClicaram } from "../cidades";
 
 export const metadata = { title: "Link" };
 
@@ -26,6 +27,7 @@ interface Analise {
   /** Cidades dos cliques reais; ausente na API antiga. */
   locais?: { nome: string; total: number }[];
   semLocal?: number;
+  estados?: { uf: string; total: number }[];
   recentes: {
     id: string;
     quando: string;
@@ -101,7 +103,7 @@ export default async function PaginaDoLink({
         <CliquesPorDia porDia={analise.porDia} />
       </section>
 
-      <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-6 md:grid-cols-3">
         <section className="space-y-3">
           <h2 className="font-display text-lg font-semibold tracking-tight text-ink">Que horas clicam</h2>
           <PorHora porHora={analise.porHora} />
@@ -114,20 +116,9 @@ export default async function PaginaDoLink({
           <h2 className="font-display text-lg font-semibold tracking-tight text-ink">Aparelho</h2>
           <Distribuicao itens={analise.aparelhos} />
         </section>
-        <section className="space-y-3">
-          <h2 className="font-display text-lg font-semibold tracking-tight text-ink">De onde clicaram</h2>
-          {analise.locais && analise.locais.length > 0 ? (
-            <Distribuicao itens={analise.locais.slice(0, 6)} />
-          ) : (
-            <p className="text-corpo text-ink-mute">As cidades aparecem a partir dos próximos cliques.</p>
-          )}
-          {analise.locais?.length && analise.semLocal ? (
-            <p className="text-apoio text-ink-mute">
-              {analise.semLocal} {analise.semLocal === 1 ? "clique" : "cliques"} sem cidade (anteriores à medição ou não identificados).
-            </p>
-          ) : null}
-        </section>
       </div>
+
+      <DeOndeClicaram locais={analise.locais} estados={analise.estados} semLocal={analise.semLocal} />
 
       <section className="space-y-3">
         <div className="flex items-baseline justify-between gap-3">

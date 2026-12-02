@@ -18,7 +18,7 @@ export default function NotFound() {
         </p>
         <Link
           href="/"
-          className="focus-ring mt-6 inline-flex h-11 items-center rounded-full bg-ink px-5 text-corpo font-medium text-canvas shadow-subtle transition-all duration-300 ease-soft hover:shadow-card active:scale-[0.97]"
+          className="focus-ring mt-6 inline-flex h-11 items-center rounded-full bg-ink px-5 text-corpo font-medium text-canvas shadow-subtle transition-all duration-200 ease-soft hover:shadow-card active:scale-[0.97]"
         >
           Voltar ao início
         </Link>

@@ -27,7 +27,7 @@ export function Cartao({
   return (
     <Link
       href={href}
-      className="surface group flex flex-col gap-3.5 p-5 transition-all duration-300 ease-soft hover:-translate-y-0.5 hover:border-line/90 hover:shadow-lifted focus-ring"
+      className="surface group flex flex-col gap-3.5 p-5 transition-all duration-200 ease-soft hover:-translate-y-0.5 hover:border-line/90 hover:shadow-lifted focus-ring"
     >
       <div className="flex items-start justify-between gap-3">
         {/*
@@ -36,7 +36,7 @@ export function Cartao({
           tela apagariam o acento do produto.
         */}
         <span
-          className="inline-flex h-10 w-10 items-center justify-center rounded-xl ring-1 ring-inset transition-transform duration-300 ease-soft group-hover:scale-105"
+          className="inline-flex h-10 w-10 items-center justify-center rounded-xl ring-1 ring-inset transition-transform duration-200 ease-soft group-hover:scale-105"
           style={{ color: cor, backgroundColor: `${cor}1A`, borderColor: `${cor}33` }}
         >
           {logo}
@@ -51,7 +51,7 @@ export function Cartao({
 
       <div className="mt-auto flex items-center justify-between gap-3 border-t border-line/60 pt-3">
         <span className="min-w-0 truncate text-rotulo text-ink-mute">{detalhe}</span>
-        <span className="shrink-0 text-ink-mute transition-transform duration-300 ease-soft group-hover:translate-x-0.5 group-hover:text-ink">
+        <span className="shrink-0 text-ink-mute transition-transform duration-200 ease-soft group-hover:translate-x-0.5 group-hover:text-ink">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-3.5 w-3.5" aria-hidden>
             <path d="M5 12h14M13 6l6 6-6 6" />
           </svg>

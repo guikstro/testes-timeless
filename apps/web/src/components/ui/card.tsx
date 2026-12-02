@@ -17,7 +17,7 @@ export function Card({
       className={cn(
         "surface",
         interactive &&
-          "cursor-pointer transition-all duration-300 ease-soft hover:-translate-y-0.5 hover:border-line/70 hover:shadow-lifted",
+          "cursor-pointer transition-all duration-200 ease-soft hover:-translate-y-0.5 hover:border-line/70 hover:shadow-lifted",
         className,
       )}
       {...props}
