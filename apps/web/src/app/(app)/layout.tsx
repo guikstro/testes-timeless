@@ -6,6 +6,8 @@ import { ToastProvider } from "@/components/ui/toast";
 import { ApiRequestError } from "@/lib/api-client";
 import { sessaoAtual, SessaoAtual } from "@/lib/sessao";
 import { BrandStyle } from "@/components/brand-style";
+import { EstiloStyle } from "@/components/estilo-style";
+import { TemaDaConta } from "@/components/tema-da-conta";
 import { LivingBackground } from "@/components/living-background";
 import { AppNav } from "./app-nav";
 import { ImpersonationHairline } from "./impersonation-banner";
@@ -48,6 +50,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       {session.impersonating ? <ImpersonationHairline /> : null}
 
       <BrandStyle brandColor={session.organization.brandColor} />
+      <EstiloStyle estilo={session.organization.estilo ?? null} />
+      <TemaDaConta tema={session.user.tema} />
       <LivingBackground />
 
       <div className="flex flex-1">

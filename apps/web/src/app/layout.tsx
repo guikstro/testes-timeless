@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Bricolage_Grotesque, Instrument_Sans } from "next/font/google";
+import { Bricolage_Grotesque, Instrument_Sans, Newsreader } from "next/font/google";
 import { ThemeScript } from "@/components/theme-script";
 import "./globals.css";
 
@@ -11,6 +11,9 @@ import "./globals.css";
 // fonte de quase todo sistema.
 const textos = Instrument_Sans({ subsets: ["latin"], display: "swap", variable: "--font-sans" });
 const titulos = Bricolage_Grotesque({ subsets: ["latin"], display: "swap", variable: "--font-display" });
+// Serifa dos títulos no estilo Editorial. `preload: false`: só quem escolhe
+// esse estilo baixa a fonte.
+const serifa = Newsreader({ subsets: ["latin"], display: "swap", variable: "--font-serif", preload: false });
 
 export const metadata: Metadata = {
   title: { default: "Timeless", template: "%s | Timeless" },
@@ -22,7 +25,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-BR" className={`${textos.variable} ${titulos.variable}`} suppressHydrationWarning>
+    <html lang="pt-BR" className={`${textos.variable} ${titulos.variable} ${serifa.variable}`} suppressHydrationWarning>
       <head>
         <ThemeScript />
       </head>

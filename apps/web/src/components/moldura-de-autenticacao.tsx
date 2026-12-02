@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { Marca } from "@/components/marca";
+import { CabecalhoDaMarca } from "@/components/cabecalho-da-marca";
 
 /**
  * A moldura das telas de entrada.
@@ -16,7 +16,10 @@ export function MolduraDeAutenticacao({
   descricao,
   children,
   rodape,
+  marca,
 }: {
+  /** A marca do cliente, quando a pessoa chega por um convite dele. */
+  marca?: { nome: string; logoUrl: string | null; brandColor: string | null; estilo: string | null } | null;
   titulo: string;
   descricao: string;
   children: React.ReactNode;
@@ -31,10 +34,7 @@ export function MolduraDeAutenticacao({
       </div>
 
       <header className="relative z-10 flex items-center justify-between">
-        <p className="flex items-center gap-2.5 text-apoio font-medium text-ink-mute">
-          <Marca tamanho={16} className="shrink-0 text-accent" />
-          Timeless
-        </p>
+        <CabecalhoDaMarca marca={marca} />
         <ThemeToggle />
       </header>
 

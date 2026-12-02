@@ -76,15 +76,26 @@ export class ConvitesService implements OnModuleDestroy {
   }
 
   /** O que a página do convite mostra antes de a pessoa criar a senha. */
-  async le(token: string): Promise<{ organizacao: string; email: string; contaExiste: boolean }> {
+  async le(token: string): Promise<{
+    organizacao: string;
+    email: string;
+    contaExiste: boolean;
+    marca: { logoUrl: string | null; brandColor: string | null; estilo: string | null };
+  }> {
     const dados = await this.dados(token, false);
     const organizacao = await this.prisma.organization.findFirst({
       where: { id: dados.organizationId, deletedAt: null },
-      select: { name: true },
+      select: { name: true, logoUrl: true, brandColor: true, estilo: true },
     });
     if (!organizacao) throw invalido();
     const conta = await this.prisma.user.findUnique({ where: { email: dados.email }, select: { id: true } });
-    return { organizacao: organizacao.name, email: dados.email, contaExiste: Boolean(conta) };
+    return {
+      organizacao: organizacao.name,
+      email: dados.email,
+      contaExiste: Boolean(conta),
+      // Quem chega pelo convite vê a marca de quem convidou, não a da Timeless.
+      marca: { logoUrl: organizacao.logoUrl, brandColor: organizacao.brandColor, estilo: organizacao.estilo },
+    };
   }
 
   async aceita(token: string, nome: string, senha: string, contexto?: ContextoDoCliente) {

@@ -6,7 +6,14 @@ import { BOTAO, CAMPO, LinkDaEntrada, MolduraDeAutenticacao } from "@/components
 
 type Convite =
   | { fase: "carregando" }
-  | { fase: "valido"; organizacao: string; email: string; contaExiste: boolean }
+  | {
+      fase: "valido";
+      organizacao: string;
+      email: string;
+      contaExiste: boolean;
+      /** Ausente na API anterior à Fase 4C. */
+      marca?: { logoUrl: string | null; brandColor: string | null; estilo: string | null };
+    }
   | { fase: "invalido"; mensagem: string };
 
 const rotulo = "mb-1.5 block text-apoio font-medium text-ink-mute";
@@ -26,7 +33,7 @@ export function AceitaConvite({ token }: { token: string }) {
         const corpo = await resposta.json().catch(() => null);
         setConvite(
           resposta.ok && corpo
-            ? { fase: "valido", organizacao: corpo.organizacao, email: corpo.email, contaExiste: Boolean(corpo.contaExiste) }
+            ? { fase: "valido", organizacao: corpo.organizacao, email: corpo.email, contaExiste: Boolean(corpo.contaExiste), marca: corpo.marca }
             : { fase: "invalido", mensagem: corpo?.message ?? "Este convite é inválido ou já venceu." },
         );
       })
@@ -92,6 +99,7 @@ export function AceitaConvite({ token }: { token: string }) {
   if (convite.fase === "valido" && convite.contaExiste) {
     return (
       <MolduraDeAutenticacao
+        marca={convite.marca ? { nome: convite.organizacao, ...convite.marca } : null}
         rodape={<LinkDaEntrada pergunta="Esqueceu a senha?" acao="Entrar e recuperar" />}
         titulo={`Acesso a ${convite.organizacao}`}
         descricao={`Você já tem conta com ${convite.email}. Digite a senha dela para aceitar.`}
@@ -156,7 +164,11 @@ export function AceitaConvite({ token }: { token: string }) {
   }
 
   return (
-    <MolduraDeAutenticacao rodape={<LinkDaEntrada pergunta="Já criou sua senha?" acao="Entrar" />} titulo={`Acesso a ${convite.organizacao}`} descricao={`Crie sua senha para entrar como ${convite.email}.`}>
+    <MolduraDeAutenticacao
+      marca={convite.fase === "valido" && convite.marca ? { nome: convite.organizacao, ...convite.marca } : null}
+      rodape={<LinkDaEntrada pergunta="Já criou sua senha?" acao="Entrar" />}
+      titulo={`Acesso a ${convite.organizacao}`}
+      descricao={`Crie sua senha para entrar como ${convite.email}.`}>
       <form onSubmit={enviar} className="mt-10 flex flex-col gap-7">
         <div>
           <label htmlFor="nome" className={rotulo}>

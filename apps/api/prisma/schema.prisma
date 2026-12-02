@@ -112,6 +112,10 @@ model Organization {
    * Cor de acento em hex (#RRGGBB). Null usa o acento padrão do produto.
    */
   brandColor String? @map("brand_color")
+  /**
+   * Estilo visual do painel: "tech", "editorial" ou "quente". Nulo é "tech".
+   */
+  estilo     String? @map("estilo")
 
   /**
    * Nomes das ações de conversão no Google Ads, para a exportação offline.
@@ -131,7 +135,7 @@ model Organization {
    * Desligado por padrão de propósito: ligar muda como todo histórico é lido,
    * e essa é uma decisão de quem usa, não um padrão que se herda sem saber.
    */
-  expedienteAtivo  Boolean @default(false) @map("expediente_ativo")
+  expedienteAtivo         Boolean @default(false) @map("expediente_ativo")
   /**
    * Venda detectada na conversa com confiança alta conta como confirmada (true) ou vai para a fila de revisão em Vendas (false).
    * Ligado por padrão para não mudar o que os clientes já tinham: a frase de venda confirmava a venda, levava o lead a Ganho e mandava o Purchase à Meta. Quem quer conferir antes desliga.
@@ -141,21 +145,21 @@ model Organization {
    * Manda o resumo da semana toda segunda de manhã: no sino, no celular e por e-mail ao dono.
    * Desligado por padrão: ninguém recebe e-mail novo sem alguém ter pedido.
    */
-  relatorioSemanal Boolean @default(false) @map("relatorio_semanal")
+  relatorioSemanal        Boolean @default(false) @map("relatorio_semanal")
   /**
    * Empresa de exemplo, com dados inventados, para mostrar o sistema em reunião de venda.
    * Fica fora da lista de clientes e do painel, qualquer pessoa da equipe entra, e é recriada quando envelhece.
    */
-  demonstracao Boolean @default(false) @map("demonstracao")
+  demonstracao            Boolean @default(false) @map("demonstracao")
   /**
    * Dias atendidos. 0 é domingo, como no Date do JavaScript.
    */
-  expedienteDias   Int[]   @default([1, 2, 3, 4, 5]) @map("expediente_dias")
+  expedienteDias          Int[]   @default([1, 2, 3, 4, 5]) @map("expediente_dias")
   /**
    * Minutos desde a meia-noite, no fuso da organização.
    */
-  expedienteInicio Int     @default(540) @map("expediente_inicio")
-  expedienteFim    Int     @default(1080) @map("expediente_fim")
+  expedienteInicio        Int     @default(540) @map("expediente_inicio")
+  expedienteFim           Int     @default(1080) @map("expediente_fim")
 
   /**
    * Quem vira lead quando escreve no WhatsApp conectado.
@@ -213,10 +217,10 @@ model Organization {
 }
 
 model User {
-  id           String        @id @default(uuid())
-  email        String        @unique
-  passwordHash String        @map("password_hash")
-  name         String
+  id              String        @id @default(uuid())
+  email           String        @unique
+  passwordHash    String        @map("password_hash")
+  name            String
   /**
    * Fase 9: nível do operador da plataforma (nós), não do cliente. É um eixo
    * ACIMA de `MembershipRole`, que só vale dentro de uma organização — um
@@ -225,17 +229,25 @@ model User {
    * `null` significa "usuário comum", que é o caso da esmagadora maioria:
    * ser operador é a exceção, e nunca é concedido por cadastro público.
    */
-  platformRole PlatformRole? @map("platform_role")
+  platformRole    PlatformRole? @map("platform_role")
   /**
    * Quando aceitou os termos de uso e a política de privacidade, e qual
    * versão deles. Nulo para quem entrou antes de existir o aceite ou por
    * convite: o registro é a prova do consentimento que a LGPD pede.
    */
-  termosAceitosEm DateTime? @map("termos_aceitos_em")
-  versaoDosTermos String?   @map("versao_dos_termos")
-  createdAt    DateTime      @default(now()) @map("created_at")
-  updatedAt    DateTime      @updatedAt @map("updated_at")
-  deletedAt    DateTime?     @map("deleted_at")
+  termosAceitosEm DateTime?     @map("termos_aceitos_em")
+  versaoDosTermos String?       @map("versao_dos_termos")
+  /**
+   * Foto de perfil, servida por /uploads como a logo. Nula mostra a inicial.
+   */
+  avatarUrl       String?       @map("avatar_url")
+  /**
+   * Tema escolhido pela pessoa: "claro", "escuro" ou "sistema". Nulo segue o aparelho.
+   */
+  tema            String?       @map("tema")
+  createdAt       DateTime      @default(now()) @map("created_at")
+  updatedAt       DateTime      @updatedAt @map("updated_at")
+  deletedAt       DateTime?     @map("deleted_at")
 
   memberships         Membership[]
   clientesQueAtendo   OperadorDoCliente[]
@@ -415,9 +427,9 @@ model TrackingClick {
    * De onde a pessoa clicou, pelo IP no momento do clique. O IP em si nunca
    * é gravado: fica só a cidade, o estado e o país.
    */
-  cidade String?
-  estado String?
-  pais   String?
+  cidade         String?
+  estado         String?
+  pais           String?
 
   utmSource   String? @map("utm_source")
   utmMedium   String? @map("utm_medium")
@@ -638,13 +650,13 @@ model Lead {
    * (Fase 1 da reestruturação). É a base de "conversas de anúncio" e do
    * custo por conversa: só anúncio e link rastreável entram nessa conta.
    */
-  origem          OrigemDoContato @default(DESCONHECIDO)
+  origem                OrigemDoContato        @default(DESCONHECIDO)
   /// Origem que a IA sugere para um contato sem rastreio. Só uma sugestão: nunca entra nas métricas sozinha.
-  origemSugerida  OrigemDoContato? @map("origem_sugerida")
+  origemSugerida        OrigemDoContato?       @map("origem_sugerida")
   /// Contato que não entra em nenhum número do painel (não é lead, já era contato, arquivado).
-  foraDasMetricas        Boolean              @default(false) @map("fora_das_metricas")
-  motivoForaDasMetricas  MotivoForaDasMetricas? @map("motivo_fora_das_metricas")
-  foraDasMetricasEm      DateTime?            @map("fora_das_metricas_em")
+  foraDasMetricas       Boolean                @default(false) @map("fora_das_metricas")
+  motivoForaDasMetricas MotivoForaDasMetricas? @map("motivo_fora_das_metricas")
+  foraDasMetricasEm     DateTime?              @map("fora_das_metricas_em")
 
   /**
    * Acompanhamento: quem cuida do lead e o que vem a seguir. O responsável é
@@ -667,8 +679,8 @@ model Lead {
   attribution      Attribution?
   sales            Sale[]
   email            String?
-  unitId           String? @map("unit_id")
-  unit             Unit? @relation(fields: [unitId], references: [id])
+  unitId           String?           @map("unit_id")
+  unit             Unit?             @relation(fields: [unitId], references: [id])
   conversionEvents ConversionEvent[]
   notifications    Notification[]
 
@@ -682,15 +694,15 @@ model Lead {
 
 model Conversation {
   coverage             ConversationCoverage @default(UNKNOWN)
-  id                   String   @id @default(uuid())
-  organizationId       String   @map("organization_id")
-  leadId               String   @map("lead_id")
-  whatsappConnectionId String   @map("whatsapp_connection_id")
-  startedAt            DateTime @default(now()) @map("started_at")
-  lastMessageAt        DateTime @default(now()) @map("last_message_at")
+  id                   String               @id @default(uuid())
+  organizationId       String               @map("organization_id")
+  leadId               String               @map("lead_id")
+  whatsappConnectionId String               @map("whatsapp_connection_id")
+  startedAt            DateTime             @default(now()) @map("started_at")
+  lastMessageAt        DateTime             @default(now()) @map("last_message_at")
   /// Quando o histórico desta conversa foi pedido ao celular (recuperação das respostas antigas).
-  historyRequestedAt   DateTime? @map("history_requested_at")
-  createdAt            DateTime @default(now()) @map("created_at")
+  historyRequestedAt   DateTime?            @map("history_requested_at")
+  createdAt            DateTime             @default(now()) @map("created_at")
 
   organization       Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   lead               Lead               @relation(fields: [leadId], references: [id], onDelete: Cascade)
@@ -738,7 +750,7 @@ enum OutboundStatus {
 }
 
 model Message {
-  source         MessageSource @default(PROVIDER)
+  source         MessageSource    @default(PROVIDER)
   author         String?
   id             String           @id @default(uuid())
   conversationId String           @map("conversation_id")
@@ -893,58 +905,58 @@ enum ClassifierType {
 }
 
 model Sale {
-  id                String         @id @default(uuid())
-  organizationId    String         @map("organization_id")
+  id                  String                 @id @default(uuid())
+  organizationId      String                 @map("organization_id")
   /**
    * A customer may buy repeatedly; a sale can also await lead identification.
    */
-  leadId            String?        @map("lead_id")
-  unitId            String?        @map("unit_id")
-  sourceId          String?        @map("source_id")
-  externalId        String?        @map("external_id")
-  status            SaleStatus     @default(POSSIBLE)
-  currency          String         @default("BRL")
-  confidence        Float?
-  confirmationSource SaleConfirmationSource @default(CONVERSATION) @map("confirmation_source")
-  confirmedAt       DateTime?      @map("confirmed_at")
-  rejectedAt        DateTime?      @map("rejected_at")
-  cancelledAt       DateTime?      @map("cancelled_at")
-  occurredAt        DateTime?      @map("occurred_at")
-  needsReview       Boolean        @default(false) @map("needs_review")
-  conflicts         Json?
-  attributionSnapshot Json?        @map("attribution_snapshot")
-  customerName      String?        @map("customer_name")
-  customerPhone     String?        @map("customer_phone")
-  product           String?
-  notes             String?
-  lossReason        String?        @map("loss_reason")
+  leadId              String?                @map("lead_id")
+  unitId              String?                @map("unit_id")
+  sourceId            String?                @map("source_id")
+  externalId          String?                @map("external_id")
+  status              SaleStatus             @default(POSSIBLE)
+  currency            String                 @default("BRL")
+  confidence          Float?
+  confirmationSource  SaleConfirmationSource @default(CONVERSATION) @map("confirmation_source")
+  confirmedAt         DateTime?              @map("confirmed_at")
+  rejectedAt          DateTime?              @map("rejected_at")
+  cancelledAt         DateTime?              @map("cancelled_at")
+  occurredAt          DateTime?              @map("occurred_at")
+  needsReview         Boolean                @default(false) @map("needs_review")
+  conflicts           Json?
+  attributionSnapshot Json?                  @map("attribution_snapshot")
+  customerName        String?                @map("customer_name")
+  customerPhone       String?                @map("customer_phone")
+  product             String?
+  notes               String?
+  lossReason          String?                @map("loss_reason")
   /**
    * Cents, never float (Section 48). Null until a value can be confirmed — never guessed (Section 109).
    */
-  amountCents       Int?           @map("amount_cents")
-  classifierType    ClassifierType @map("classifier_type")
+  amountCents         Int?                   @map("amount_cents")
+  classifierType      ClassifierType         @map("classifier_type")
   /**
    * The message whose trigger phrase caused this, when detected automatically.
    */
-  evidenceMessageId String?        @map("evidence_message_id")
-  detectedAt        DateTime       @map("detected_at")
-  createdAt         DateTime       @default(now()) @map("created_at")
-  updatedAt         DateTime       @updatedAt @map("updated_at")
-  deletedAt         DateTime?      @map("deleted_at")
+  evidenceMessageId   String?                @map("evidence_message_id")
+  detectedAt          DateTime               @map("detected_at")
+  createdAt           DateTime               @default(now()) @map("created_at")
+  updatedAt           DateTime               @updatedAt @map("updated_at")
+  deletedAt           DateTime?              @map("deleted_at")
 
-  organization    Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  lead            Lead?        @relation(fields: [leadId], references: [id], onDelete: SetNull)
-  unit            Unit?        @relation(fields: [unitId], references: [id])
-  source          SalesSource? @relation(fields: [sourceId], references: [id])
-  evidence        SaleEvidence[]
+  organization     Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  lead             Lead?             @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  unit             Unit?             @relation(fields: [unitId], references: [id])
+  source           SalesSource?      @relation(fields: [sourceId], references: [id])
+  evidence         SaleEvidence[]
   conversionEvents ConversionEvent[]
-  externalDeals   ExternalDeal[]
-  evidenceMessage Message?     @relation(fields: [evidenceMessageId], references: [id])
+  externalDeals    ExternalDeal[]
+  evidenceMessage  Message?          @relation(fields: [evidenceMessageId], references: [id])
 
+  @@unique([sourceId, externalId])
   @@index([organizationId])
   @@index([organizationId, status, occurredAt])
   @@index([leadId])
-  @@unique([sourceId, externalId])
   @@map("sales")
 }
 
@@ -999,79 +1011,83 @@ enum MessageSource {
 }
 
 model Unit {
-  id String @id @default(uuid())
-  organizationId String @map("organization_id")
-  name String
-  code String
-  active Boolean @default(true)
-  timezone String?
-  address String?
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
-  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  sales Sale[]
-  leads Lead[]
-  sources SalesSource[]
+  id             String        @id @default(uuid())
+  organizationId String        @map("organization_id")
+  name           String
+  code           String
+  active         Boolean       @default(true)
+  timezone       String?
+  address        String?
+  createdAt      DateTime      @default(now()) @map("created_at")
+  updatedAt      DateTime      @updatedAt @map("updated_at")
+  organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  sales          Sale[]
+  leads          Lead[]
+  sources        SalesSource[]
+
   @@unique([organizationId, code])
   @@map("units")
 }
 
 model SalesSource {
-  id String @id @default(uuid())
-  organizationId String @map("organization_id")
-  unitId String? @map("unit_id")
-  name String
-  type SaleConfirmationSource @default(API)
-  credentialHash String? @unique @map("credential_hash")
-  credentialPrefix String? @map("credential_prefix")
-  revokedAt DateTime? @map("revoked_at")
-  lastEventAt DateTime? @map("last_event_at")
-  lastSuccessAt DateTime? @map("last_success_at")
-  lastError String? @map("last_error")
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
-  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  unit Unit? @relation(fields: [unitId], references: [id])
-  sales Sale[]
-  identities ExternalIdentity[]
-  deals ExternalDeal[]
+  id               String                 @id @default(uuid())
+  organizationId   String                 @map("organization_id")
+  unitId           String?                @map("unit_id")
+  name             String
+  type             SaleConfirmationSource @default(API)
+  credentialHash   String?                @unique @map("credential_hash")
+  credentialPrefix String?                @map("credential_prefix")
+  revokedAt        DateTime?              @map("revoked_at")
+  lastEventAt      DateTime?              @map("last_event_at")
+  lastSuccessAt    DateTime?              @map("last_success_at")
+  lastError        String?                @map("last_error")
+  createdAt        DateTime               @default(now()) @map("created_at")
+  updatedAt        DateTime               @updatedAt @map("updated_at")
+  organization     Organization           @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  unit             Unit?                  @relation(fields: [unitId], references: [id])
+  sales            Sale[]
+  identities       ExternalIdentity[]
+  deals            ExternalDeal[]
+
   @@index([organizationId])
   @@map("sales_sources")
 }
 
 model SaleEvidence {
-  sequence Int @default(autoincrement())
-  sourceId String? @map("source_id")
-  id String @id @default(uuid())
-  organizationId String @map("organization_id")
-  saleId String @map("sale_id")
-  type SaleEvidenceType
-  source SaleConfirmationSource
-  eventKey String @map("event_key")
-  fingerprint String
-  actorId String? @map("actor_id")
-  status SaleStatus
-  confidence Float?
-  valueCents Int? @map("value_cents")
-  currency String
-  payload Json?
-  occurredAt DateTime @map("occurred_at")
-  createdAt DateTime @default(now()) @map("created_at")
-  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  sale Sale @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  sequence       Int                    @default(autoincrement())
+  sourceId       String?                @map("source_id")
+  id             String                 @id @default(uuid())
+  organizationId String                 @map("organization_id")
+  saleId         String                 @map("sale_id")
+  type           SaleEvidenceType
+  source         SaleConfirmationSource
+  eventKey       String                 @map("event_key")
+  fingerprint    String
+  actorId        String?                @map("actor_id")
+  status         SaleStatus
+  confidence     Float?
+  valueCents     Int?                   @map("value_cents")
+  currency       String
+  payload        Json?
+  occurredAt     DateTime               @map("occurred_at")
+  createdAt      DateTime               @default(now()) @map("created_at")
+  organization   Organization           @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  sale           Sale                   @relation(fields: [saleId], references: [id], onDelete: Cascade)
+
   @@unique([organizationId, eventKey])
   @@index([saleId, occurredAt])
   @@map("sale_evidence")
 }
 
 model ExternalIdentity {
-  id String @id @default(uuid())
-  organizationId String @map("organization_id")
-  sourceId String @map("source_id")
-  externalId String @map("external_id")
-  leadId String @map("lead_id")
-  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  source SalesSource @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  id             String       @id @default(uuid())
+  organizationId String       @map("organization_id")
+  sourceId       String       @map("source_id")
+  externalId     String       @map("external_id")
+  leadId         String       @map("lead_id")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  source         SalesSource  @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+
   @@unique([sourceId, externalId])
   @@index([organizationId, leadId])
   @@map("external_identities")
@@ -1079,25 +1095,26 @@ model ExternalIdentity {
 
 // Normalized external opportunity/order, independent of a vendor payload.
 model ExternalDeal {
-  id String @id @default(uuid())
-  organizationId String @map("organization_id")
-  sourceId String @map("source_id")
-  externalId String @map("external_id")
-  saleId String @map("sale_id")
-  status String
-  provider String
-  pipeline String?
-  stage String?
-  ownerExternalId String? @map("owner_external_id")
-  ownerName String? @map("owner_name")
-  valueCents Int? @map("value_cents")
-  currency String
-  lastSyncedAt DateTime @default(now()) @map("last_synced_at")
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
-  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  source SalesSource @relation(fields: [sourceId], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  sale Sale @relation(fields: [saleId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  id              String       @id @default(uuid())
+  organizationId  String       @map("organization_id")
+  sourceId        String       @map("source_id")
+  externalId      String       @map("external_id")
+  saleId          String       @map("sale_id")
+  status          String
+  provider        String
+  pipeline        String?
+  stage           String?
+  ownerExternalId String?      @map("owner_external_id")
+  ownerName       String?      @map("owner_name")
+  valueCents      Int?         @map("value_cents")
+  currency        String
+  lastSyncedAt    DateTime     @default(now()) @map("last_synced_at")
+  createdAt       DateTime     @default(now()) @map("created_at")
+  updatedAt       DateTime     @updatedAt @map("updated_at")
+  organization    Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  source          SalesSource  @relation(fields: [sourceId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  sale            Sale         @relation(fields: [saleId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
   @@unique([sourceId, externalId])
   @@index([organizationId, saleId])
   @@map("external_deals")
@@ -1312,6 +1329,7 @@ model MetaConnection {
    * completamente o sentido.
    */
   /**
+   * /**
    * /**
    * /**
    * /**
@@ -1640,32 +1658,32 @@ model AdInsight {
  * Uma por cliente; gerar outra invalida a anterior.
  */
 model GoogleAdsConexao {
-  id             String    @id @default(uuid())
-  organizationId String    @unique @map("organization_id")
-  chaveHash      String    @unique @map("chave_hash")
+  id                  String    @id @default(uuid())
+  organizationId      String    @unique @map("organization_id")
+  chaveHash           String    @unique @map("chave_hash")
   /**
    * A conta que mandou o primeiro envio. Outra conta com a mesma chave é recusada.
    */
-  customerId     String?   @map("customer_id")
-  nomeDaConta    String?   @map("nome_da_conta")
-  moeda          String?
-  criadaEm       DateTime  @default(now()) @map("criada_em")
-  ultimoEnvioEm  DateTime? @map("ultimo_envio_em")
+  customerId          String?   @map("customer_id")
+  nomeDaConta         String?   @map("nome_da_conta")
+  moeda               String?
+  criadaEm            DateTime  @default(now()) @map("criada_em")
+  ultimoEnvioEm       DateTime? @map("ultimo_envio_em")
   /**
    * A versão do script que enviou por último. Script antigo não manda
    * ligações nem rotas, e a tela avisa para gerar de novo.
    */
-  versaoDoScript Int?      @map("versao_do_script")
+  versaoDoScript      Int?      @map("versao_do_script")
   /**
    * O que cada parte nova do script conseguiu ler no último envio, como
    * `{ "ligacoes": "ok", "acoesLocais": "falhou: ..." }`. É o que separa
    * "zero ligações" de "não deu para medir ligações".
    */
-  partesDoScript Json?     @map("partes_do_script")
+  partesDoScript      Json?     @map("partes_do_script")
   /**
    * O primeiro dia que o script já cobriu: antes dele, a conta não tem dado do Google aqui. É o que impede comparar um mês inteiro com um mês que só tem os últimos dias.
    */
-  cobertoDesde   DateTime? @map("coberto_desde") @db.Date
+  cobertoDesde        DateTime? @map("coberto_desde") @db.Date
   /**
    * Quando o script terminou de mandar o histórico (13 meses). Nulo: ainda não chegou; o script da versão 3 manda na próxima rodada.
    */
@@ -1752,25 +1770,25 @@ enum ConversionEventStatus {
  * why a PURCHASE row is never created with a null valueCents.
  */
 model ConversionEvent {
-  saleId         String? @map("sale_id")
-  sale           Sale? @relation(fields: [saleId], references: [id])
-  deduplicationKey String @unique @map("deduplication_key")
-  id             String                @id @default(uuid())
-  organizationId String                @map("organization_id")
-  leadId         String                @map("lead_id")
-  type           ConversionEventType
-  status         ConversionEventStatus @default(PENDING)
+  saleId           String?               @map("sale_id")
+  sale             Sale?                 @relation(fields: [saleId], references: [id])
+  deduplicationKey String                @unique @map("deduplication_key")
+  id               String                @id @default(uuid())
+  organizationId   String                @map("organization_id")
+  leadId           String                @map("lead_id")
+  type             ConversionEventType
+  status           ConversionEventStatus @default(PENDING)
   /**
    * Cents, never float (Section 48). Only set for PURCHASE.
    */
-  valueCents     Int?                  @map("value_cents")
-  currency       String?
-  occurredAt     DateTime              @map("occurred_at")
-  sentAt         DateTime?             @map("sent_at")
-  lastError      String?               @map("last_error")
-  attempts       Int                   @default(0)
-  createdAt      DateTime              @default(now()) @map("created_at")
-  updatedAt      DateTime              @updatedAt @map("updated_at")
+  valueCents       Int?                  @map("value_cents")
+  currency         String?
+  occurredAt       DateTime              @map("occurred_at")
+  sentAt           DateTime?             @map("sent_at")
+  lastError        String?               @map("last_error")
+  attempts         Int                   @default(0)
+  createdAt        DateTime              @default(now()) @map("created_at")
+  updatedAt        DateTime              @updatedAt @map("updated_at")
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   lead         Lead         @relation(fields: [leadId], references: [id], onDelete: Cascade)
@@ -2029,7 +2047,9 @@ model OperadorDoCliente {
   @@map("operadores_do_cliente")
 }
 
-/** O que a campanha ou o negócio quer: vender, trazer gente à loja, ser visto. */
+/**
+ * O que a campanha ou o negócio quer: vender, trazer gente à loja, ser visto.
+ */
 enum ObjetivoDoNegocio {
   VENDAS
   PRESENCA_LOCAL
@@ -2038,7 +2058,6 @@ enum ObjetivoDoNegocio {
 
 /**
  * O contexto do negócio de cada cliente, para a análise da IA.
- *
  * Preenchido por quem cuida da conta, e não deduzido do nicho: uma cafeteria
  * pode vender online, trazer gente à loja e crescer a audiência ao mesmo
  * tempo. O objetivo de cada campanha continua valendo para ela; o perfil dá
@@ -2058,7 +2077,9 @@ model PerfilDoNegocio {
   metaCustoPorVendaCentavos Int?                @map("meta_custo_por_venda_centavos")
   metaReceitaMensalCentavos Int?                @map("meta_receita_mensal_centavos")
   cicloDeVendaDias          Int?                @map("ciclo_de_venda_dias")
-  /** Margem sobre a venda, de 0 a 100. Só com ela dá para falar de lucro. */
+  /**
+   * Margem sobre a venda, de 0 a 100. Só com ela dá para falar de lucro.
+   */
   margemPercentual          Int?                @map("margem_percentual")
   custoMedioCentavos        Int?                @map("custo_medio_centavos")
   atualizadoEm              DateTime            @updatedAt @map("atualizado_em")

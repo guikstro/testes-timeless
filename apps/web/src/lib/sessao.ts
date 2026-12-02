@@ -3,8 +3,16 @@ import { apiFetch } from "./api-client";
 import type { Foco } from "./foco";
 
 export interface SessaoAtual {
-  user: { id: string; name: string; email: string; platformRole: "SUPPORT" | "ADMIN" | null };
-  organization: { id: string; name: string; logoUrl: string | null; brandColor: string | null; foco: Foco };
+  user: {
+    id: string;
+    name: string;
+    email: string;
+    platformRole: "SUPPORT" | "ADMIN" | null;
+    /** Ausentes na API anterior à Fase 4C. */
+    avatarUrl?: string | null;
+    tema?: "claro" | "escuro" | "sistema" | null;
+  };
+  organization: { id: string; name: string; logoUrl: string | null; brandColor: string | null; estilo?: string | null; foco: Foco };
   impersonating: boolean;
   /** Meta conectada e sincronizando. Sem ela, nada da Meta nas telas de resultado. */
   metaEmUso?: boolean;

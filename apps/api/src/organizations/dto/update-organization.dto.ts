@@ -1,4 +1,4 @@
-import { ArrayMaxSize, ArrayUnique, IsArray, IsBoolean, IsHexColor, IsInt, IsOptional, IsString, IsUrl, Max, MaxLength, Min, ValidateIf } from "class-validator";
+import { ArrayMaxSize, ArrayUnique, IsArray, IsBoolean, IsHexColor, IsIn, IsInt, IsOptional, IsString, IsUrl, Max, MaxLength, Min, ValidateIf } from "class-validator";
 import { Type } from "class-transformer";
 import { EhFusoConhecido } from "../../common/validation/eh-fuso-conhecido";
 
@@ -32,6 +32,11 @@ export class UpdateOrganizationDto {
   @ValidateIf((_, value) => value !== "")
   @IsHexColor()
   brandColor?: string;
+
+  /** Estilo visual do painel. String vazia volta ao padrão (tech). */
+  @IsOptional()
+  @IsIn(["tech", "editorial", "quente", ""])
+  estilo?: string;
 
   /**
    * Nomes das ações de conversão no Google Ads. String vazia limpa o campo,
