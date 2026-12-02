@@ -1,7 +1,9 @@
-import { BadRequestException, Injectable, Logger } from "@nestjs/common";
+import { BadRequestException, Injectable } from "@nestjs/common";
 import { MetricasService } from "../metricas/metricas.service";
 import { hojeLocal, inicioDoDia } from "../common/tempo";
 import { PrismaService } from "../common/prisma/prisma.service";
+import { ChatService, ConsultaFeita, MensagemDoChat } from "../ia/chat.service";
+import { MotivoDeIaIndisponivel } from "../ia/ia.service";
 
 /**
  * A barra de perguntas ("estilo ChatGPT") com RAG gratuito.
@@ -9,8 +11,10 @@ import { PrismaService } from "../common/prisma/prisma.service";
  * 1. Recupera (R): busca de texto em português do próprio Postgres nas
  *    mensagens, nos leads e nos links, mais os números do período. Sem
  *    serviço pago e sem banco vetorial: o índice GIN da migration resolve.
- * 2. Gera (G), opcional: com GEMINI_API_KEY (camada grátis do Google AI
- *    Studio), o Gemini escreve a resposta usando só o que foi recuperado.
+ * 2. Responde (Fase 5): o chat da IA (`ia/chat.service.ts`) consulta a
+ *    camada de métricas por funções. Os trechos de mensagens, nomes e
+ *    telefones achados aqui aparecem só para quem pergunta: nunca vão para a
+ *    IA, que roda na camada grátis do Gemini.
  *    Sem a chave, a barra mostra os achados e os números, sem texto da IA.
  */
 
@@ -26,6 +30,10 @@ export interface RespostaDaBusca {
   pergunta: string;
   resposta: string | null;
   iaLigada: boolean;
+  /** Por que a IA não respondeu, quando não respondeu. */
+  motivo: MotivoDeIaIndisponivel | null;
+  /** Os números que a IA consultou, para conferir a resposta. */
+  consultas: ConsultaFeita[];
   numeros: Numeros;
   achados: Achado[];
 }
@@ -63,31 +71,15 @@ export function termosDeNome(pergunta: string): string[] {
     .slice(0, 5);
 }
 
-/** O texto que vai para o Gemini: só o contexto recuperado, nada além. */
-export function montaContexto(numeros: Numeros, achados: Achado[]): string {
-  const linhas = [
-    `Leads nos últimos 7 dias: ${numeros.leads7}. Nos últimos 30 dias: ${numeros.leads30}.`,
-    `Qualificados (30 dias): ${numeros.qualificados30}. Viraram clientes (30 dias): ${numeros.clientes30}.`,
-    `Conversas de anúncio (30 dias): ${numeros.conversasDeAnuncio30}. Investido (30 dias): R$ ${(numeros.investido30Centavos / 100).toFixed(2)}.` +
-      (numeros.custoPorConversa30Centavos !== null ? ` Custo por conversa de anúncio: R$ ${(numeros.custoPorConversa30Centavos / 100).toFixed(2)}.` : ""),
-    "Links rastreáveis (cliques e leads de todo o período):",
-    ...numeros.porLink.map((l) => `- ${l.nome}${l.campanha ? ` (campanha ${l.campanha})` : ""}: ${l.cliques} cliques, ${l.leads} leads`),
-    "Trechos encontrados:",
-    ...achados.map((a) => `- [${a.tipo}] ${a.titulo}${a.quando ? ` em ${a.quando}` : ""}: ${a.trecho}`),
-  ];
-  return linhas.join("\n");
-}
-
 @Injectable()
 export class BuscaService {
-  private readonly logger = new Logger(BuscaService.name);
-
   constructor(
     private readonly prisma: PrismaService,
     private readonly metricas: MetricasService,
+    private readonly chat: ChatService,
   ) {}
 
-  async pergunta(organizationId: string, entrada: unknown): Promise<RespostaDaBusca> {
+  async pergunta(organizationId: string, entrada: unknown, historico: MensagemDoChat[] = []): Promise<RespostaDaBusca> {
     const pergunta = typeof entrada === "string" ? entrada.trim().slice(0, LIMITE_DA_PERGUNTA) : "";
     if (pergunta.length < 2) throw new BadRequestException("Escreva uma pergunta.");
 
@@ -98,9 +90,16 @@ export class BuscaService {
       this.links(organizationId, pergunta),
     ]);
     const achados = [...leads, ...links, ...mensagens];
-    const chave = process.env.GEMINI_API_KEY?.trim();
-    const resposta = chave ? await this.gera(chave, pergunta, montaContexto(numeros, achados)) : null;
-    return { pergunta, resposta, iaLigada: !!chave, numeros, achados };
+    const chat = await this.chat.conversa(organizationId, pergunta, historico);
+    return {
+      pergunta,
+      resposta: chat.resposta,
+      iaLigada: chat.motivo !== "sem_chave" && chat.motivo !== "desligada",
+      motivo: chat.motivo,
+      consultas: chat.consultas,
+      numeros,
+      achados,
+    };
   }
 
   private async numeros(org: string): Promise<Numeros> {
@@ -202,38 +201,6 @@ export class BuscaService {
       titulo: l.name,
       trecho: `/r/${l.code} · ${l._count.clicks} cliques${l.defaultCampaign ? ` · campanha ${l.defaultCampaign}` : ""}`,
     }));
-  }
-
-  private async gera(chave: string, pergunta: string, contexto: string): Promise<string | null> {
-    const modelo = process.env.GEMINI_MODELO?.trim() || "gemini-2.5-flash";
-    const instrucao =
-      "Você é o assistente da plataforma de rastreamento. Responda em português do Brasil, em até 5 frases, " +
-      "usando SOMENTE os dados do contexto. Se o contexto não tiver a resposta, diga isso claramente. " +
-      "Não invente números nem nomes.";
-    try {
-      const r = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelo)}:generateContent`,
-        {
-          method: "POST",
-          headers: { "content-type": "application/json", "x-goog-api-key": chave },
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: instrucao }] },
-            contents: [{ role: "user", parts: [{ text: `Contexto:\n${contexto}\n\nPergunta: ${pergunta}` }] }],
-            generationConfig: { temperature: 0.2, maxOutputTokens: 400 },
-          }),
-          signal: AbortSignal.timeout(20000),
-        },
-      );
-      if (!r.ok) {
-        this.logger.warn(`Gemini respondeu ${r.status}`);
-        return null;
-      }
-      const j = (await r.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
-      return j.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("").trim() || null;
-    } catch (e) {
-      this.logger.warn(`Gemini falhou: ${(e as Error).message}`);
-      return null;
-    }
   }
 }
 

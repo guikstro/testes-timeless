@@ -4,7 +4,9 @@ import { textos } from "@/lib/copy/pt-BR";
 import { variacao } from "@/lib/copy/numeros";
 import type { Frescor } from "@/components/ui/frescor";
 import type { Recomendacao } from "@/lib/inicio/o-que-fazer";
+import { Suspense } from "react";
 import { Dinheiro, FaixaDeSaude, OQueFazer, Verba } from "./inicio/blocos";
+import { OQueFazerComIa } from "./inicio/o-que-fazer-com-ia";
 import { Fluxo } from "./inicio/fluxo";
 import { GraficoComparado } from "./inicio/grafico-comparado";
 import type { Vocabulario } from "@/lib/vocabulario";
@@ -32,6 +34,7 @@ export function ResumoSimples({
   frescor = null,
   verba = null,
   recomendacoes = [],
+  periodoDaIa,
 }: {
   /** Meta e Google em dia? Só aparece no topo quando não. */
   frescor?: Frescor | null;
@@ -39,6 +42,8 @@ export function ResumoSimples({
   verba?: { saldoCentavos: number; acabaEm: string | null; consumidoPorCento: number | null } | null;
   /** "O que fazer": até três avisos. */
   recomendacoes?: Recomendacao[];
+  /** O período em uso, para a leitura da IA no "O que fazer". Sem ele, só as regras. */
+  periodoDaIa?: { de: string; ate: string };
   overview: Overview;
   /** As palavras do negócio do cliente (contrato, paciente, pedido...). */
   vocabulario: Vocabulario;
@@ -116,7 +121,13 @@ export function ResumoSimples({
       {esperando ? <FaixaDeEspera aguardando={esperando.quantos} mais={esperando.mais} /> : null}
 
       <div className="mt-8 space-y-6">
-        <OQueFazer itens={recomendacoes} />
+        {periodoDaIa ? (
+          <Suspense fallback={<OQueFazer itens={recomendacoes} />}>
+            <OQueFazerComIa regras={recomendacoes} de={periodoDaIa.de} ate={periodoDaIa.ate} />
+          </Suspense>
+        ) : (
+          <OQueFazer itens={recomendacoes} />
+        )}
         {verba ? <Verba saldoCentavos={verba.saldoCentavos} acabaEm={verba.acabaEm} consumidoPorCento={verba.consumidoPorCento} /> : null}
         <GraficoComparado atual={overview.daily} anterior={overview.dailyAnterior ?? null} referencia={dias === 1 ? "ontem" : "período anterior"} />
       </div>

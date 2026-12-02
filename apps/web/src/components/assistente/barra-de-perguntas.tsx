@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { FormEvent, useEffect, useRef, useState } from "react";
+import { ConsultaDaIa, MotivoDaIa, periodoCurto, textoDoMotivo } from "@/lib/ia";
 
 interface Achado {
   tipo: "mensagem" | "lead" | "link";
@@ -15,6 +16,9 @@ interface Resposta {
   pergunta: string;
   resposta: string | null;
   iaLigada: boolean;
+  motivo: MotivoDaIa | null;
+  /** Os números que a IA consultou, montados pela API e não pela IA. */
+  consultas: ConsultaDaIa[];
   numeros: { leads7: number; leads30: number; qualificados30: number; clientes30: number };
   achados: Achado[];
 }
@@ -22,8 +26,8 @@ interface Resposta {
 type Item = { pergunta: string; carregando: boolean; resposta?: Resposta; erro?: string };
 
 const SUGESTOES = [
-  "Quantos contatos chegaram essa semana?",
-  "Qual link trouxe mais contatos?",
+  "Quantas conversas de anúncio chegaram nos últimos 30 dias?",
+  "Qual campanha mais investiu este mês?",
   "Quem falou em rescisão?",
 ];
 
@@ -47,8 +51,9 @@ function Destacado({ texto }: { texto: string }) {
 
 /**
  * A barra de perguntas, estilo ChatGPT: abre com ⌘K / Ctrl+K ou pelo botão
- * da faixa do topo. A API busca nas conversas, leads e links da empresa
- * (RAG) e, se a IA estiver ligada, escreve a resposta só com o que achou.
+ * da faixa do topo. A API busca nas conversas, leads e links da empresa e
+ * mostra o que achou; a IA responde consultando só os números do painel.
+ * Lembra as últimas trocas, então dá para perguntar "e no mês anterior?".
  */
 export function BarraDePerguntas() {
   const [aberta, setAberta] = useState(false);
@@ -81,6 +86,13 @@ export function BarraDePerguntas() {
     const pergunta = p.trim();
     if (pergunta.length < 2) return;
     setTexto("");
+    const historico = itens
+      .filter((it) => it.resposta?.resposta)
+      .slice(-3)
+      .flatMap((it) => [
+        { papel: "pessoa" as const, texto: it.pergunta },
+        { papel: "ia" as const, texto: it.resposta!.resposta! },
+      ]);
     setItens((atual) => [...atual, { pergunta, carregando: true }]);
     const atualiza = (m: Partial<Item>) =>
       setItens((atual) => atual.map((it, i) => (i === atual.length - 1 ? { ...it, ...m, carregando: false } : it)));
@@ -88,7 +100,7 @@ export function BarraDePerguntas() {
       const r = await fetch("/api/assistente/busca", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ pergunta }),
+        body: JSON.stringify({ pergunta, historico }),
       });
       if (!r.ok) {
         atualiza({ erro: r.status === 429 ? "Muitas perguntas seguidas. Espere um minuto." : "Não deu para buscar agora." });
@@ -134,7 +146,9 @@ export function BarraDePerguntas() {
               {itens.length === 0 ? (
                 <div className="space-y-3 py-4 text-center">
                   <p className="text-lg font-semibold text-ink">O que você quer saber?</p>
-                  <p className="text-apoio text-ink-mute">Busco nas conversas, nos contatos e nos links da sua empresa.</p>
+                  <p className="text-apoio text-ink-mute">
+                    Respondo com os números do painel e mostro o que encontrar nas conversas, nos contatos e nos links.
+                  </p>
                   <div className="flex flex-wrap justify-center gap-2 pt-2">
                     {SUGESTOES.map((s) => (
                       <button
@@ -157,10 +171,10 @@ export function BarraDePerguntas() {
                   </p>
                   {it.carregando ? (
                     <p className="flex items-center gap-2 text-apoio text-ink-mute">
-                      <span className="h-2 w-2 animate-pulse rounded-full bg-accent" /> Buscando…
+                      <span className="h-2 w-2 animate-pulse rounded-full bg-accent" /> Consultando os números…
                     </p>
                   ) : it.erro ? (
-                    <p className="text-apoio text-red-600">{it.erro}</p>
+                    <p className="text-apoio text-danger">{it.erro}</p>
                   ) : it.resposta ? (
                     <RespostaDaBusca r={it.resposta} fechar={() => setAberta(false)} />
                   ) : null}
@@ -219,6 +233,8 @@ function RespostaDaBusca({ r, fechar }: { r: Resposta; fechar: () => void }) {
         </p>
       )}
 
+      {r.consultas?.length ? <NumerosConsultados consultas={r.consultas} /> : null}
+
       {r.achados.length ? (
         <ul className="space-y-1.5">
           {r.achados.slice(0, 10).map((a, i) => {
@@ -249,11 +265,40 @@ function RespostaDaBusca({ r, fechar }: { r: Resposta; fechar: () => void }) {
         </ul>
       ) : null}
 
-      {!r.iaLigada ? (
-        <p className="text-rotulo text-ink-mute">
-          Resposta escrita pela IA desligada. Para ligar de graça, coloque GEMINI_API_KEY na API.
-        </p>
-      ) : null}
+      {r.motivo ? <p className="text-rotulo text-ink-mute">{textoDoMotivo(r.motivo)}</p> : null}
     </div>
+  );
+}
+
+/** O que a IA consultou para responder, para quem quiser conferir. */
+function NumerosConsultados({ consultas }: { consultas: ConsultaDaIa[] }) {
+  return (
+    <details className="group rounded-xl border border-line bg-panel">
+      <summary className="cursor-pointer list-none px-3 py-2 text-rotulo font-medium text-ink-mute hover:text-ink">
+        Números consultados ({consultas.length})
+      </summary>
+      <div className="space-y-3 border-t border-line px-3 py-2.5">
+        {consultas.map((c, i) => (
+          <div key={i}>
+            <p className="text-rotulo font-medium text-ink">
+              {c.titulo}
+              {c.periodo ? <span className="font-normal text-ink-mute"> · {periodoCurto(c.periodo)}</span> : null}
+            </p>
+            {c.linhas.length ? (
+              <dl className="mt-1 grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-0.5 text-rotulo">
+                {c.linhas.slice(0, 15).map((l, j) => (
+                  <div key={j} className="contents">
+                    <dt className="truncate text-ink-mute">{l.rotulo}</dt>
+                    <dd className="text-right tabular-nums text-ink">{l.valor}</dd>
+                  </div>
+                ))}
+              </dl>
+            ) : (
+              <p className="mt-1 text-rotulo text-ink-mute">Nada no período.</p>
+            )}
+          </div>
+        ))}
+      </div>
+    </details>
   );
 }

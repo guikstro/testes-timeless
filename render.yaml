@@ -54,6 +54,16 @@ services:
         sync: false
       - key: SUPABASE_SERVICE_KEY
         sync: false
+      # IA na camada grátis do Gemini. A chave é colada pelo Guilherme no
+      # painel do Render; sem ela, a API sobe igual, sem a IA.
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODELO
+        value: gemini-flash-lite-latest
+      - key: IA_PEDIDOS_POR_DIA
+        value: "200"
+      - key: IA_LIMITE_POR_CLIENTE
+        value: "60"
       # Domínio da própria Quezado (CNAME ir → tracking-api-z557.onrender.com):
       # os botões das LPs redirecionam pelo site do cliente, e não por um
       # domínio gratuito de terceiros, que o Google Ads trata como suspeito.

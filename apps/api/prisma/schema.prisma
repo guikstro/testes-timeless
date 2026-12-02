@@ -118,6 +118,13 @@ model Organization {
   estilo     String? @map("estilo")
 
   /**
+   * IA da Fase 5. Desligada, nenhuma tela do cliente chama o Gemini.
+   * O limite é de pedidos por dia; nulo usa o padrão `IA_LIMITE_POR_CLIENTE`.
+   */
+  iaLigada       Boolean @default(true) @map("ia_ligada")
+  iaLimiteDiario Int?    @map("ia_limite_diario")
+
+  /**
    * Nomes das ações de conversão no Google Ads, para a exportação offline.
    * Guardados porque precisam bater exatamente com o que existe na conta do
    * cliente: o Google casa a linha do arquivo pelo nome, e um acento ou uma
@@ -198,6 +205,8 @@ model Organization {
   budgets              Budget[]
   recargas             AdTopUp[]
   mudancasNoAnuncio    MudancaNoAnuncio[]
+  iaUsos               IaUso[]
+  iaRespostas          IaRespostaGuardada[]
   /**
    * Estas duas guardavam `organization_id` como coluna solta, sem chave
    * estrangeira. O vínculo existia só na cabeça de quem escreveu o código:
@@ -1337,6 +1346,7 @@ model MetaConnection {
    * /**
    * /**
    * /**
+   * /**
    * /** Código numérico da Meta. Ver `leituraDoStatusDaConta`.
    */
   accountStatus    Int?      @map("account_status")
@@ -2169,4 +2179,45 @@ model InstagramMidia {
   @@unique([organizationId, mediaId])
   @@index([organizationId, publicadoEm])
   @@map("instagram_midias")
+}
+
+/**
+ * Cada pedido feito ao Gemini: quem, para quê e quanto. É daqui que sai a
+ * cota do dia; a camada grátis não tem custo, então não há valor em dinheiro.
+ */
+model IaUso {
+  id             String       @id @default(uuid())
+  organizationId String       @map("organization_id")
+  recurso        String
+  modelo         String
+  tokensEntrada  Int          @default(0) @map("tokens_entrada")
+  tokensSaida    Int          @default(0) @map("tokens_saida")
+  /**
+   * "ok", "erro" ou "cota" (o Google recusou por limite).
+   */
+  resultado      String
+  createdAt      DateTime     @default(now()) @map("created_at")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, createdAt])
+  @@index([createdAt])
+  @@map("ia_usos")
+}
+
+/**
+ * Textos da IA guardados para não gastar cota a cada visita: a leitura do
+ * Início vale pelo dia, a análise do relatório vale enquanto os dados forem
+ * os mesmos.
+ */
+model IaRespostaGuardada {
+  id             String       @id @default(uuid())
+  organizationId String       @map("organization_id")
+  recurso        String
+  chave          String
+  conteudo       Json
+  createdAt      DateTime     @default(now()) @map("created_at")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, recurso, chave])
+  @@map("ia_respostas_guardadas")
 }

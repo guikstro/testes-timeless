@@ -233,6 +233,7 @@ export default async function DashboardPage({
             frescor={frescor}
             verba={verba && verba.amountCents > 0 ? verba : null}
             recomendacoes={recomendacoes}
+            periodoDaIa={{ de, ate }}
             anuncios={
               anuncios
                 ? { campanhas: anuncios.campanhas.length, cliques: anuncios.totais.cliques, gastoCentavos: anuncios.totais.gastoCentavos }

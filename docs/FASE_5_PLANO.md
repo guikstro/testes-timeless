@@ -80,3 +80,12 @@ Ele não quer gastar nada, nem o depósito de US$ 5. Muda assim:
 - **Economia na leitura de conversas:** uma leitura por conversa depois de 10 minutos de pausa, só com as mensagens novas desde a última leitura, e várias conversas no mesmo pedido quando possível.
 - **Quando a cota acaba**, cada tela volta às regras de hoje e mostra "IA pausada até amanhã" em Ajustes. Nada quebra.
 - A 5B continua como planejada, na chave grátis.
+
+## 8. O que a 5A entregou (02/12/2026, local)
+
+- **API `apps/api/src/ia/`**: `modelo.ts` (Gemini por `@google/genai`, troca de provedor sem mexer nos recursos), `cota.ts` (cota por dia do Google, com teto por recurso: chat 100%, venda 90%, Kanban 80%, origem 70%, relatório e Início 60%; limite por cliente), `ia.service.ts` (ponto único: ligada, cota, chamada, registro em `ia_usos`; depois de um 429 diário para até a meia-noite do Pacífico), `chat.service.ts` (function calling com `metricas_do_periodo`, `investimento_por_campanha` e `links_rastreaveis`; nenhuma devolve nome, telefone ou texto de conversa), `analises.service.ts` (análise do relatório e leitura do Início, guardadas em `ia_respostas_guardadas`).
+- **Rotas**: `POST /ia/chat`, `POST /ia/analise-do-relatorio`, `GET /ia/leitura-do-inicio`, `GET /ia/situacao`, `PATCH /ia/ajustes` (com auditoria). A barra ⌘K (`POST /busca`) passou a responder pelo chat; os trechos de mensagens continuam só na tela.
+- **Migration** `20261203200000_ia_gratis` com `down.sql` (testada subir, desfazer, subir no banco local).
+- **Telas**: barra de perguntas com histórico e "Números consultados"; relatório com "Escrever análise" (Observação → Interpretação → Impacto → Decisão) na aba "Gerar com IA"; "O que fazer" do Início com a leitura da IA completando as regras (selo "IA"); Ajustes → Operação com o cartão "Inteligência artificial" (liga e pedidos por dia).
+- **Variáveis**: `GEMINI_API_KEY`, `GEMINI_MODELO` (padrão `gemini-flash-lite-latest`), `IA_PEDIDOS_POR_DIA` (200), `IA_LIMITE_POR_CLIENTE` (60), no `.env.example` e no `render.yaml`.
+- **Verificação**: API 1191 testes, web 257, lint sem aviso novo, build das duas. Na tela, com a API nova na porta 3011 e sem chave: Início, ⌘K, relatório e Ajustes funcionam e explicam que a IA não está ligada. A chamada real ao Gemini só foi testada com o modelo simulado; falta conferir com a chave dele.
