@@ -1,10 +1,10 @@
 /* eslint-disable @next/next/no-img-element -- capas e foto vêm de endereços assinados da Meta, que mudam a cada leitura. */
 import Link from "next/link";
 import { apiFetch } from "@/lib/api-client";
-import { diasEscolhidos } from "@/lib/periodo-escolhido";
-import { LembraPeriodo } from "@/components/lembra-periodo";
+import { periodoContadoAteHoje } from "@/lib/periodo-global";
+import { SeletorDePeriodo } from "@/components/seletor-de-periodo";
+import { OPCOES_DO_PERIODO } from "@/lib/periodo-global-calculo";
 import { dataCompleta, tempoRelativo } from "@/lib/relative-time";
-import { PERIODOS_DOS_LINKS, SeletorDePeriodo } from "../links/analise";
 
 export const metadata = { title: "Instagram" };
 
@@ -65,9 +65,10 @@ const compacto = (n: number | null | undefined) =>
  * conversas diz se ele trouxe gente para o WhatsApp. É essa ligação que um
  * relatório de rede social comum não tem.
  */
-export default async function InstagramPage({ searchParams }: { searchParams: Promise<{ days?: string; ordem?: string }> }) {
+export default async function InstagramPage({ searchParams }: { searchParams: Promise<{ days?: string; ordem?: string; periodo?: string; de?: string; ate?: string }> }) {
   const busca = await searchParams;
-  const dias = await diasEscolhidos(busca.days, PERIODOS_DOS_LINKS);
+  const periodo = await periodoContadoAteHoje(busca);
+  const dias = periodo.dias;
   const ordem: Ordem = busca.ordem === "vistas" || busca.ordem === "conversas" ? busca.ordem : "recentes";
   const dados = await apiFetch<ResumoDoInstagram>(`/integrations/instagram?days=${dias}`).catch(() => null);
 
@@ -83,12 +84,11 @@ export default async function InstagramPage({ searchParams }: { searchParams: Pr
         ? b.conversas - a.conversas || (b.visualizacoes ?? 0) - (a.visualizacoes ?? 0)
         : Date.parse(b.publicadoEm) - Date.parse(a.publicadoEm),
   );
-  const href = (extra: { days?: number; ordem?: Ordem }) =>
-    `/instagram?days=${extra.days ?? dias}${(extra.ordem ?? ordem) !== "recentes" ? `&ordem=${extra.ordem ?? ordem}` : ""}`;
+  const href = (extra: { ordem?: Ordem }) =>
+    `/instagram?periodo=${periodo.chave}${(extra.ordem ?? ordem) !== "recentes" ? `&ordem=${extra.ordem ?? ordem}` : ""}`;
 
   return (
     <div className="mx-auto max-w-6xl space-y-8">
-      <LembraPeriodo dias={dias} />
 
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex min-w-0 items-center gap-4">
@@ -114,7 +114,7 @@ export default async function InstagramPage({ searchParams }: { searchParams: Pr
             </p>
           </div>
         </div>
-        <SeletorDePeriodo dias={dias} href={(p) => href({ days: p })} />
+        <SeletorDePeriodo periodo={periodo} opcoes={OPCOES_DO_PERIODO.filter((o) => ["hoje", "7", "30", "90"].includes(o.chave))} comPersonalizado={false} />
       </header>
 
       {perfil.erro ? (

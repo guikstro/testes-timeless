@@ -27,28 +27,8 @@ export interface FunilPorLink {
   links: FunilDoLink[];
 }
 
-export const PERIODOS_DOS_LINKS = [7, 30, 90] as const;
-
 const inteiro = (n: number) => n.toLocaleString("pt-BR");
 const taxa = (parte: number, todo: number) => (todo > 0 ? `${Math.round((parte / todo) * 100)}%` : "—");
-
-/** Os botões 7/30/90 dias, como no resto do painel. */
-export function SeletorDePeriodo({ dias, href }: { dias: number; href: (dias: number) => string }) {
-  return (
-    <div className="flex rounded-full border border-line bg-panel p-1 text-apoio" role="group" aria-label="Período">
-      {PERIODOS_DOS_LINKS.map((p) => (
-        <Link
-          key={p}
-          href={href(p)}
-          aria-current={p === dias ? "true" : undefined}
-          className={`focus-ring rounded-full px-3 py-1 tabular-nums ${p === dias ? "bg-ink font-medium text-canvas" : "text-ink-mute hover:text-ink"}`}
-        >
-          {p} dias
-        </Link>
-      ))}
-    </div>
-  );
-}
 
 function etapas(v: Vocabulario): { chave: keyof Funil; rotulo: string; ajuda: string }[] {
   return [

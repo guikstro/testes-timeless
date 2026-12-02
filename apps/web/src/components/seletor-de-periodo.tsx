@@ -14,7 +14,15 @@ const DO_PERIODO = ["periodo", "de", "ate", "days", "compararDe", "compararAte"]
  * mantendo os outros filtros da tela, e guarda a escolha no cookie para a
  * próxima aba abrir no mesmo período.
  */
-export function SeletorDePeriodo({ periodo, opcoes = OPCOES_DO_PERIODO }: { periodo: PeriodoGlobal; opcoes?: typeof OPCOES_DO_PERIODO }) {
+export function SeletorDePeriodo({
+  periodo,
+  opcoes = OPCOES_DO_PERIODO,
+  comPersonalizado = true,
+}: {
+  periodo: PeriodoGlobal;
+  opcoes?: typeof OPCOES_DO_PERIODO;
+  comPersonalizado?: boolean;
+}) {
   const pathname = usePathname();
   const busca = useSearchParams();
   const router = useRouter();
@@ -46,11 +54,15 @@ export function SeletorDePeriodo({ periodo, opcoes = OPCOES_DO_PERIODO }: { peri
         ativo={periodo.chave}
         opcoes={[
           ...opcoes.map((opcao) => ({ chave: opcao.chave, rotulo: opcao.rotulo, href: hrefPara({ periodo: opcao.chave }) })),
-          {
-            chave: "personalizado",
-            rotulo: periodo.chave === "personalizado" ? periodo.rotulo : "Personalizado",
-            aoClicar: () => setAbrirPersonalizado((aberto) => !aberto),
-          },
+          ...(comPersonalizado
+            ? [
+                {
+                  chave: "personalizado",
+                  rotulo: periodo.chave === "personalizado" ? periodo.rotulo : "Personalizado",
+                  aoClicar: () => setAbrirPersonalizado((aberto) => !aberto),
+                },
+              ]
+            : []),
         ]}
       />
       {abrirPersonalizado ? (

@@ -65,6 +65,17 @@ describe("CampaignsService", () => {
       expect(argumentos.where).toEqual({ organizationId: "org-1" });
     });
 
+    it("com de/ate, a janela é o mês pedido, de ponta a ponta", async () => {
+      const { service, prisma } = buildService();
+      prisma.campaign.findMany.mockResolvedValue([]);
+
+      await service.investimentoNoPeriodo("org-1", { de: "2026-11-01", ate: "2026-11-30" });
+
+      const janela = prisma.campaign.findMany.mock.calls[0][0].select.spend.where.date;
+      expect(janela.gte.toISOString()).toBe("2026-11-01T00:00:00.000Z");
+      expect(janela.lte.toISOString()).toBe("2026-11-30T00:00:00.000Z");
+    });
+
     it("soma o gasto e conta os dias em que houve gasto", async () => {
       const { service, prisma } = buildService();
       prisma.campaign.findMany.mockResolvedValue([

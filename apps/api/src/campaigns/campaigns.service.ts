@@ -49,14 +49,14 @@ export class CampaignsService {
    * truncaria o investimento de um relatório de noventa dias, e um custo por
    * lead calculado sobre gasto truncado sai baixo demais.
    */
-  async investimentoNoPeriodo(organizationId: string, dias: number) {
+  async investimentoNoPeriodo(organizationId: string, janela: number | { de: string; ate: string }) {
     // As datas de gasto são gravadas na meia-noite UTC do dia civil, então a
     // janela é montada no mesmo formato. O dia de hoje, porém, é o dia de
     // Brasília: perto da meia-noite o UTC já virou, e a janela pularia um dia
     // à frente do que o cliente vê no relógio dele.
-    const ate = new Date(`${hojeLocal()}T00:00:00.000Z`);
-    const de = new Date(ate);
-    de.setUTCDate(de.getUTCDate() - (dias - 1));
+    const ate = new Date(`${typeof janela === "number" ? hojeLocal() : janela.ate}T00:00:00.000Z`);
+    const de = new Date(typeof janela === "number" ? ate : `${janela.de}T00:00:00.000Z`);
+    if (typeof janela === "number") de.setUTCDate(de.getUTCDate() - (janela - 1));
 
     const campanhas = await this.prisma.campaign.findMany({
       where: { organizationId },

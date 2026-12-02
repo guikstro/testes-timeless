@@ -8,6 +8,7 @@ import { CampaignsService } from "./campaigns.service";
 import { CriarCampanhaManualDto, RegistrarGastoDto } from "./dto/manual-campaign.dto";
 import { autorDe } from "../auditoria/auditoria.service";
 import { ImportarCsvDto, PreverCsvDto } from "./dto/importar-csv.dto";
+import { janelaDaConsulta } from "../common/janela-da-consulta";
 
 @Controller("campaigns")
 @UseGuards(JwtAuthGuard)
@@ -27,10 +28,13 @@ export class CampaignsController {
   /** Investimento agregado por campanha na janela, para o relatório do cliente. */
   @Requer("spend.read")
   @Get("investimento")
-  investimento(@CurrentUser() user: AuthenticatedUser, @Query("days") days?: string) {
-    const dias = Number(days);
-    const janela = Number.isInteger(dias) && dias > 0 && dias <= 365 ? dias : 30;
-    return this.campaignsService.investimentoNoPeriodo(user.organizationId, janela);
+  investimento(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query("days") days?: string,
+    @Query("de") de?: string,
+    @Query("ate") ate?: string,
+  ) {
+    return this.campaignsService.investimentoNoPeriodo(user.organizationId, janelaDaConsulta({ days, de, ate }));
   }
 
   @Requer("campaign.manage")

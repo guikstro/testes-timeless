@@ -2,12 +2,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { apiFetch, ApiRequestError } from "@/lib/api-client";
 import { BotaoCopiar } from "@/components/ui/copy-button";
-import { LembraPeriodo } from "@/components/lembra-periodo";
-import { diasEscolhidos } from "@/lib/periodo-escolhido";
+import { periodoGlobal } from "@/lib/periodo-global";
+import { periodoNaFrase } from "@/lib/periodo-global-calculo";
+import { SeletorDePeriodo } from "@/components/seletor-de-periodo";
 import { vocabularioAtual } from "@/lib/vocabulario-atual";
 import { dataCompleta, tempoRelativo } from "@/lib/relative-time";
 import { AtualizaAoVivo } from "@/components/notifications/atualiza-ao-vivo";
-import { BarrasDoFunil, Funil, NotaDoQueFicouDeFora, PERIODOS_DOS_LINKS, SeletorDePeriodo } from "../analise";
+import { BarrasDoFunil, Funil, NotaDoQueFicouDeFora } from "../analise";
 
 export const metadata = { title: "Link" };
 
@@ -54,11 +55,11 @@ export default async function PaginaDoLink({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ days?: string; todos?: string }>;
+  searchParams: Promise<{ days?: string; todos?: string; periodo?: string; de?: string; ate?: string }>;
 }) {
   const [{ id }, busca] = await Promise.all([params, searchParams]);
-  const dias = await diasEscolhidos(busca.days, PERIODOS_DOS_LINKS);
-  const analise = await apiFetch<Analise>(`/tracking-links/${encodeURIComponent(id)}/analise?days=${dias}`).catch((erro) => {
+  const periodo = await periodoGlobal(busca);
+  const analise = await apiFetch<Analise>(`/tracking-links/${encodeURIComponent(id)}/analise?days=${periodo.dias}&${periodo.consulta}`).catch((erro) => {
     if (erro instanceof ApiRequestError && (erro.status === 404 || erro.status === 400)) notFound();
     throw erro;
   });
@@ -68,7 +69,6 @@ export default async function PaginaDoLink({
   return (
     <div className="mx-auto max-w-5xl space-y-8">
       <AtualizaAoVivo />
-      <LembraPeriodo dias={dias} />
 
       <header className="space-y-3">
         <Link href="/links" className="focus-ring rounded text-apoio text-ink-mute hover:text-ink">
@@ -81,7 +81,7 @@ export default async function PaginaDoLink({
               <span title={dataCompleta(link.createdAt)}>Criado {tempoRelativo(link.createdAt)}</span>
             </p>
           </div>
-          <SeletorDePeriodo dias={dias} href={(p) => `/links/${link.id}?days=${p}`} />
+          <SeletorDePeriodo periodo={periodo} />
         </div>
         <div className="flex min-w-0 items-center gap-2 rounded-xl border border-line bg-panel px-3 py-2">
           <code className="min-w-0 flex-1 truncate font-mono text-apoio text-ink-soft">{link.publicUrl}</code>
@@ -90,7 +90,7 @@ export default async function PaginaDoLink({
       </header>
 
       <section className="space-y-4 rounded-2xl border border-line bg-panel p-5 sm:p-6">
-        <h2 className="font-display text-lg font-semibold tracking-tight text-ink">Do clique ao resultado · últimos {dias} dias</h2>
+        <h2 className="font-display text-lg font-semibold tracking-tight text-ink">Do clique ao resultado · {periodoNaFrase(periodo)}</h2>
         <BarrasDoFunil funil={funil} vocabulario={vocabulario} />
         <NotaDoQueFicouDeFora robos={analise.robos} repetidos={analise.repetidos} />
       </section>
@@ -138,7 +138,7 @@ export default async function PaginaDoLink({
         <UltimosCliques
           recentes={analise.recentes}
           todos={busca.todos === "1"}
-          hrefAlterna={`/links/${link.id}?days=${dias}${busca.todos === "1" ? "" : "&todos=1"}`}
+          hrefAlterna={`/links/${link.id}${busca.todos === "1" ? "" : "?todos=1"}`}
         />
       </section>
     </div>
