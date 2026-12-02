@@ -24,6 +24,7 @@ import { MetaConnectionsModule } from "./integrations/meta/meta-connections.modu
 import { CampaignsModule } from "./campaigns/campaigns.module";
 import { AdminModule } from "./admin/admin.module";
 import { AnalyticsModule } from "./analytics/analytics.module";
+import { MetricasModule } from "./metricas/metricas.module";
 import { PresencaLocalModule } from "./presenca-local/presenca-local.module";
 import { BudgetsModule } from "./budgets/budgets.module";
 import { ControleDeAnunciosModule } from "./integrations/meta/controle-de-anuncios.module";
@@ -70,6 +71,7 @@ import { ObservabilidadeModule } from "./observabilidade/observabilidade.module"
     CampaignsModule,
     AdminModule,
     AnalyticsModule,
+    MetricasModule,
     PresencaLocalModule,
     BudgetsModule,
     NotificationsStreamModule,
