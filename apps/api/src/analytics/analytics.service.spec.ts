@@ -1,3 +1,4 @@
+import { MetricasService } from "../metricas/metricas.service";
 import { diaCivilLocal, inicioDoDia } from "../common/tempo";
 import { AnalyticsService } from "./analytics.service";
 import { PrismaService } from "../common/prisma/prisma.service";
@@ -14,7 +15,7 @@ describe("AnalyticsService", () => {
       // O expediente da organização entra no cálculo do tempo de resposta.
       organization: { findUnique: jest.fn().mockResolvedValue(null) },
     };
-    return { service: new AnalyticsService(prisma as unknown as PrismaService), prisma };
+    return { service: new AnalyticsService(prisma as unknown as PrismaService, { doPeriodo: jest.fn().mockResolvedValue({}) } as unknown as MetricasService), prisma };
   }
 
   it("não pede mensagem nenhuma junto dos leads", async () => {
@@ -162,7 +163,7 @@ describe("AnalyticsService.desempenhoPorCampanha", () => {
       adSpend: { aggregate: jest.fn().mockResolvedValue({ _min: { date: null } }) },
       ad: { findMany: jest.fn().mockResolvedValue([]) },
     };
-    return { service: new AnalyticsService(prisma as unknown as PrismaService), prisma };
+    return { service: new AnalyticsService(prisma as unknown as PrismaService, { doPeriodo: jest.fn().mockResolvedValue({}) } as unknown as MetricasService), prisma };
   }
 
   it("dá a cada campanha a imagem de um anúncio ativo, antes da de um pausado", async () => {

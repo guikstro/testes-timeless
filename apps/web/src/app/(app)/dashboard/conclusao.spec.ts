@@ -36,6 +36,14 @@ function origem(over: Partial<OriginBucket> = {}): OriginBucket {
 function overview(over: Partial<Overview> = {}): Overview {
   return {
     period: { days: 30, from: "2026-08-23T00:00:00.000Z", to: "2026-09-22T23:59:59.000Z" },
+    metricas: {
+      periodo: { de: "2026-08-23", ate: "2026-09-22" },
+      cliquesNoAnuncio: null, cliquesNoLink: 0, chegouAoWhatsApp: 0,
+      conversas: 48, conversasDeAnuncio: 30, conversasDeLink: 6, conversasRastreadas: 36, conversasDiretas: 12, foraDasMetricas: 0,
+      clientes: 10, clientesDeAnuncio: 6, vendasConfirmadas: 4, receitaConfirmadaCentavos: 3_200_000, vendasAConfirmar: 0,
+      investidoCentavos: 0, investidoPorPlataforma: { META: 0, GOOGLE: 0 },
+      custoPorConversaCentavos: null, custoPorClienteCentavos: null, conversasSegundoAMeta: null,
+    },
     totals: {
       leads: 48, disqualified: 8, workable: 40, qualified: 20, meetings: 9, won: 4, clientes: 10, emConversa: 12,
       revenueCents: 3_200_000, qualificationRate: 0.5, closeRate: 0.2,

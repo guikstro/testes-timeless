@@ -19,6 +19,7 @@ import { AgendaDoPerfil } from "./agenda-do-perfil";
 import { AgendaDoRelatorio, RelatorioSemanalProcessor } from "./relatorio-semanal/agenda-do-relatorio";
 import { RelatorioSemanalService } from "./relatorio-semanal/relatorio-semanal.service";
 import { AnalyticsService } from "../analytics/analytics.service";
+import { MetricasService } from "../metricas/metricas.service";
 import { EmailProcessor } from "./processors/email.processor";
 import { AgendaDeFaxina } from "./manutencao/agenda-de-faxina";
 import { FaxinaProcessor } from "./manutencao/faxina.processor";
@@ -79,6 +80,7 @@ import { PerfilDaEmpresaSyncService } from "./processors/perfil-da-empresa-sync.
     RelatorioSemanalProcessor,
     RelatorioSemanalService,
     AnalyticsService,
+    MetricasService,
     PerfilDaEmpresaProcessor,
     PerfilDaEmpresaSyncService,
     FaxinaProcessor,

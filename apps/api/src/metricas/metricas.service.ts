@@ -52,6 +52,7 @@ export class MetricasService {
     const vendas = await this.prisma.sale.findMany({
       where: {
         organizationId,
+        deletedAt: null,
         status: { in: ["CONFIRMED", "POSSIBLE", "PROBABLE"] },
         OR: [
           { leadId: { in: leads.map((l) => l.id) } },
@@ -67,6 +68,7 @@ export class MetricasService {
         occurredAt: true,
         confirmedAt: true,
         createdAt: true,
+        needsReview: true,
         lead: { select: { foraDasMetricas: true } },
       },
     });
@@ -92,7 +94,8 @@ export class MetricasService {
       vendas: vendas.map((v) => ({
         leadId: v.leadId,
         leadForaDasMetricas: v.lead?.foraDasMetricas ?? false,
-        status: v.status,
+        // Confirmada mas marcada para revisão ainda não conta como venda.
+        status: v.status === "CONFIRMED" && v.needsReview ? ("PROBABLE" as const) : v.status,
         amountCents: v.amountCents,
         occurredAt: v.occurredAt,
         confirmedAt: v.confirmedAt,

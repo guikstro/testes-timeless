@@ -1,5 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { PrismaService } from "../common/prisma/prisma.service";
+import { MetricasService } from "../metricas/metricas.service";
+import type { Metricas } from "../metricas/calculo";
 import {
   agregaChegadas,
   aggregateByOrigin,
@@ -64,6 +66,8 @@ import {
 export interface Overview {
   period: { days: number; from: string; to: string };
   totals: OverviewTotals;
+  /** Os números da camada única (docs/metricas.md), para o mesmo período. As telas leem daqui. */
+  metricas: Metricas;
   /** Mesmos números do período imediatamente anterior, para a tela mostrar variação. */
   comparacao: ComparacaoTotais;
   byOrigin: OriginBucket[];
@@ -160,7 +164,10 @@ function mensagensDoAtendimento(atendimento: AtendimentoDoLead | undefined): Met
 
 @Injectable()
 export class AnalyticsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly metricasService: MetricasService,
+  ) {}
 
   /** De quando é o último dado de cada fonte de gasto, para a tela dizer se o número é de agora. */
   async frescor(organizationId: string) {
@@ -271,13 +278,14 @@ export class AnalyticsService {
       // conversa junto e tornaria o custo da tela proporcional ao volume de
       // mensagens, não ao de leads.
       this.prisma.lead.findMany({
-        where: { organizationId, firstContactAt: { gte: from, lte: to } },
+        // Quem está fora das métricas (não é lead, já era contato) não entra em número nenhum.
+        where: { organizationId, foraDasMetricas: false, firstContactAt: { gte: from, lte: to } },
         // O `id` entra para o atendimento ser buscado depois, agregado no
         // banco, em vez de vir junto como a conversa inteira.
         select: { ...selecao, id: true },
       }),
       this.prisma.lead.findMany({
-        where: { organizationId, firstContactAt: { gte: anteriorDe, lte: anteriorAte } },
+        where: { organizationId, foraDasMetricas: false, firstContactAt: { gte: anteriorDe, lte: anteriorAte } },
         select: selecao,
       }),
       this.prisma.whatsAppConnection.findUnique({
@@ -329,9 +337,12 @@ export class AnalyticsService {
       (lead) => atendimentoDosLeads.get(lead.id)?.ultimoSentido === "INBOUND",
     ).length;
 
+    const metricas = await this.metricasService.doPeriodo(organizationId, { de: diaCivilLocal(from), ate: diaCivilLocal(to) });
+
     return {
       period: { days, from: from.toISOString(), to: to.toISOString() },
       totals,
+      metricas,
       comparacao: comparaTotais(totals, aggregateTotals(anteriores.map(legacyRevenue) as unknown as AggregationLead[])),
       byOrigin: aggregateByOrigin(aggregationLeads),
       daily: aggregateDaily(aggregationLeads, from, to),
