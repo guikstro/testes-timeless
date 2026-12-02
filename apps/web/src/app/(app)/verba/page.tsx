@@ -1,7 +1,8 @@
 import { apiFetch } from "@/lib/api-client";
-import { intervaloDoMes, leIntervalo, mesAtual, formataDia } from "@/lib/periodo";
+import { formataDia } from "@/lib/periodo";
+import { periodoGlobal } from "@/lib/periodo-global";
+import { SeletorDePeriodo } from "@/components/seletor-de-periodo";
 import { formatCentsAsBRL } from "@/lib/currency";
-import { GrupoDePilulas } from "@/components/ui/pill-group";
 import { PainelDaVerba } from "./painel-da-verba";
 import { ExtratoDiario } from "./extrato-diario";
 import { TabelaDeAnuncios } from "./tabela-de-anuncios";
@@ -23,6 +24,8 @@ import { pode } from "@/lib/permissoes";
 export const metadata = { title: "Verba do mês" };
 
 interface Busca {
+  periodo?: string;
+  days?: string;
   de?: string;
   ate?: string;
 }
@@ -47,9 +50,9 @@ interface Busca {
 export default async function VerbaPage({ searchParams }: { searchParams: Promise<Busca> }) {
   const params = await searchParams;
 
-  // Sem período na URL, o mês corrente: é o que se quer ver ao abrir a tela.
-  const agora = mesAtual();
-  const periodo = leIntervalo(params.de, params.ate) ?? intervaloDoMes(agora.ano, agora.mes);
+  // O período global, o mesmo das outras abas.
+  const global = await periodoGlobal(params);
+  const periodo = { de: global.de, ate: global.ate };
 
   const { organization } = await sessaoAtual();
   const [situacao, verbas, dados, sessao, saude, recargas, busca, conexao, vocabulario] = await Promise.all([
@@ -77,7 +80,6 @@ export default async function VerbaPage({ searchParams }: { searchParams: Promis
   const podeControlar = pode(sessao, "ad.manage");
 
   const hoje = hojeEmBrasilia();
-  const mesesRecentes = ultimosMeses(6);
   // O ritmo de gasto só faz sentido no período que inclui hoje.
   const diasDecorridos =
     hoje >= periodo.de && hoje <= periodo.ate ? Math.round((Date.parse(hoje) - Date.parse(periodo.de)) / 86_400_000) + 1 : null;
@@ -88,7 +90,7 @@ export default async function VerbaPage({ searchParams }: { searchParams: Promis
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="text-apoio font-medium text-ink-mute">
-              {formataDia(periodo.de)} a {formataDia(periodo.ate)}
+              {global.rotulo}, de {formataDia(periodo.de)} a {formataDia(periodo.ate)}
             </p>
             <h1 className="mt-1 font-display text-2xl font-semibold tracking-tight text-ink">Verba do mês</h1>
             {/*
@@ -98,14 +100,7 @@ export default async function VerbaPage({ searchParams }: { searchParams: Promis
             <p className="mt-0.5 text-corpo text-ink-mute">{resumoEmUmaLinha(dados, linhas, vocabulario)}</p>
           </div>
 
-          <GrupoDePilulas
-            ativo={`${periodo.de}|${periodo.ate}`}
-            opcoes={mesesRecentes.map((mes) => ({
-              chave: `${mes.de}|${mes.ate}`,
-              rotulo: mes.rotulo,
-              href: `/verba?de=${mes.de}&ate=${mes.ate}`,
-            }))}
-          />
+          <SeletorDePeriodo periodo={global} />
         </div>
       </header>
 
@@ -198,22 +193,4 @@ function gastoDeHoje(dados: Anuncios, hoje: string): number | null {
 /** O dia do cliente, que é o de Brasília, e não o do servidor. */
 function hojeEmBrasilia(): string {
   return new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
-}
-
-/** Os últimos meses, para trocar de período sem digitar data. */
-function ultimosMeses(quantos: number) {
-  const hoje = mesAtual();
-  return Array.from({ length: quantos }, (_, i) => {
-    const deslocado = hoje.mes - i;
-    const ano = hoje.ano + Math.floor((deslocado - 1) / 12);
-    const mes = ((((deslocado - 1) % 12) + 12) % 12) + 1;
-    const intervalo = intervaloDoMes(ano, mes);
-    return {
-      ...intervalo,
-      rotulo: new Date(Date.UTC(ano, mes - 1, 1)).toLocaleDateString("pt-BR", {
-        month: "short",
-        timeZone: "UTC",
-      }),
-    };
-  });
 }
