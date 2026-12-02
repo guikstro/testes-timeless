@@ -70,10 +70,14 @@ export interface Overview {
   totals: OverviewTotals;
   /** Os números da camada única (docs/metricas.md), para o mesmo período. As telas leem daqui. */
   metricas: Metricas;
+  /** A camada única no período imediatamente anterior, de mesmo tamanho. */
+  metricasAnteriores: Metricas;
   /** Mesmos números do período imediatamente anterior, para a tela mostrar variação. */
   comparacao: ComparacaoTotais;
   byOrigin: OriginBucket[];
   daily: DailyPoint[];
+  /** Os dias do período anterior, na mesma ordem: a linha tracejada do gráfico. */
+  dailyAnterior: DailyPoint[];
   chegadas: CelulaDeChegada[];
   atendimento: {
     medianaPrimeiraRespostaSegundos: number | null;
@@ -344,15 +348,23 @@ export class AnalyticsService {
       await buscaCaixaDeEntrada(this.prisma, organizationId, { status: "awaiting", agora: to, esperaEntre: { inicio: from, fim: to } })
     ).length;
 
-    const metricas = await this.metricasService.doPeriodo(organizationId, { de: diaCivilLocal(from), ate: diaCivilLocal(to) });
+    // O período anterior pela mesma camada única: é ele que dá a comparação do
+    // investido, do custo por cliente e do retorno no Início.
+    const [metricas, metricasAnteriores] = await Promise.all([
+      this.metricasService.doPeriodo(organizationId, { de: diaCivilLocal(from), ate: diaCivilLocal(to) }),
+      this.metricasService.doPeriodo(organizationId, { de: diaCivilLocal(anteriorDe), ate: diaCivilLocal(anteriorAte) }),
+    ]);
+    const anterioresAgregados = anteriores.map(legacyRevenue) as unknown as AggregationLead[];
 
     return {
       period: { days, from: from.toISOString(), to: to.toISOString() },
       totals,
       metricas,
-      comparacao: comparaTotais(totals, aggregateTotals(anteriores.map(legacyRevenue) as unknown as AggregationLead[])),
+      metricasAnteriores,
+      comparacao: comparaTotais(totals, aggregateTotals(anterioresAgregados)),
       byOrigin: aggregateByOrigin(aggregationLeads),
       daily: aggregateDaily(aggregationLeads, from, to),
+      dailyAnterior: aggregateDaily(anterioresAgregados, anteriorDe, anteriorAte),
       chegadas: agregaChegadas(aggregationLeads),
       atendimento: {
         medianaPrimeiraRespostaSegundos: medianaPrimeiraResposta(tempos),

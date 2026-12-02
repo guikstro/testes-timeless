@@ -28,6 +28,9 @@ import { concluiPresencaLocal, PainelPresencaLocal, PresencaLocal } from "./pain
 import { FILTRO_DE_RESPONSAVEL } from "@/lib/leads/acompanhamento";
 import { ButtonLink } from "@/components/ui/button";
 import { MeuPainel } from "./meu-painel/meu-painel";
+import { diasAte, oQueFazer } from "@/lib/inicio/o-que-fazer";
+import type { Caixa } from "@/lib/conversas/tipos";
+import type { SituacaoDaVerba } from "../anuncios/verba/tipos";
 
 export const metadata = { title: "Início" };
 
@@ -170,10 +173,24 @@ export default async function DashboardPage({
   if (simples) {
     // A mesma regra do "Responder": quem espera há mais de 30 minutos, com a
     // espera começada no período escolhido.
-    const espera =
+    const [espera, verba] = await Promise.all([
       medicao === "medido"
-        ? await apiFetch<{ total: number; truncado: boolean }>(`/conversations?status=awaiting&de=${de}&ate=${ate}`).catch(() => null)
-        : null;
+        ? apiFetch<Caixa>(`/conversations?status=awaiting&de=${de}&ate=${ate}`).catch(() => null)
+        : Promise.resolve(null),
+      apiFetch<SituacaoDaVerba | null>("/verbas/resumo").catch(() => null),
+    ]);
+    // "O que fazer": as três regras aprovadas, com os dados que a tela já tem.
+    const recomendacoes = oQueFazer({
+      campanhas: (anuncios?.campanhas ?? [])
+        .filter((c) => c.atual)
+        .map((c) => ({
+          nome: c.nome,
+          gastoCentavos: c.atual!.gastoCentavos,
+          conversas: Math.max(c.atual!.leads, c.atual!.conversasNaPlataforma ?? 0),
+        })),
+      esperandoMaisDeUmDia: (espera?.conversations ?? []).filter((c) => (c.esperandoHaSegundos ?? 0) > 24 * 3600).length,
+      diasDeVerba: verba ? diasAte(verba.acabaEm, new Date()) : null,
+    });
     const comLocal = temPresencaLocal(organization.foco);
     return (
       <div className="mx-auto max-w-6xl">
@@ -213,6 +230,9 @@ export default async function DashboardPage({
             overview={overview}
             gastoCentavos={anuncios?.totais.gastoCentavos ?? null}
             esperando={espera ? { quantos: espera.total, mais: espera.truncado } : null}
+            frescor={frescor}
+            verba={verba && verba.amountCents > 0 ? verba : null}
+            recomendacoes={recomendacoes}
             anuncios={
               anuncios
                 ? { campanhas: anuncios.campanhas.length, cliques: anuncios.totais.cliques, gastoCentavos: anuncios.totais.gastoCentavos }
