@@ -99,6 +99,18 @@ export default async function IntegrationsPage() {
         />
 
         {comLeads ? google : null}
+
+        {/* O Instagram vem pela mesma conexão da Meta: só entra no menu com ela em uso. */}
+        <Cartao
+          href={meta?.status === "CONNECTED" ? "/instagram" : "/integrations/meta"}
+          nome="Instagram"
+          descricao="Publicações e seguidores ao lado das conversas que cada post trouxe."
+          cor={COR_DA_MARCA.meta}
+          logo={<LogoMeta />}
+          {...(meta?.status === "CONNECTED"
+            ? { rotulo: "Em uso", tom: "success" as Tom, detalhe: "Aparece no menu, em Origens" }
+            : { rotulo: "Disponível", tom: "neutral" as Tom, detalhe: "Liga junto com a Meta Ads" })}
+        />
       </div>
 
       {/*
@@ -140,17 +152,10 @@ function estadoDoWhatsApp(conexao: ConexaoWhatsApp | null): { rotulo: string; to
 }
 
 function estadoDoMeta(conexao: ConexaoMeta | null): { rotulo: string; tom: Tom; detalhe: string } {
-  if (!conexao) {
-    return { rotulo: "Não conectado", tom: "neutral", detalhe: "Sem gasto do Meta no relatório" };
-  }
-  if (conexao.status === "TOKEN_EXPIRED") {
-    return { rotulo: "Token expirado", tom: "danger", detalhe: "Reconecte para voltar a sincronizar" };
-  }
-  if (conexao.status === "SYNC_FAILED") {
-    return { rotulo: "Falha na sincronia", tom: "danger", detalhe: "O gasto pode estar desatualizado" };
-  }
-  if (conexao.status === "DISCONNECTED") {
-    return { rotulo: "Desconectado", tom: "neutral", detalhe: `Conta ${conexao.adAccountId}` };
+  // Fora de "conectada e sincronizando", a Meta conta como não usada: sem
+  // alarme vermelho por uma conexão que o cliente não está usando agora.
+  if (!conexao || conexao.status !== "CONNECTED") {
+    return { rotulo: "Não usado", tom: "neutral", detalhe: "Conecte quando for anunciar na Meta" };
   }
   return {
     rotulo: "Conectado",

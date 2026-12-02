@@ -60,6 +60,7 @@ describe("Isolamento entre organizações (e2e)", () => {
     conjuntoExterno: string;
     anuncioExterno: string;
     verba: string;
+    recarga: string;
     regra: string;
     notificacao: string;
     sessao: string;
@@ -200,6 +201,11 @@ describe("Isolamento entre organizações (e2e)", () => {
     await prisma.conversionEvent.create({
       data: { organizationId: orgA, leadId: lead.id, type: "LEAD", occurredAt: agora, deduplicationKey: `${lead.id}:LEAD` },
     });
+    a.recarga = (
+      await prisma.adTopUp.create({
+        data: { organizationId: orgA, platform: "META", amountCents: 1000, paidOn: new Date("2026-01-01T00:00:00.000Z"), note: `${MARCA} recarga` },
+      })
+    ).id;
     a.fonte = (await prisma.salesSource.create({ data: { organizationId: orgA, name: `${MARCA} fonte`, type: "API" } })).id;
     await prisma.mudancaNoAnuncio.create({
       data: { organizationId: orgA, userId: userA, nivel: "ANUNCIO", externalId: anuncio.externalId, nome: `${MARCA} Anúncio`, acao: "PAUSAR" },
@@ -227,8 +233,10 @@ describe("Isolamento entre organizações (e2e)", () => {
     { metodo: "get", caminho: `/tracking-links/${a.link}` },
     { metodo: "patch", caminho: `/tracking-links/${a.link}`, corpo: { name: "invadido" } },
     { metodo: "delete", caminho: `/tracking-links/${a.link}` },
+    { metodo: "get", caminho: `/tracking-links/${a.link}/analise?days=30` },
     { metodo: "patch", caminho: `/verbas/${a.verba}`, corpo: { de: "2026-01-01", valorCentavos: 1 } },
     { metodo: "delete", caminho: `/verbas/${a.verba}` },
+    { metodo: "delete", caminho: `/verbas/recargas/${a.recarga}` },
     { metodo: "post", caminho: `/campaigns/${a.campanhaManual}/spend`, corpo: { date: "2026-01-01", spendCents: 1 } },
     { metodo: "post", caminho: `/campaigns/${a.campanhaMeta}/csv`, corpo: { conteudo: "data,valor\n2026-01-01,1", colunaData: 0, colunaValor: 1 } },
     { metodo: "delete", caminho: `/campaigns/${a.campanhaManual}` },
@@ -266,6 +274,7 @@ describe("Isolamento entre organizações (e2e)", () => {
     expect((await prisma.trackingLink.findUniqueOrThrow({ where: { id: a.link } })).deletedAt).toBeNull();
     expect((await prisma.trackingLink.findUniqueOrThrow({ where: { id: a.link } })).name).toBe(`${MARCA} Link`);
     expect(await prisma.budget.findUnique({ where: { id: a.verba } })).not.toBeNull();
+    expect(await prisma.adTopUp.findUnique({ where: { id: a.recarga } })).not.toBeNull();
     expect(await prisma.campaign.findUnique({ where: { id: a.campanhaManual } })).not.toBeNull();
     expect(await prisma.adSpend.count({ where: { campaignId: a.campanhaManual } })).toBe(0);
     expect(await prisma.classificationRule.findUnique({ where: { id: a.regra } })).not.toBeNull();
@@ -386,6 +395,7 @@ describe("Isolamento entre organizações (e2e)", () => {
       "POST /api/publico/convites/:token": "convite pelo token aleatório",
       "POST /api/publico/convites/:token/com-senha": "convite pelo token aleatório, com a senha da conta do e-mail convidado",
       "GET /api/publico/whatsapp/:token": "link de conexão pelo token aleatório",
+      "POST /api/publico/whatsapp/:token/codigo": "código de conexão pelo mesmo token aleatório do link",
     };
 
     const instancia = app.getHttpAdapter().getInstance();
@@ -395,7 +405,7 @@ describe("Isolamento entre organizações (e2e)", () => {
     const cobertas = new Set(
       tentativas().map((t) => {
         // Troca cada id pelo nome do parâmetro, para comparar com a rota.
-        let caminho = `/api${t.caminho}`;
+        let caminho = `/api${t.caminho.split("?")[0]}`;
         for (const [nome, valor] of Object.entries({ ...a, userA })) {
           caminho = caminho.replace(String(valor), `:${nome}`);
         }

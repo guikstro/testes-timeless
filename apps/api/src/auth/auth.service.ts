@@ -879,7 +879,7 @@ export class AuthService implements OnModuleDestroy {
 
   /** Contexto da sessão para o shell da aplicação — ver `AuthController.session`. */
   async getSession(user: AuthenticatedUser) {
-    const [record, organization] = await Promise.all([
+    const [record, organization, meta] = await Promise.all([
       this.prisma.user.findUnique({
         where: { id: user.userId },
         select: { id: true, name: true, email: true, platformRole: true },
@@ -888,6 +888,7 @@ export class AuthService implements OnModuleDestroy {
         where: { id: user.organizationId, deletedAt: null },
         select: { id: true, name: true, logoUrl: true, brandColor: true, foco: true },
       }),
+      this.prisma.metaConnection.findUnique({ where: { organizationId: user.organizationId }, select: { status: true } }),
     ]);
 
     if (!record || !organization) {
@@ -903,6 +904,10 @@ export class AuthService implements OnModuleDestroy {
       // O site esconde o que a pessoa não pode fazer a partir desta lista, em
       // vez de repetir as regras de papel do lado dele.
       capacidades: [...capacidadesDe(user)].sort(),
+      // A Meta só conta como em uso conectada e sincronizando. Sem isso as
+      // telas de resultado não mostram cartão, saldo nem alerta da Meta, e a
+      // aba Instagram (que depende dela) sai do menu.
+      metaEmUso: meta?.status === "CONNECTED",
     };
   }
 

@@ -452,6 +452,21 @@ model TrackingClick {
 // Phase 4: Attribution — connecting a WhatsApp lead back to its origin
 // ---------------------------------------------------------------------------
 
+/// De onde o contato chegou. Ver Lead.origem.
+enum OrigemDoContato {
+  ANUNCIO
+  LINK_RASTREAVEL
+  ORGANICO_DIRETO
+  DESCONHECIDO
+}
+
+/// Por que um contato saiu das métricas.
+enum MotivoForaDasMetricas {
+  NAO_E_LEAD
+  CONTATO_EXISTENTE
+  ARQUIVADO
+}
+
 enum AttributionMethod {
   /**
    * Meta's own `referral.ctwa_clid` on a Click-to-WhatsApp ad message — the strongest possible evidence, given directly by Meta.
@@ -619,6 +634,19 @@ model Lead {
   disqualifiedReason String?   @map("disqualified_reason")
 
   /**
+   * De onde o contato veio, gravado uma vez quando a origem é resolvida
+   * (Fase 1 da reestruturação). É a base de "conversas de anúncio" e do
+   * custo por conversa: só anúncio e link rastreável entram nessa conta.
+   */
+  origem          OrigemDoContato @default(DESCONHECIDO)
+  /// Origem que a IA sugere para um contato sem rastreio. Só uma sugestão: nunca entra nas métricas sozinha.
+  origemSugerida  OrigemDoContato? @map("origem_sugerida")
+  /// Contato que não entra em nenhum número do painel (não é lead, já era contato, arquivado).
+  foraDasMetricas        Boolean              @default(false) @map("fora_das_metricas")
+  motivoForaDasMetricas  MotivoForaDasMetricas? @map("motivo_fora_das_metricas")
+  foraDasMetricasEm      DateTime?            @map("fora_das_metricas_em")
+
+  /**
    * Acompanhamento: quem cuida do lead e o que vem a seguir. O responsável é
    * alguém da organização; nasce com quem responde primeiro pelo sistema e
    * pode ser trocado à mão. Sai sozinho se a conta da pessoa for apagada.
@@ -648,6 +676,7 @@ model Lead {
   @@index([organizationId, lastContactAt])
   @@index([organizationId, responsavelId])
   @@index([organizationId, whatsappLid])
+  @@index([organizationId, firstContactAt])
   @@map("leads")
 }
 
@@ -1083,6 +1112,8 @@ enum AuditAction {
   LEAD_STATUS_CHANGED
   LEAD_DISQUALIFIED
   LEAD_REACTIVATED
+  LEAD_EXCLUDED_FROM_METRICS
+  LEAD_INCLUDED_IN_METRICS
   CONNECTION_CHANGED
   /**
    * Um operador da plataforma entrou na organização (Fase 9). Registrado sempre, sem exceção.

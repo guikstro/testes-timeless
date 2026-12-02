@@ -47,7 +47,7 @@ export function RelatorioLocalImpresso({ dados }: { dados: DadosDePresencaLocal 
           <Numero rotulo="Pedidos de rota" valor={numero(rotas.atual)} nota={variacao(rotas.atual, rotas.anterior)} destaque />
           <Numero rotulo="Visitas à loja" valor={numero(visitas.atual)} nota={variacao(visitas.atual, visitas.anterior)} />
           <Numero
-            rotulo="Investido"
+            rotulo="Investido no Google Ads"
             valor={investido === null ? "Sem medida" : formatCentsAsBRL(investido)}
             nota={variacao(investimento.atual, investimento.anterior)}
           />

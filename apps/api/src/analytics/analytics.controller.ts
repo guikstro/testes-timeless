@@ -1,3 +1,4 @@
+import { janelaDaConsulta } from "../common/janela-da-consulta";
 import { Controller, Get, HttpStatus, Query, UseGuards } from "@nestjs/common";
 import { JwtAuthGuard } from "../common/guards/jwt-auth.guard";
 import { CurrentUser } from "../common/decorators/current-user.decorator";
@@ -17,7 +18,7 @@ export class AnalyticsController {
 
   @Get("overview")
   overview(@CurrentUser() user: AuthenticatedUser, @Query() query: OverviewQueryDto) {
-    return this.analyticsService.overview(user.organizationId, query.days ?? 30);
+    return this.analyticsService.overview(user.organizationId, query.days ?? 30, { de: query.de, ate: query.ate });
   }
 
   /** O funil dos leads do período, com recorte por campanha, origem e responsável. */
@@ -29,7 +30,8 @@ export class AnalyticsController {
   /** Os Insights da Página do Facebook escolhida em Integrações, no período. */
   @Get("pagina")
   pagina(@CurrentUser() user: AuthenticatedUser, @Query() query: OverviewQueryDto) {
-    return this.analyticsService.pagina(user.organizationId, query.days ?? 30);
+    const janela = janelaDaConsulta({ days: query.days, de: query.de, ate: query.ate });
+    return this.analyticsService.pagina(user.organizationId, janela.dias, janela.ate);
   }
 
   /** De quando é o último dado da Meta e do Google Ads: a tela diz se o número é de agora. */

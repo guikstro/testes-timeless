@@ -26,7 +26,7 @@ export interface Caixa {
   truncado: boolean;
 }
 
-export type FiltroDaCaixa = "all" | "unread" | "awaiting";
+export type FiltroDaCaixa = "all" | "unread" | "awaiting" | "antigas";
 
 /** Mesmo limite do backend: a partir daqui a espera vira atraso. */
 export const ATRASO_SEGUNDOS = 30 * 60;

@@ -234,6 +234,14 @@ export function descreveRegistro(r: Pick<RegistroDeAuditoria, "action" | "entity
       return texto(depois.reason) ? `Desqualificou um lead: ${depois.reason}` : "Desqualificou um lead";
     case "LEAD_REACTIVATED":
       return "Reativou um lead desqualificado";
+    case "LEAD_EXCLUDED_FROM_METRICS":
+      return depois.motivo === "CONTATO_EXISTENTE"
+        ? "Marcou um contato como já existente, fora dos números"
+        : depois.motivo === "ARQUIVADO"
+          ? "Arquivou um contato, fora dos números"
+          : "Marcou um contato como \"não é lead\"";
+    case "LEAD_INCLUDED_IN_METRICS":
+      return "Voltou um contato para os números";
     case "ATTRIBUTION_CHANGED":
       return "Alterou a origem de um lead";
 

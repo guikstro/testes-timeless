@@ -26,7 +26,13 @@ describe("seções do menu", () => {
   });
 
   it("respeita as áreas liberadas e o foco do cliente", () => {
-    expect(abasVisiveis(secao("origens"), { ...dono, areas: ["campanhas"] }).map((a) => a.href)).toEqual(["/instagram", "/campanhas"]);
+    expect(abasVisiveis(secao("origens"), { ...dono, areas: ["campanhas"], metaEmUso: true }).map((a) => a.href)).toEqual(["/instagram", "/campanhas"]);
     expect(abasVisiveis(secao("contatos"), { ...dono, foco: "PRESENCA_LOCAL" })).toEqual([]);
+  });
+
+  it("o Instagram só entra no menu com a Meta em uso", () => {
+    expect(abasVisiveis(secao("origens"), dono).map((a) => a.href)).not.toContain("/instagram");
+    expect(abasVisiveis(secao("origens"), { ...dono, metaEmUso: false }).map((a) => a.href)).not.toContain("/instagram");
+    expect(abasVisiveis(secao("origens"), { ...dono, metaEmUso: true }).map((a) => a.href)).toContain("/instagram");
   });
 });

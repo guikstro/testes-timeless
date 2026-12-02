@@ -5,17 +5,16 @@ import { BotaoCopiar } from "@/components/ui/copy-button";
 import { dataCompleta, tempoRelativo } from "@/lib/relative-time";
 import { CreateLinkForm } from "./create-link-form";
 import { plataformaDe, REDES, Rede, redeDe } from "./plataformas";
-import { diasEscolhidos } from "@/lib/periodo-escolhido";
+import { periodoGlobal } from "@/lib/periodo-global";
+import { SeletorDePeriodo } from "@/components/seletor-de-periodo";
+import { periodoNaFrase } from "@/lib/periodo-global-calculo";
 import { vocabularioAtual } from "@/lib/vocabulario-atual";
-import { LembraPeriodo } from "@/components/lembra-periodo";
 import {
   AlertasDeLinks,
   BarrasDoFunil,
   FunilDoLink,
   FunilPorLink,
   NotaDoQueFicouDeFora,
-  PERIODOS_DOS_LINKS,
-  SeletorDePeriodo,
   TabelaDoFunil,
 } from "./analise";
 
@@ -54,15 +53,15 @@ type Aba = "todos" | Rede | "como-usar";
 export default async function LinksPage({
   searchParams,
 }: {
-  searchParams: Promise<{ aba?: string; criar?: string; days?: string }>;
+  searchParams: Promise<{ aba?: string; criar?: string; days?: string; periodo?: string; de?: string; ate?: string }>;
 }) {
   const params = await searchParams;
-  const dias = await diasEscolhidos(params.days, PERIODOS_DOS_LINKS);
+  const periodo = await periodoGlobal(params);
   // O funil é de uma versão nova da API: se ela ainda não estiver no ar, a
   // tela continua mostrando os números totais, como antes.
   const [{ items }, funil, vocabulario] = await Promise.all([
     apiFetch<PaginatedResult<TrackingLinkListItem>>("/tracking-links?limit=100"),
-    apiFetch<FunilPorLink>(`/tracking-links/funil?days=${dias}`).catch(() => null),
+    apiFetch<FunilPorLink>(`/tracking-links/funil?days=${periodo.dias}&${periodo.consulta}`).catch(() => null),
     vocabularioAtual(),
   ]);
 
@@ -84,8 +83,6 @@ export default async function LinksPage({
         essa pessoa veio.
       </p>
 
-      <LembraPeriodo dias={dias} />
-
       {funil && items.length > 0 ? (
         <section className="mt-6 space-y-4 rounded-2xl border border-line bg-panel p-5 sm:p-6" aria-labelledby="titulo-do-funil">
           <div className="flex flex-wrap items-start justify-between gap-3">
@@ -93,9 +90,9 @@ export default async function LinksPage({
               <h2 id="titulo-do-funil" className="font-display text-xl font-semibold tracking-tight text-ink">
                 Do clique ao resultado
               </h2>
-              <p className="mt-0.5 text-apoio text-ink-mute">Todos os links, nos últimos {dias} dias.</p>
+              <p className="mt-0.5 text-apoio text-ink-mute">Todos os links, {periodoNaFrase(periodo)}.</p>
             </div>
-            <SeletorDePeriodo dias={dias} href={(p) => `/links?aba=${aba}&days=${p}`} />
+            <SeletorDePeriodo periodo={periodo} />
           </div>
           <BarrasDoFunil funil={funil.total} vocabulario={vocabulario} />
           <TabelaDoFunil links={funil.links} vocabulario={vocabulario} />
@@ -151,7 +148,7 @@ export default async function LinksPage({
           ) : null}
 
           <div className="mt-8">
-            <SeusLinks items={visiveis} rede={rede?.rotulo ?? null} funil={funilDosVisiveis} dias={dias} />
+            <SeusLinks items={visiveis} rede={rede?.rotulo ?? null} funil={funilDosVisiveis} noPeriodo={periodoNaFrase(periodo)} />
           </div>
         </>
       )}
@@ -182,13 +179,14 @@ function SeusLinks({
   items,
   rede,
   funil,
-  dias,
+  noPeriodo,
 }: {
   items: TrackingLinkListItem[];
   rede: string | null;
   /** Números do período por link; null quando a API ainda é a anterior. */
   funil: Map<string, FunilDoLink> | null;
-  dias: number;
+  /** "nos últimos 30 dias", "em novembro". */
+  noPeriodo: string;
 }) {
   if (items.length === 0) {
     return (
@@ -211,7 +209,7 @@ function SeusLinks({
         <span className="text-accent">
           {inteiro(leads)} {leads === 1 ? "lead" : "leads"}
         </span>{" "}
-        {funil ? `nos últimos ${dias} dias.` : "até agora."}
+        {funil ? `${noPeriodo}.` : "até agora."}
       </p>
       <p className="mt-1 text-apoio text-ink-mute">
         Um clique vira lead quando a pessoa manda a primeira mensagem.{funil ? " Abra um link para ver quando e de onde clicaram." : ""}

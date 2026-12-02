@@ -15,6 +15,7 @@ export function ResumoSimples({
   overview,
   gastoCentavos,
   dias,
+  periodoNaFrase,
   relatorioCompleto,
   esperando,
   anuncios,
@@ -26,18 +27,25 @@ export function ResumoSimples({
   /** Gasto em anúncios no período; null quando não há conta de anúncios ligada. */
   gastoCentavos: number | null;
   dias: number;
+  /** "nos últimos 30 dias", "em novembro": o período escolhido dentro da frase. */
+  periodoNaFrase: string;
   relatorioCompleto: string;
   /** Quem espera resposta há mais de 30 minutos; null quando a contagem não carregou. */
   esperando: { quantos: number; mais: boolean } | null;
   /** O que os anúncios fizeram no período; null quando não há conta de anúncios ligada. */
   anuncios: { campanhas: number; cliques: number | null; gastoCentavos: number } | null;
 }) {
-  const { totals, comparacao, atendimento, byOrigin } = overview;
-  const clientes = totals.clientes;
+  const { totals, comparacao, atendimento, byOrigin, metricas } = overview;
+  const clientes = metricas.clientes;
   const anterior = comparacao.clientes.anterior;
   const diferenca = clientes - anterior;
-  const custoPorContato = gastoCentavos !== null && gastoCentavos > 0 && totals.leads > 0 ? gastoCentavos / totals.leads : null;
-  const periodo = dias === 1 ? "hoje" : `nos últimos ${dias} dias`;
+  // O número principal são as conversas com origem comprovada (anúncio e
+  // link). Quem escreveu direto aparece à parte, sem inflar o resultado.
+  const rastreadas = metricas.conversasRastreadas;
+  const diretas = metricas.conversasDiretas;
+  const investido = metricas.investidoCentavos > 0 ? metricas.investidoCentavos : gastoCentavos;
+  const custoPorConversa = metricas.custoPorConversaCentavos;
+  const periodo = periodoNaFrase;
 
   return (
     <div className="mx-auto max-w-3xl">
@@ -49,33 +57,38 @@ export function ResumoSimples({
           linha de baixo, onde o zero é só mais um dado.
         */}
         <p className="font-display text-[5.5rem] font-semibold leading-none tracking-[-0.04em] text-ink sm:text-[7rem]">
-          {clientes > 0 ? clientes : totals.leads}
+          {clientes > 0 ? clientes : rastreadas}
         </p>
         <p className="mt-3 text-lg text-ink">
           {clientes > 0
             ? `${clientes === 1 ? "novo cliente" : "novos clientes"} ${periodo}`
-            : `${totals.leads === 1 ? "pessoa iniciou conversa" : "pessoas iniciaram conversa"} no WhatsApp ${periodo}`}
+            : `${rastreadas === 1 ? "conversa veio" : "conversas vieram"} dos anúncios e links ${periodo}`}
         </p>
         <p className="mt-1 text-apoio text-ink-mute">
           {clientes > 0
             ? `Consideramos cliente quem já tem ${vocabulario.agendados.toLowerCase()} ou ${vocabulario.verboDoFechamento}.`
             : `Nenhum cliente conquistado ainda. Consideramos cliente quem já tem ${vocabulario.agendados.toLowerCase()} ou ${vocabulario.verboDoFechamento}.`}
         </p>
+        {clientes === 0 && diretas > 0 ? (
+          <p className="mt-1 text-apoio text-ink-mute">
+            + {diretas} {diretas === 1 ? "conversa direta" : "conversas diretas"}, sem anúncio
+          </p>
+        ) : null}
         <Variacao
           diferenca={clientes > 0 ? diferenca : totals.leads - comparacao.leads.anterior}
           anterior={clientes > 0 ? anterior : comparacao.leads.anterior}
           referencia={dias === 1 ? "ontem" : "no período anterior"}
-          unidade={clientes > 0 ? "" : " contato"}
+          unidade={clientes > 0 ? null : ["contato", "contatos"]}
         />
       </section>
 
       <section className="mx-auto grid max-w-2xl grid-cols-2 items-stretch gap-y-5 divide-line text-center sm:grid-cols-4 sm:divide-x">
-        {anuncios && anuncios.cliques !== null ? <Pequeno valor={String(anuncios.cliques)} rotulo="cliques nos anúncios" /> : null}
+        {metricas.cliquesNoAnuncio !== null ? <Pequeno valor={String(metricas.cliquesNoAnuncio)} rotulo="cliques nos anúncios" /> : null}
         <Pequeno valor={String(totals.emConversa)} rotulo="em conversa" />
-        {custoPorContato !== null ? (
-          <Pequeno valor={reais(Math.round(custoPorContato))} rotulo="por conversa" />
-        ) : gastoCentavos ? (
-          <Pequeno valor={reais(gastoCentavos)} rotulo="investidos" />
+        {custoPorConversa !== null ? (
+          <Pequeno valor={reais(custoPorConversa)} rotulo="por conversa de anúncio" />
+        ) : investido ? (
+          <Pequeno valor={reais(investido)} rotulo="investidos" />
         ) : null}
         <Pequeno valor={String(clientes)} rotulo={clientes === 1 ? "cliente" : "clientes"} />
       </section>
@@ -105,7 +118,11 @@ export function ResumoSimples({
 
           <div className="grid gap-4 sm:grid-cols-2">
             <DeOndeVem origens={byOrigin} />
-            <Anuncios gastoCentavos={gastoCentavos} contatos={totals.leads} clientes={clientes} />
+            <Anuncios
+              gastoCentavos={investido}
+              custoPorConversa={custoPorConversa}
+              custoPorCliente={metricas.custoPorClienteCentavos}
+            />
           </div>
 
           <div className="pt-4 text-center">
@@ -120,12 +137,25 @@ export function ResumoSimples({
   );
 }
 
-function Variacao({ diferenca, anterior, referencia, unidade = "" }: { diferenca: number; anterior: number; referencia: string; unidade?: string }) {
+function Variacao({
+  diferenca,
+  anterior,
+  referencia,
+  unidade = null,
+}: {
+  diferenca: number;
+  anterior: number;
+  referencia: string;
+  /** Singular e plural ("contato", "contatos"); null quando o número fala sozinho. */
+  unidade?: [string, string] | null;
+}) {
+  const quantos = Math.abs(diferenca);
+  const comUnidade = unidade ? ` ${quantos === 1 ? unidade[0] : unidade[1]}` : "";
   if (anterior === 0 && diferenca === 0) return null;
   const texto =
     diferenca === 0
       ? `o mesmo que ${referencia}`
-      : `${Math.abs(diferenca)}${unidade} a ${diferenca > 0 ? "mais" : "menos"} que ${referencia}`;
+      : `${quantos}${comUnidade} a ${diferenca > 0 ? "mais" : "menos"} que ${referencia}`;
   return (
     <p className={`mt-3 text-corpo font-medium ${diferenca > 0 ? "text-success" : diferenca < 0 ? "text-danger" : "text-ink-mute"}`}>
       {diferenca > 0 ? "↗ " : diferenca < 0 ? "↘ " : ""}
@@ -279,7 +309,15 @@ function DeOndeVem({ origens }: { origens: Overview["byOrigin"] }) {
   );
 }
 
-function Anuncios({ gastoCentavos, contatos, clientes }: { gastoCentavos: number | null; contatos: number; clientes: number }) {
+function Anuncios({
+  gastoCentavos,
+  custoPorConversa,
+  custoPorCliente,
+}: {
+  gastoCentavos: number | null;
+  custoPorConversa: number | null;
+  custoPorCliente: number | null;
+}) {
   return (
     <section className="surface p-5">
       <h2 className="font-display text-lg font-semibold tracking-tight text-ink">Anúncios</h2>
@@ -292,8 +330,8 @@ function Anuncios({ gastoCentavos, contatos, clientes }: { gastoCentavos: number
           <p className="mt-2 font-display text-2xl font-semibold tracking-tight text-ink">{reais(gastoCentavos)}</p>
           <p className="text-apoio text-ink-mute">investidos no período</p>
           <p className="mt-3 text-corpo text-ink-soft">
-            {contatos > 0 ? <>Cada contato custou <span className="font-medium text-ink">{reais(Math.round(gastoCentavos / contatos))}</span>. </> : null}
-            {clientes > 0 ? <>Cada cliente, <span className="font-medium text-ink">{reais(Math.round(gastoCentavos / clientes))}</span>.</> : null}
+            {custoPorConversa !== null ? <>Cada conversa de anúncio custou <span className="font-medium text-ink">{reais(custoPorConversa)}</span>. </> : null}
+            {custoPorCliente !== null ? <>Cada cliente, <span className="font-medium text-ink">{reais(custoPorCliente)}</span>.</> : null}
           </p>
         </>
       )}

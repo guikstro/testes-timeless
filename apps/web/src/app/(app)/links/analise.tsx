@@ -27,28 +27,8 @@ export interface FunilPorLink {
   links: FunilDoLink[];
 }
 
-export const PERIODOS_DOS_LINKS = [7, 30, 90] as const;
-
 const inteiro = (n: number) => n.toLocaleString("pt-BR");
 const taxa = (parte: number, todo: number) => (todo > 0 ? `${Math.round((parte / todo) * 100)}%` : "—");
-
-/** Os botões 7/30/90 dias, como no resto do painel. */
-export function SeletorDePeriodo({ dias, href }: { dias: number; href: (dias: number) => string }) {
-  return (
-    <div className="flex rounded-full border border-line bg-panel p-1 text-apoio" role="group" aria-label="Período">
-      {PERIODOS_DOS_LINKS.map((p) => (
-        <Link
-          key={p}
-          href={href(p)}
-          aria-current={p === dias ? "true" : undefined}
-          className={`focus-ring rounded-full px-3 py-1 tabular-nums ${p === dias ? "bg-ink font-medium text-canvas" : "text-ink-mute hover:text-ink"}`}
-        >
-          {p} dias
-        </Link>
-      ))}
-    </div>
-  );
-}
 
 function etapas(v: Vocabulario): { chave: keyof Funil; rotulo: string; ajuda: string }[] {
   return [
@@ -77,7 +57,7 @@ export function BarrasDoFunil({ funil, vocabulario }: { funil: Funil; vocabulari
         const valor = funil[etapa.chave];
         const anterior = i > 0 ? funil[ETAPAS[i - 1].chave] : null;
         return (
-          <li key={etapa.chave} className="grid grid-cols-[7.5rem_minmax(0,1fr)_4.5rem] items-center gap-3 sm:grid-cols-[9rem_minmax(0,1fr)_5.5rem]">
+          <li key={etapa.chave} className="grid grid-cols-[7.5rem_minmax(0,1fr)_7.5rem] items-center gap-3 sm:grid-cols-[9rem_minmax(0,1fr)_11rem]">
             <span className="text-apoio text-ink-soft" title={etapa.ajuda}>
               {etapa.rotulo}
             </span>
@@ -89,9 +69,22 @@ export function BarrasDoFunil({ funil, vocabulario }: { funil: Funil; vocabulari
                 {valor > 0 ? inteiro(valor) : null}
               </span>
             </span>
-            <span className="text-right text-apoio tabular-nums text-ink-mute">
-              {valor === 0 ? "0" : null}
-              {anterior !== null ? <span className="ml-1">{taxa(valor, anterior)}</span> : null}
+            {/*
+              Duas leituras, cada uma com o seu "de quê": a porcentagem sozinha
+              ("Vendas 56%") era lida como 56% dos cliques, quando é da etapa
+              anterior.
+            */}
+            <span className="text-right text-apoio leading-tight tabular-nums text-ink-mute">
+              {anterior !== null ? (
+                <>
+                  <span className="block text-ink-soft">
+                    {taxa(valor, anterior)} de {ETAPAS[i - 1].rotulo.toLowerCase()}
+                  </span>
+                  {i > 1 ? <span className="block">{taxa(valor, funil.cliques)} dos cliques</span> : null}
+                </>
+              ) : valor === 0 ? (
+                "0"
+              ) : null}
             </span>
           </li>
         );
@@ -160,8 +153,11 @@ export function TabelaDoFunil({ links, vocabulario }: { links: FunilDoLink[]; vo
                 {c.rotulo}
               </th>
             ))}
-            <th className="px-1 py-2 text-right font-medium" title="Conversas a cada 100 cliques">
-              Conversão
+            <th className="px-1 py-2 text-right font-medium" title="Quantos de cada 100 cliques mandaram mensagem">
+              Chegou ao WhatsApp
+            </th>
+            <th className="px-1 py-2 text-right font-medium" title="Quantos de cada 100 cliques viraram venda">
+              Clique → venda
             </th>
           </tr>
         </thead>
@@ -180,6 +176,9 @@ export function TabelaDoFunil({ links, vocabulario }: { links: FunilDoLink[]; vo
               ))}
               <td className={`px-1 py-2 text-right tabular-nums ${l.alerta ? "font-medium text-amber-600 dark:text-amber-400" : "text-ink-mute"}`}>
                 {taxa(l.conversas, l.cliques)}
+              </td>
+              <td className={`px-1 py-2 text-right tabular-nums ${l.contratos > 0 ? "text-ink-soft" : "text-ink-mute"}`}>
+                {taxa(l.contratos, l.cliques)}
               </td>
             </tr>
           ))}

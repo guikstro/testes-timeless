@@ -39,6 +39,19 @@ export interface DadosDoRelatorio {
   // O id, e não o nome, identifica a linha: a Meta aceita duas campanhas com o
   // mesmo nome, e é comum duplicar uma para testar sem renomear.
   investimento: { id: string; campanha: string; plataforma: string; totalCentavos: number; dias: number }[];
+  /**
+   * O funil do período, o mesmo da aba Funil: quem chegou no período e até
+   * onde foi. Null quando a consulta falhou; aí vale o total de cada etapa.
+   */
+  funil: { leads: number; qualificados: number; reunioes: number; fecharam: number } | null;
+  /** Da camada única de métricas: os mesmos números do Resumo. */
+  custos: {
+    investidoCentavos: number;
+    porPlataforma: { META: number; GOOGLE: number };
+    porConversaDeAnuncio: number | null;
+    porCliente: number | null;
+    conversasDiretas: number;
+  };
 }
 
 function variacao(atual: number, anterior: number): string | null {
@@ -51,10 +64,10 @@ function variacao(atual: number, anterior: number): string | null {
 
 export function RelatorioImpresso({ dados }: { dados: DadosDoRelatorio }) {
   const { totais, anterior, atendimento } = dados;
-  const investido = dados.investimento.reduce((soma, linha) => soma + linha.totalCentavos, 0);
-
-  const custoPorLead = investido > 0 && totais.leads > 0 ? Math.round(investido / totais.leads) : null;
-  const custoPorVenda = investido > 0 && totais.clientes > 0 ? Math.round(investido / totais.clientes) : null;
+  const investido = dados.custos.investidoCentavos;
+  const custoPorLead = dados.custos.porConversaDeAnuncio;
+  const custoPorVenda = dados.custos.porCliente;
+  const { META: naMeta, GOOGLE: noGoogle } = dados.custos.porPlataforma;
   const retorno = investido > 0 ? totais.receitaCentavos / investido : null;
   const ticket = totais.vendas > 0 ? Math.round(totais.receitaCentavos / totais.vendas) : null;
   const frase = concluiRelatorioDeLeads({
@@ -107,8 +120,15 @@ export function RelatorioImpresso({ dados }: { dados: DadosDoRelatorio }) {
       {investido > 0 ? (
         <Secao titulo="O que foi investido, e o que voltou">
           <div className="grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-4">
-            <Numero rotulo="Investido" valor={formatCentsAsBRL(investido)} />
-            <Numero rotulo="Custo por lead" valor={custoPorLead === null ? "Sem base" : formatCentsAsBRL(custoPorLead)} />
+            <Numero
+              rotulo="Investido"
+              valor={formatCentsAsBRL(investido)}
+              detalhe={naMeta > 0 && noGoogle > 0 ? `Meta ${formatCentsAsBRL(naMeta)} · Google ${formatCentsAsBRL(noGoogle)}` : null}
+            />
+            <Numero
+              rotulo="Custo por conversa de anúncio"
+              valor={custoPorLead === null ? "Sem base" : formatCentsAsBRL(custoPorLead)}
+            />
             <Numero rotulo="Custo por cliente" valor={custoPorVenda === null ? "Sem base" : formatCentsAsBRL(custoPorVenda)} />
             <Numero
               rotulo="Retorno"
@@ -153,10 +173,10 @@ export function RelatorioImpresso({ dados }: { dados: DadosDoRelatorio }) {
       <Secao titulo="Onde as pessoas param">
         <FunilSimples
           etapas={[
-            { chave: "leads", rotulo: "Chegaram", valor: totais.leads, saida: "foram descartados ou não responderam" },
-            { chave: "qualificados", rotulo: "Qualificados", valor: totais.qualificados, saida: "não avançaram" },
-            { chave: "reunioes", rotulo: "Reuniões", valor: totais.reunioes, saida: "não fecharam" },
-            { chave: "vendas", rotulo: "Contratos fechados", valor: totais.vendas },
+            { chave: "leads", rotulo: "Chegaram", valor: dados.funil?.leads ?? totais.leads, saida: "foram descartados ou não responderam" },
+            { chave: "qualificados", rotulo: "Qualificados", valor: dados.funil?.qualificados ?? totais.qualificados, saida: "não avançaram" },
+            { chave: "reunioes", rotulo: "Reuniões", valor: dados.funil?.reunioes ?? totais.reunioes, saida: "não fecharam" },
+            { chave: "vendas", rotulo: "Fecharam", valor: dados.funil?.fecharam ?? totais.vendas },
           ]}
         />
       </Secao>
@@ -256,11 +276,15 @@ export function Numero({
   rotulo,
   valor,
   nota,
+  detalhe,
   destaque = false,
 }: {
   rotulo: string;
   valor: string;
+  /** Variação contra o período anterior. */
   nota?: string | null;
+  /** Uma linha de apoio solta, sem comparação. */
+  detalhe?: string | null;
   destaque?: boolean;
 }) {
   return (
@@ -274,6 +298,7 @@ export function Numero({
         {valor}
       </p>
       {nota ? <p className="mt-0.5 text-rotulo text-ink-mute">{nota} vs. período anterior</p> : null}
+      {detalhe ? <p className="mt-0.5 text-rotulo text-ink-mute">{detalhe}</p> : null}
     </div>
   );
 }

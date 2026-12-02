@@ -1,3 +1,4 @@
+import { fimDoDia, inicioDoDia } from "../common/tempo";
 import { SalesService } from "../sales/sales.service";
 import { randomUUID } from "node:crypto";
 import { ORDEM_DO_FUNIL } from "./ordem-do-funil";
@@ -70,7 +71,11 @@ export class LeadsService {
     const limit = query.limit ?? 20;
     const termo = query.search?.trim();
 
-    const where: Prisma.LeadWhereInput = { organizationId };
+    // Quem está fora das métricas sai do quadro; o filtro "FORA" mostra só eles.
+    const where: Prisma.LeadWhereInput = { organizationId, foraDasMetricas: query.status === "FORA" };
+    if (query.de && query.ate) {
+      where.firstContactAt = { gte: inicioDoDia(query.de), lte: fimDoDia(query.ate) };
+    }
 
     if (query.responsavel === "eu") where.responsavelId = userId ?? "";
     else if (query.responsavel === "nenhum") where.responsavelId = null;
@@ -88,7 +93,7 @@ export class LeadsService {
 
     if (query.status === "DISQUALIFIED") {
       where.disqualifiedAt = { not: null };
-    } else if (query.status && query.status !== "AWAITING") {
+    } else if (query.status && query.status !== "AWAITING" && query.status !== "FORA") {
       where.status = query.status;
       // Um lead descartado não aparece no estágio em que parou: quem filtra
       // por "Qualificado" quer trabalhar a lista, não revisar o que foi
@@ -348,6 +353,22 @@ export class LeadsService {
       data.disqualifiedReason = null;
     }
 
+    // Fora das métricas: o motivo tira, `null` devolve. Repetir o estado atual não muda nada.
+    let mudouForaDasMetricas: "saiu" | "voltou" | null = null;
+    if (dto.foraDasMetricas !== undefined) {
+      if (dto.foraDasMetricas === null && lead.foraDasMetricas) {
+        data.foraDasMetricas = false;
+        data.motivoForaDasMetricas = null;
+        data.foraDasMetricasEm = null;
+        mudouForaDasMetricas = "voltou";
+      } else if (dto.foraDasMetricas !== null && dto.foraDasMetricas !== lead.motivoForaDasMetricas) {
+        data.foraDasMetricas = true;
+        data.motivoForaDasMetricas = dto.foraDasMetricas;
+        data.foraDasMetricasEm = now;
+        mudouForaDasMetricas = "saiu";
+      }
+    }
+
     // Acompanhamento. `undefined` mantém, `null` limpa.
     let novoResponsavel: { id: string; name: string } | null | undefined;
     if (dto.responsavelId !== undefined && dto.responsavelId !== lead.responsavelId) {
@@ -394,6 +415,16 @@ export class LeadsService {
           occurredAt: now,
           metadata: { classifierType: "MANUAL", userId },
         },
+      });
+    }
+
+    if (mudouForaDasMetricas) {
+      await this.auditoria.registra({ organizationId, userId, impersonating }, {
+        acao: mudouForaDasMetricas === "saiu" ? "LEAD_EXCLUDED_FROM_METRICS" : "LEAD_INCLUDED_IN_METRICS",
+        entidade: "Lead",
+        entidadeId: id,
+        antes: { motivo: lead.motivoForaDasMetricas },
+        depois: { motivo: mudouForaDasMetricas === "saiu" ? dto.foraDasMetricas : null },
       });
     }
 

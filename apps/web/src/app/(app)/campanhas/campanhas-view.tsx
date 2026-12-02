@@ -1,6 +1,5 @@
 import type { Vocabulario } from "@/lib/vocabulario";
 import { ReactNode } from "react";
-import Link from "next/link";
 import { AvisoDeMedicao } from "@/components/aviso-de-medicao";
 import { AvisoDeCobertura, comparavel } from "@/components/aviso-de-cobertura";
 import { Badge } from "@/components/ui/badge";
@@ -9,15 +8,9 @@ import { Frescor } from "@/components/ui/frescor";
 import { GrupoDePilulas } from "@/components/ui/pill-group";
 import { formatCentsAsBRL } from "@/lib/currency";
 import { Medicao } from "@/lib/medicao-de-leads";
-import {
-  formataDia,
-  Intervalo,
-  intervaloDoMes,
-  MESES_CURTOS,
-  mesAnterior,
-  mesDoIntervalo,
-  rotuloDoIntervalo,
-} from "@/lib/periodo";
+import { formataDia, Intervalo, periodoEquivalente, rotuloDoIntervalo } from "@/lib/periodo";
+import { SeletorDePeriodo } from "@/components/seletor-de-periodo";
+import { parametrosDoPeriodo, type PeriodoGlobal } from "@/lib/periodo-global-calculo";
 import {
   Conjunto,
   DEFINICAO,
@@ -59,6 +52,8 @@ export function CampanhasView({
   linhas,
   objetivoInicial = null,
   comparacaoEscolhida,
+  periodoGlobal,
+  metaEmUso = true,
   perfilDoNegocio = null,
   vocabulario,
 }: {
@@ -87,6 +82,10 @@ export function CampanhasView({
    * o seletor seguem só a escolhida.
    */
   comparacaoEscolhida: Intervalo | null;
+  /** O período global escolhido (o mesmo das outras abas). */
+  periodoGlobal: PeriodoGlobal;
+  /** Meta conectada e sincronizando. */
+  metaEmUso?: boolean;
   /** O perfil do negócio numa frase, para a análise dizer o que considera. */
   perfilDoNegocio?: string | null;
   /** As palavras do negócio (contrato, paciente, pedido...). */
@@ -134,8 +133,8 @@ export function CampanhasView({
           <h1 className="font-display text-2xl font-semibold tracking-tight text-ink">Campanhas</h1>
           <p className="mt-0.5 text-corpo text-ink-mute">Quanto cada campanha investiu e o que trouxe de volta.</p>
         </div>
-        <SeletorDePeriodo
-          periodo={periodo}
+        <ComparacaoDoPeriodo
+          periodo={periodoGlobal}
           comparacao={comparacao}
           metricas={escolhaManual ? metricas.join(",") : undefined}
         />
@@ -151,7 +150,7 @@ export function CampanhasView({
         className="mb-5"
       />
 
-      <CanaisConectados frescor={frescor} porPlataforma={porPlataforma(linhas)} />
+      <CanaisConectados frescor={frescor} porPlataforma={porPlataforma(linhas)} metaEmUso={metaEmUso} />
 
       {linhas.length ? (
         <p className="mb-4 mt-4 text-destaque text-ink-soft">
@@ -260,39 +259,25 @@ export function CampanhasView({
 }
 
 /**
- * O período numa linha só.
- *
- * Eram dois calendários de doze meses lado a lado, ocupando meia tela antes
- * do primeiro número. Quase toda consulta é "este mês" ou "o mês passado", e
- * quase toda comparação é contra o mês anterior ou o mesmo mês do ano
- * anterior: as setas e três opções cobrem isso sem grade nenhuma.
+ * O período global (o mesmo de todas as abas) e, ao lado, contra o que
+ * comparar: nada, o período imediatamente anterior ou o mesmo período um ano
+ * antes.
  */
-export function SeletorDePeriodo({
+function ComparacaoDoPeriodo({
   periodo,
   comparacao,
-  aba,
   metricas,
 }: {
-  periodo: Intervalo;
+  periodo: PeriodoGlobal;
   comparacao: Intervalo | null;
-  /** A aba da tela, que a troca de mês não pode perder. */
-  aba?: string;
-  /** As métricas escolhidas, que a troca de mês também não pode perder. */
+  /** As métricas escolhidas, que a troca de comparação não pode perder. */
   metricas?: string;
 }) {
-  const mes = mesDoIntervalo(periodo) ?? {
-    ano: Number(periodo.de.slice(0, 4)),
-    mes: Number(periodo.de.slice(5, 7)),
-  };
-  const anterior = mesAnterior(mes.ano, mes.mes);
-  const seguinte = mes.mes === 12 ? { ano: mes.ano + 1, mes: 1 } : { ano: mes.ano, mes: mes.mes + 1 };
+  const anterior = periodoEquivalente({ de: periodo.de, ate: periodo.ate });
+  const anoPassado = { de: umAnoAntes(periodo.de), ate: umAnoAntes(periodo.ate) };
 
-  const mesPassado = intervaloDoMes(anterior.ano, anterior.mes);
-  const anoPassado = intervaloDoMes(mes.ano - 1, mes.mes);
-
-  function url(p: Intervalo, c: Intervalo | null) {
-    const params = new URLSearchParams({ de: p.de, ate: p.ate });
-    if (aba) params.set("aba", aba);
+  function url(c: Intervalo | null) {
+    const params = new URLSearchParams(parametrosDoPeriodo(periodo));
     if (metricas) params.set("metricas", metricas);
     if (c) {
       params.set("compararDe", c.de);
@@ -301,70 +286,32 @@ export function SeletorDePeriodo({
     return `/campanhas?${params.toString()}`;
   }
 
-  // Ao trocar de mês a comparação acompanha: "contra o mês anterior" continua
-  // querendo dizer o anterior ao novo, e não o anterior ao antigo.
-  function comparacaoPara(novo: { ano: number; mes: number }): Intervalo | null {
-    if (!comparacao) return null;
-    if (igual(comparacao, anoPassado)) return intervaloDoMes(novo.ano - 1, novo.mes);
-    const antesDoNovo = mesAnterior(novo.ano, novo.mes);
-    return intervaloDoMes(antesDoNovo.ano, antesDoNovo.mes);
-  }
-
-  const ativo = !comparacao
-    ? "nenhuma"
-    : igual(comparacao, mesPassado)
-      ? "mes"
-      : igual(comparacao, anoPassado)
-        ? "ano"
-        : null;
+  const ativo = !comparacao ? "nenhuma" : igual(comparacao, anterior) ? "anterior" : igual(comparacao, anoPassado) ? "ano" : null;
 
   return (
-    <div className="flex flex-wrap items-center gap-3">
-      <div className="surface flex items-center gap-1 rounded-full p-1">
-        <SetaDeMes href={url(intervaloDoMes(anterior.ano, anterior.mes), comparacaoPara(anterior))} direcao="anterior" />
-        <span className="min-w-[10.5rem] px-2 text-center text-corpo font-medium text-ink">
-          {rotuloDoIntervalo(periodo)}
-        </span>
-        <SetaDeMes href={url(intervaloDoMes(seguinte.ano, seguinte.mes), comparacaoPara(seguinte))} direcao="proximo" />
-      </div>
-
+    <div className="flex flex-col items-end gap-2">
+      <SeletorDePeriodo periodo={periodo} />
       <GrupoDePilulas
         ativo={ativo}
         opcoes={[
-          { chave: "nenhuma", rotulo: "Sem comparar", href: url(periodo, null) },
-          { chave: "mes", rotulo: "Mês anterior", href: url(periodo, mesPassado) },
-          { chave: "ano", rotulo: `${MESES_CURTOS[mes.mes - 1]} de ${mes.ano - 1}`, href: url(periodo, anoPassado) },
+          { chave: "nenhuma", rotulo: "Sem comparar", href: url(null) },
+          { chave: "anterior", rotulo: "Período anterior", href: url(anterior) },
+          { chave: "ano", rotulo: `Mesmo período de ${Number(periodo.de.slice(0, 4)) - 1}`, href: url(anoPassado) },
         ]}
       />
     </div>
   );
 }
 
-function igual(a: Intervalo, b: Intervalo): boolean {
-  return a.de === b.de && a.ate === b.ate;
+/** O mesmo dia um ano antes; 29/02 vira 28/02. */
+function umAnoAntes(dia: string): string {
+  const [ano, mes, d] = dia.split("-").map(Number);
+  const ultimo = new Date(Date.UTC(ano - 1, mes, 0)).getUTCDate();
+  return `${ano - 1}-${String(mes).padStart(2, "0")}-${String(Math.min(d, ultimo)).padStart(2, "0")}`;
 }
 
-function SetaDeMes({ href, direcao }: { href: string; direcao: "anterior" | "proximo" }) {
-  return (
-    <Link
-      href={href}
-      aria-label={direcao === "anterior" ? "Mês anterior" : "Mês seguinte"}
-      className="focus-ring inline-flex h-8 w-8 items-center justify-center rounded-full text-ink-mute transition-all duration-200 ease-soft hover:bg-ink/[0.06] hover:text-ink active:scale-95"
-    >
-      <svg
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={2}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        className="h-4 w-4"
-        aria-hidden
-      >
-        {direcao === "anterior" ? <path d="M15 18l-6-6 6-6" /> : <path d="M9 18l6-6-6-6" />}
-      </svg>
-    </Link>
-  );
+function igual(a: Intervalo, b: Intervalo): boolean {
+  return a.de === b.de && a.ate === b.ate;
 }
 
 const PLATAFORMAS: Record<string, string> = { GOOGLE: "Google Ads", META: "Meta Ads" };

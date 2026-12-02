@@ -36,6 +36,14 @@ function origem(over: Partial<OriginBucket> = {}): OriginBucket {
 function overview(over: Partial<Overview> = {}): Overview {
   return {
     period: { days: 30, from: "2026-08-23T00:00:00.000Z", to: "2026-09-22T23:59:59.000Z" },
+    metricas: {
+      periodo: { de: "2026-08-23", ate: "2026-09-22" },
+      cliquesNoAnuncio: null, cliquesNoLink: 0, chegouAoWhatsApp: 0,
+      conversas: 48, conversasDeAnuncio: 30, conversasDeLink: 6, conversasRastreadas: 36, conversasDiretas: 12, foraDasMetricas: 0,
+      clientes: 10, clientesDeAnuncio: 6, vendasConfirmadas: 4, receitaConfirmadaCentavos: 3_200_000, vendasAConfirmar: 0,
+      investidoCentavos: 0, investidoPorPlataforma: { META: 0, GOOGLE: 0 },
+      custoPorConversaCentavos: null, custoPorClienteCentavos: null, conversasSegundoAMeta: null,
+    },
     totals: {
       leads: 48, disqualified: 8, workable: 40, qualified: 20, meetings: 9, won: 4, clientes: 10, emConversa: 12,
       revenueCents: 3_200_000, qualificationRate: 0.5, closeRate: 0.2,
@@ -122,7 +130,7 @@ describe("concluiFunil", () => {
   it("aponta a maior perda, e não repete cada etapa", () => {
     // 48→40 perde 8, 40→20 perde 20, 20→9 perde 11, 9→4 perde 5.
     expect(concluiFunil(funil([48, 40, 20, 9, 4]))).toBe(
-      "48 leads viraram 4 clientes. A maior perda é de contatado para qualificado: 20.",
+      "48 leads, 4 fecharam. A maior perda é de contatado para qualificado: 20.",
     );
   });
 
@@ -131,7 +139,7 @@ describe("concluiFunil", () => {
   });
 
   it("não inventa perda quando o funil não perdeu ninguém", () => {
-    expect(concluiFunil(funil([3, 3, 3, 3, 3]))).toBe("3 leads viraram 3 clientes.");
+    expect(concluiFunil(funil([3, 3, 3, 3, 3]))).toBe("3 leads, 3 fecharam.");
   });
 
   it("separa período vazio de recorte vazio", () => {

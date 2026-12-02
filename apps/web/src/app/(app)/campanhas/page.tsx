@@ -1,7 +1,8 @@
 import { apiFetch } from "@/lib/api-client";
 import { conexaoDoWhatsApp } from "@/lib/conexao-do-whatsapp";
 import { inicioDaMedicao, medicaoDeLeads } from "@/lib/medicao-de-leads";
-import { intervaloDoMes, leIntervalo, mesAtual } from "@/lib/periodo";
+import { leIntervalo } from "@/lib/periodo";
+import { periodoGlobal } from "@/lib/periodo-global";
 import { sessaoAtual } from "@/lib/sessao";
 import { Frescor } from "@/components/ui/frescor";
 import { leMetricas, metricasDoConjunto, sugereConjunto } from "@/lib/campanhas/metricas";
@@ -14,6 +15,8 @@ import { buscaCampanhas, comparacaoDoDetalhe, montaLinhas } from "./dados-por-re
 export const metadata = { title: "Campanhas" };
 
 interface Busca {
+  periodo?: string;
+  days?: string;
   de?: string;
   ate?: string;
   compararDe?: string;
@@ -32,11 +35,11 @@ interface Busca {
  */
 export default async function CampanhasPage({ searchParams }: { searchParams: Promise<Busca> }) {
   const params = await searchParams;
-  const { organization } = await sessaoAtual();
+  const { organization, metaEmUso } = await sessaoAtual();
 
-  // Sem período na URL, o mês corrente: é o que se quer ver ao abrir a tela.
-  const agora = mesAtual();
-  const periodo = leIntervalo(params.de, params.ate) ?? intervaloDoMes(agora.ano, agora.mes);
+  // O período global, o mesmo das outras abas.
+  const global = await periodoGlobal(params);
+  const periodo = { de: global.de, ate: global.ate };
   const comparacao = leIntervalo(params.compararDe, params.compararAte);
 
   const query = new URLSearchParams({ de: periodo.de, ate: periodo.ate });
@@ -88,6 +91,8 @@ export default async function CampanhasPage({ searchParams }: { searchParams: Pr
       linhas={montaLinhas(busca, { medido: medicao === "medido", foco: organization.foco, vocabulario })}
       objetivoInicial={leObjetivo(params.objetivo)}
       comparacaoEscolhida={comparacao}
+      periodoGlobal={global}
+      metaEmUso={Boolean(metaEmUso)}
       perfilDoNegocio={resumoDoPerfil(perfil)}
       vocabulario={vocabulario}
     />

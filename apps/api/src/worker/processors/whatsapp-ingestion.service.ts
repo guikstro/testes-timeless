@@ -9,7 +9,7 @@ import { ConversationClassifierService } from "../../classification/conversation
 import { ConversionEventsService } from "../../integrations/meta/conversion-events.service";
 import { NotificationsService } from "../../notifications/notifications.service";
 import { OrigemDosLeads } from "@prisma/client";
-import { origemDaMensagem, viraLead } from "../../attribution/origem-do-trafego";
+import { origemDaMensagem, origemDoContato, viraLead } from "../../attribution/origem-do-trafego";
 import { diaCivilLocal } from "../../common/tempo";
 import { ANUNCIO_POR_ESTAGIO } from "../../notifications/notification-event";
 
@@ -496,6 +496,15 @@ export class WhatsAppIngestionService {
       return;
     }
 
+    // A origem do lead acompanha a atribuição que acabou de ser gravada.
+    await this.prisma.lead.update({
+      where: { id: leadId },
+      data: {
+        origem: origemDoContato(
+          origemDaMensagem({ anuncioDaMeta: origem.method === "CTWA_REFERRAL", clique: origem.clique ?? null }),
+        ),
+      },
+    });
     await this.conversionEvents.recordLead(organizationId, leadId, occurredAt);
   }
 
@@ -570,6 +579,7 @@ export class WhatsAppIngestionService {
             name: profileName,
             firstContactAt: occurredAt,
             lastContactAt: occurredAt,
+            origem: origemDoContato(deOnde),
           },
         });
 

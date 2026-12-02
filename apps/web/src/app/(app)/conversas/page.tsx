@@ -1,9 +1,11 @@
 import { apiFetch } from "@/lib/api-client";
+import { periodoGlobal } from "@/lib/periodo-global";
 import { AvisoDeMedicao } from "@/components/aviso-de-medicao";
 import { conexaoDoWhatsApp, ConexaoDoWhatsApp } from "@/lib/conexao-do-whatsapp";
 import { hojeEmBrasilia, inicioDaMedicao, medicaoDeLeads } from "@/lib/medicao-de-leads";
 import { Caixa } from "@/lib/conversas/tipos";
 import { InboxView } from "./inbox-view";
+import { consultaDoFiltro } from "@/lib/conversas/consulta-do-filtro";
 
 export const metadata = { title: "Conversas" };
 
@@ -32,15 +34,18 @@ function motivoParaNaoResponder(conexao: ConexaoDoWhatsApp | null | undefined): 
 export default async function ConversasPage({
   searchParams,
 }: {
-  searchParams: Promise<{ lead?: string; filtro?: string }>;
+  searchParams: Promise<{ lead?: string; filtro?: string; periodo?: string; de?: string; ate?: string; days?: string }>;
 }) {
-  const { lead, filtro } = await searchParams;
+  const busca = await searchParams;
+  const { lead, filtro } = busca;
   // `?filtro=awaiting` vem do atalho "Responder" do dashboard.
-  const filtroInicial = filtro === "awaiting" || filtro === "unread" ? filtro : "all";
+  const filtroInicial = filtro === "awaiting" || filtro === "unread" || filtro === "antigas" ? filtro : "all";
+  const global = await periodoGlobal(busca);
+  const periodo = { de: global.de, ate: global.ate };
 
   // A primeira lista vem do servidor para a tela abrir preenchida; daí em
   // diante quem manda é o cliente, que troca de conversa sem recarregar.
-  const [caixa, conexao] = await Promise.all([apiFetch<Caixa>(filtroInicial === "all" ? "/conversations" : `/conversations?status=${filtroInicial}`), conexaoDoWhatsApp()]);
+  const [caixa, conexao] = await Promise.all([apiFetch<Caixa>(`/conversations?${new URLSearchParams(consultaDoFiltro(filtroInicial, periodo)).toString()}`), conexaoDoWhatsApp()]);
 
   /*
     Caixa vazia e sem WhatsApp: a caixa de entrada em branco, com "nenhuma
@@ -68,6 +73,7 @@ export default async function ConversasPage({
       motivoParaNaoResponder={motivoParaNaoResponder(conexao)}
       leadInicial={typeof lead === "string" && lead ? lead : null}
       filtroInicial={filtroInicial}
+      periodo={periodo}
     />
   );
 }

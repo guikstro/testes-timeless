@@ -1,3 +1,4 @@
+import type { Metricas } from "@/lib/metricas";
 import { apiFetch } from "@/lib/api-client";
 import { AvisoDeMedicao } from "@/components/aviso-de-medicao";
 import { conexaoDoWhatsApp } from "@/lib/conexao-do-whatsapp";
@@ -5,18 +6,18 @@ import { inicioDaMedicao, medicaoDeLeads } from "@/lib/medicao-de-leads";
 import { montaBlocoDeDados } from "@/lib/relatorio/dados";
 import { montaPrompt } from "@/lib/relatorio/prompt";
 import { RelatorioView } from "./relatorio-view";
-import { PERIODOS } from "./periodos";
-import { diasEscolhidos } from "@/lib/periodo-escolhido";
-import { LembraPeriodo } from "@/components/lembra-periodo";
+import { periodoGlobal, type PeriodoGlobal } from "@/lib/periodo-global";
 import { DadosDoRelatorio, RelatorioImpresso } from "./relatorio-impresso";
 import { RelatorioLocalImpresso } from "./relatorio-local-impresso";
 import { montaBlocoDePresencaLocal, DadosDePresencaLocal } from "@/lib/relatorio/dados";
 import { sessaoAtual } from "@/lib/sessao";
 import type { PresencaLocal } from "../dashboard/painel-presenca-local";
+import type { FunilDoPeriodo } from "../dashboard/tipos";
 
 export const metadata = { title: "Relatório" };
 
 interface Overview {
+  metricas: Metricas;
   period: { days: number; from: string; to: string };
   totals: {
     leads: number;
@@ -60,35 +61,39 @@ interface Organizacao {
 export default async function RelatorioPage({
   searchParams,
 }: {
-  searchParams: Promise<{ days?: string }>;
+  searchParams: Promise<{ days?: string; periodo?: string; de?: string; ate?: string }>;
 }) {
   const params = await searchParams;
-  const days = await diasEscolhidos(params.days, PERIODOS);
+  const periodo = await periodoGlobal(params);
+  const days = periodo.dias;
+  const noPeriodo = `days=${days}&${periodo.consulta}`;
 
   // Quem é só presença local recebe o relatório de ligações e rotas.
   const { organization } = await sessaoAtual();
-  if (organization.foco === "PRESENCA_LOCAL") return <RelatorioDePresencaLocal days={days} cliente={organization.name} />;
+  if (organization.foco === "PRESENCA_LOCAL") return <RelatorioDePresencaLocal periodo={periodo} cliente={organization.name} />;
 
-  const [overview, investimentos, organizacao, conexao] = await Promise.all([
-    apiFetch<Overview>(`/analytics/overview?days=${days}`),
-    apiFetch<Investimento[]>(`/campaigns/investimento?days=${days}`),
+  const [overview, investimentos, organizacao, conexao, funil] = await Promise.all([
+    apiFetch<Overview>(`/analytics/overview?${noPeriodo}`),
+    apiFetch<Investimento[]>(`/campaigns/investimento?${noPeriodo}`),
     apiFetch<Organizacao>("/organizations/current"),
     conexaoDoWhatsApp(),
+    // O mesmo funil da aba Funil. Opcional: sem ele o relatório usa o total de cada etapa.
+    apiFetch<FunilDoPeriodo>(`/analytics/funil?${noPeriodo}`).catch(() => null),
   ]);
 
-  const inicio = overview.period.from.slice(0, 10);
-  const fim = overview.period.to.slice(0, 10);
+  const inicio = periodo.de;
+  const fim = periodo.ate;
   const medicao = medicaoDeLeads({ conexao, ate: fim, leads: overview.totals.leads });
 
   const bloco = montaBlocoDeDados({
     cliente: organizacao.name,
     periodo: { de: inicio, ate: fim, dias: days },
     totais: {
-      leads: overview.totals.leads,
+      leads: overview.metricas.conversas,
       qualificados: overview.totals.qualified,
       reunioes: overview.totals.meetings,
-      vendas: overview.totals.won,
-      receitaCentavos: overview.totals.revenueCents,
+      vendas: overview.metricas.vendasConfirmadas,
+      receitaCentavos: overview.metricas.receitaConfirmadaCentavos,
       descartados: overview.totals.disqualified,
     },
     anterior: {
@@ -126,16 +131,24 @@ export default async function RelatorioPage({
   const dados: DadosDoRelatorio = {
     cliente: organizacao.name,
     medido: medicao === "medido",
+    funil: funil ? etapasDoFunil(funil) : null,
     periodo: { de: inicio, ate: fim, dias: days },
     totais: {
-      leads: overview.totals.leads,
+      leads: overview.metricas.conversas,
       aproveitaveis: overview.totals.leads - overview.totals.disqualified,
       qualificados: overview.totals.qualified,
       reunioes: overview.totals.meetings,
-      vendas: overview.totals.won,
-      clientes: overview.totals.clientes,
-      receitaCentavos: overview.totals.revenueCents,
+      vendas: overview.metricas.vendasConfirmadas,
+      clientes: overview.metricas.clientes,
+      receitaCentavos: overview.metricas.receitaConfirmadaCentavos,
       descartados: overview.totals.disqualified,
+    },
+    custos: {
+      investidoCentavos: overview.metricas.investidoCentavos,
+      porPlataforma: overview.metricas.investidoPorPlataforma,
+      porConversaDeAnuncio: overview.metricas.custoPorConversaCentavos,
+      porCliente: overview.metricas.custoPorClienteCentavos,
+      conversasDiretas: overview.metricas.conversasDiretas,
     },
     anterior: {
       leads: overview.comparacao.leads.anterior,
@@ -167,14 +180,12 @@ export default async function RelatorioPage({
   };
 
   return (
-    <>
-      <LembraPeriodo dias={days} />
     <RelatorioView
       impresso={<RelatorioImpresso dados={dados} />}
       bloco={bloco}
       prompt={prompt}
       nomeArquivo={nomeArquivo}
-      days={days}
+      periodo={periodo}
       aviso={
         // Um relatório para o cliente com "nenhum lead" num período em que o
         // WhatsApp nem recebia seria a afirmação falsa mais cara do produto:
@@ -186,12 +197,12 @@ export default async function RelatorioPage({
         />
       }
     />
-    </>
   );
 }
 
-async function RelatorioDePresencaLocal({ days, cliente }: { days: number; cliente: string }) {
-  const local = await apiFetch<PresencaLocal>(`/presenca-local?days=${days}`);
+async function RelatorioDePresencaLocal({ periodo, cliente }: { periodo: PeriodoGlobal; cliente: string }) {
+  const days = periodo.dias;
+  const local = await apiFetch<PresencaLocal>(`/presenca-local?days=${days}&${periodo.consulta}`);
   const dados: DadosDePresencaLocal = {
     cliente,
     periodo: { de: local.periodo.de, ate: local.periodo.ate, dias: days },
@@ -210,7 +221,18 @@ async function RelatorioDePresencaLocal({ days, cliente }: { days: number; clien
       bloco={bloco}
       prompt={montaPrompt(bloco)}
       nomeArquivo={`relatorio-${cliente.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${local.periodo.de}.txt`}
-      days={days}
+      periodo={periodo}
     />
   );
+}
+
+/** As quatro etapas do relatório, tiradas do funil da aba Funil. */
+function etapasDoFunil(funil: FunilDoPeriodo): NonNullable<DadosDoRelatorio["funil"]> {
+  const quantidade = (chave: string) => funil.funil.etapas.find((e) => e.chave === chave)?.quantidade ?? 0;
+  return {
+    leads: quantidade("leads"),
+    qualificados: quantidade("qualificados"),
+    reunioes: quantidade("reuniao"),
+    fecharam: quantidade("vendas"),
+  };
 }

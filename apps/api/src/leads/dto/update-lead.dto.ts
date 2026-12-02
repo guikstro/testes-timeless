@@ -25,6 +25,16 @@ export class UpdateLeadDto {
   @MaxLength(200)
   disqualifiedReason?: string;
 
+  /**
+   * Tira o contato de todos os números do painel, com o motivo, ou devolve
+   * (`null`). Diferente de "perdido": perdido foi uma oportunidade que não
+   * fechou; aqui o contato nunca foi oportunidade (fornecedor, parente,
+   * cliente antigo).
+   */
+  @IsOptional()
+  @IsIn(["NAO_E_LEAD", "CONTATO_EXISTENTE", "ARQUIVADO", null])
+  foraDasMetricas?: "NAO_E_LEAD" | "CONTATO_EXISTENTE" | "ARQUIVADO" | null;
+
   /*
     Acompanhamento. Em todos, `null` limpa o campo e a ausência mantém o que
     está: é o que deixa a tela mandar só o que mudou.

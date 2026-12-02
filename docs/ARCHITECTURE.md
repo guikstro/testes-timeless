@@ -93,6 +93,21 @@ existisse.
 | Migrations versionadas (`prisma migrate dev`/`deploy`), nunca `db push` | Reprodutibilidade em qualquer ambiente novo |
 | Testes e2e rodam em schema Postgres `test` isolado (`?schema=test`) | Nunca sobrescreve dados de desenvolvimento/seed ao rodar `pnpm test:e2e` |
 
+## Métricas e período (reestruturação, fase 1 — dez/2026)
+
+- **Camada única** em `apps/api/src/metricas/`: `calculo.ts` (funções puras,
+  testadas sem banco), `metricas.service.ts` (lê o banco) e
+  `GET /api/metricas?de&ate`. O `/analytics/overview` devolve o mesmo pacote.
+  Glossário em [`docs/metricas.md`](metricas.md).
+- **Origem do contato** em `Lead.origem` e `Lead.foraDasMetricas`, preenchida
+  a partir da `Attribution`. A migration tem `down.sql` ao lado.
+- **Período global**: `apps/web/src/lib/periodo-global*.ts` lê o endereço e
+  o cookie, e o `SeletorDePeriodo` é o mesmo em todas as abas. A API aceita
+  `de`/`ate` (dias civis de Brasília) em todos os endpoints de tela via
+  `janelaDaConsulta`.
+- **Teste de aceite**: `apps/api/test/mesmos-numeros.e2e-spec.ts` confere que
+  as telas devolvem os mesmos números para o mesmo período.
+
 ## Segurança (validado nesta fase)
 
 - Multi-tenant: teste e2e cobre que o token de uma organização nunca retorna

@@ -1,3 +1,4 @@
+import { janelaDaConsulta } from "../common/janela-da-consulta";
 import {
   Body,
   Controller,
@@ -24,7 +25,8 @@ import { UpdateTrackingLinkDto } from "./dto/update-tracking-link.dto";
 import { AnaliseDeCliquesService } from "./analise-de-cliques.service";
 
 /** As janelas aceitas na análise; qualquer outra vira 30 dias. */
-const diasDaAnalise = (pedido?: string) => ([7, 30, 90].includes(Number(pedido)) ? Number(pedido) : 30);
+/** O período da análise: `de`/`ate` (período global) ou `days`, contado até hoje. */
+const janelaDaAnalise = (days?: string, de?: string, ate?: string) => janelaDaConsulta({ days, de, ate });
 
 @Controller("tracking-links")
 @UseGuards(JwtAuthGuard)
@@ -37,8 +39,13 @@ export class TrackingLinksController {
   // Antes de ":id", senão "funil" seria lido como um id e recusado.
   @Requer("link.read")
   @Get("funil")
-  funil(@CurrentUser() user: AuthenticatedUser, @Query("days") days?: string) {
-    return this.analise.funilPorLink(user.organizationId, diasDaAnalise(days));
+  funil(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query("days") days?: string,
+    @Query("de") de?: string,
+    @Query("ate") ate?: string,
+  ) {
+    return this.analise.funilPorLink(user.organizationId, janelaDaAnalise(days, de, ate));
   }
 
   @Requer("link.read")
@@ -47,8 +54,10 @@ export class TrackingLinksController {
     @CurrentUser() user: AuthenticatedUser,
     @Param("id", ParseUUIDPipe) id: string,
     @Query("days") days?: string,
+    @Query("de") de?: string,
+    @Query("ate") ate?: string,
   ) {
-    return this.analise.analiseDoLink(user.organizationId, id, diasDaAnalise(days));
+    return this.analise.analiseDoLink(user.organizationId, id, janelaDaAnalise(days, de, ate));
   }
 
   @Requer("link.manage")

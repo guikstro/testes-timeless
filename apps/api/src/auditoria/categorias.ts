@@ -37,6 +37,8 @@ export const CATEGORIAS = {
       "LEAD_STATUS_CHANGED",
       "LEAD_DISQUALIFIED",
       "LEAD_REACTIVATED",
+      "LEAD_EXCLUDED_FROM_METRICS",
+      "LEAD_INCLUDED_IN_METRICS",
     ],
   },
   dados: {

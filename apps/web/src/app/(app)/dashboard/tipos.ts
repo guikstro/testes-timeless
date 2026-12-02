@@ -1,3 +1,4 @@
+import type { Metricas } from "@/lib/metricas";
 import { DailyPoint } from "./leads-area-chart";
 
 /**
@@ -25,6 +26,8 @@ export interface Variacao {
 
 export interface Overview {
   period: { days: number; from: string; to: string };
+  /** A camada única de métricas para o mesmo período. */
+  metricas: Metricas;
   totals: {
     leads: number;
     disqualified: number;

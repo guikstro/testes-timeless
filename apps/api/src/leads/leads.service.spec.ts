@@ -47,8 +47,32 @@ describe("LeadsService", () => {
     await service.list("org-1", { offset: 0, limit: 20 });
 
     expect(prisma.lead.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { organizationId: "org-1" } }),
+      expect.objectContaining({ where: { organizationId: "org-1", foraDasMetricas: false } }),
     );
+  });
+
+  it("filtra o quadro pelo período de chegada, no fuso de Brasília", async () => {
+    const { service, prisma } = buildService();
+    prisma.lead.findMany.mockResolvedValue([]);
+    prisma.lead.count.mockResolvedValue(0);
+
+    await service.list("org-1", { offset: 0, limit: 20, de: "2026-11-01", ate: "2026-11-30" });
+
+    const where = prisma.lead.findMany.mock.calls[0][0].where;
+    expect(where.firstContactAt.gte.toISOString()).toBe("2026-11-01T03:00:00.000Z");
+    expect(where.firstContactAt.lte.toISOString()).toBe("2026-12-01T02:59:59.999Z");
+  });
+
+  it("o filtro FORA mostra só quem está fora das métricas", async () => {
+    const { service, prisma } = buildService();
+    prisma.lead.findMany.mockResolvedValue([]);
+    prisma.lead.count.mockResolvedValue(0);
+
+    await service.list("org-1", { offset: 0, limit: 20, status: "FORA" });
+
+    const where = prisma.lead.findMany.mock.calls[0][0].where;
+    expect(where.foraDasMetricas).toBe(true);
+    expect(where.status).toBeUndefined();
   });
 
   it("never resolves a lead belonging to another organization", async () => {
@@ -500,6 +524,43 @@ describe("LeadsService", () => {
         await service.update("org-1", "lead-1", "user-1", { status: "QUALIFIED" });
 
         expect(updateData(prisma)).toMatchObject({ status: "QUALIFIED", disqualifiedAt: null });
+      });
+
+      it("\"não é lead\" tira o contato dos números e registra na auditoria", async () => {
+        const { service, prisma } = buildService();
+        prisma.lead.findFirst.mockResolvedValue(existingLead({ foraDasMetricas: false, motivoForaDasMetricas: null }));
+
+        await service.update("org-1", "lead-1", "user-1", { foraDasMetricas: "NAO_E_LEAD" });
+
+        expect(updateData(prisma)).toMatchObject({ foraDasMetricas: true, motivoForaDasMetricas: "NAO_E_LEAD" });
+        expect(updateData(prisma).foraDasMetricasEm).toBeInstanceOf(Date);
+        expect(prisma.auditLog.create).toHaveBeenCalledWith(
+          expect.objectContaining({ data: expect.objectContaining({ action: "LEAD_EXCLUDED_FROM_METRICS" }) }),
+        );
+      });
+
+      it("desfazer devolve o contato aos números", async () => {
+        const { service, prisma } = buildService();
+        prisma.lead.findFirst.mockResolvedValue(
+          existingLead({ foraDasMetricas: true, motivoForaDasMetricas: "NAO_E_LEAD", foraDasMetricasEm: new Date() }),
+        );
+
+        await service.update("org-1", "lead-1", "user-1", { foraDasMetricas: null });
+
+        expect(updateData(prisma)).toMatchObject({ foraDasMetricas: false, motivoForaDasMetricas: null, foraDasMetricasEm: null });
+        expect(prisma.auditLog.create).toHaveBeenCalledWith(
+          expect.objectContaining({ data: expect.objectContaining({ action: "LEAD_INCLUDED_IN_METRICS" }) }),
+        );
+      });
+
+      it("marcar de novo com o mesmo motivo não grava nem audita", async () => {
+        const { service, prisma } = buildService();
+        prisma.lead.findFirst.mockResolvedValue(existingLead({ foraDasMetricas: true, motivoForaDasMetricas: "NAO_E_LEAD" }));
+
+        await service.update("org-1", "lead-1", "user-1", { foraDasMetricas: "NAO_E_LEAD" });
+
+        expect(prisma.lead.update).not.toHaveBeenCalled();
+        expect(prisma.auditLog.create).not.toHaveBeenCalled();
       });
 
       it("registra a desqualificação na auditoria e na timeline", async () => {

@@ -38,10 +38,14 @@ describe("busca", () => {
 
   it("monta o contexto só com o que foi recuperado", () => {
     const ctx = montaContexto(
-      { leads7: 2, leads30: 9, qualificados30: 3, clientes30: 1, porLink: [{ nome: "LP Rescisão", campanha: "REC", cliques: 40, leads: 5 }] },
+      {
+        leads7: 2, leads30: 9, qualificados30: 3, clientes30: 1,
+        conversasDeAnuncio30: 6, investido30Centavos: 12_000, custoPorConversa30Centavos: 2_000,
+        porLink: [{ nome: "LP Rescisão", campanha: "REC", cliques: 40, leads: 5 }] },
       [{ tipo: "mensagem", titulo: "Ana", trecho: "fui «demitida»", quando: "2026-11-23" }],
     );
     expect(ctx).toContain("últimos 7 dias: 2");
+    expect(ctx).toContain("Custo por conversa de anúncio: R$ 20.00");
     expect(ctx).toContain("LP Rescisão (campanha REC): 40 cliques, 5 leads");
     expect(ctx).toContain("[mensagem] Ana em 2026-11-23: fui «demitida»");
   });

@@ -1,5 +1,9 @@
 import { Injectable } from "@nestjs/common";
 import { PrismaService } from "../common/prisma/prisma.service";
+import { MetricasService } from "../metricas/metricas.service";
+import { janelaDaConsulta } from "../common/janela-da-consulta";
+import { buscaCaixaDeEntrada } from "../conversations/caixa-de-entrada";
+import type { Metricas } from "../metricas/calculo";
 import {
   agregaChegadas,
   aggregateByOrigin,
@@ -64,6 +68,8 @@ import {
 export interface Overview {
   period: { days: number; from: string; to: string };
   totals: OverviewTotals;
+  /** Os números da camada única (docs/metricas.md), para o mesmo período. As telas leem daqui. */
+  metricas: Metricas;
   /** Mesmos números do período imediatamente anterior, para a tela mostrar variação. */
   comparacao: ComparacaoTotais;
   byOrigin: OriginBucket[];
@@ -160,7 +166,10 @@ function mensagensDoAtendimento(atendimento: AtendimentoDoLead | undefined): Met
 
 @Injectable()
 export class AnalyticsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly metricasService: MetricasService,
+  ) {}
 
   /** De quando é o último dado de cada fonte de gasto, para a tela dizer se o número é de agora. */
   async frescor(organizationId: string) {
@@ -185,8 +194,8 @@ export class AnalyticsService {
    * Os Insights da Página do Facebook no período, e no período anterior do
    * mesmo tamanho, para a tela mostrar a variação como a Meta mostra.
    */
-  async pagina(organizationId: string, dias: number): Promise<InsightsDaPagina> {
-    const { atual, anterior } = janelas(hojeLocal(), dias);
+  async pagina(organizationId: string, dias: number, ate: string = hojeLocal()): Promise<InsightsDaPagina> {
+    const { atual, anterior } = janelas(ate, dias);
     const conexao = await this.prisma.metaConnection.findUnique({
       where: { organizationId },
       select: { status: true, paginaId: true, paginaNome: true, paginaSincronizadaEm: true, paginaErro: true },
@@ -236,13 +245,16 @@ export class AnalyticsService {
     };
   }
 
-  async overview(organizationId: string, days: number): Promise<Overview> {
-    const to = new Date();
+  async overview(organizationId: string, diasPedidos: number, periodo: { de?: string; ate?: string } = {}): Promise<Overview> {
     // A janela começa à meia-noite de Brasília, e não do relógio do servidor
     // (UTC no Render): com "Hoje" na tela, a diferença de três horas fazia o
-    // dia virar às nove da noite.
+    // dia virar às nove da noite. Com `de` e `ate` (período global), vale o
+    // intervalo pedido; termina agora quando inclui hoje.
+    const janela = janelaDaConsulta({ days: diasPedidos, ...periodo });
+    const days = janela.dias;
     const DIA_MS = 24 * 60 * 60 * 1000;
-    const from = new Date(inicioDoDia(diaCivilLocal(to)).getTime() - (days - 1) * DIA_MS);
+    const from = inicioDoDia(janela.de);
+    const to = janela.ate === hojeLocal() ? new Date() : fimDoDia(janela.ate);
 
     // Janela anterior de mesmo tamanho, colada na atual: é o que dá sentido a
     // "subiu 15%", em vez de um número solto sem referência.
@@ -271,13 +283,14 @@ export class AnalyticsService {
       // conversa junto e tornaria o custo da tela proporcional ao volume de
       // mensagens, não ao de leads.
       this.prisma.lead.findMany({
-        where: { organizationId, firstContactAt: { gte: from, lte: to } },
+        // Quem está fora das métricas (não é lead, já era contato) não entra em número nenhum.
+        where: { organizationId, foraDasMetricas: false, firstContactAt: { gte: from, lte: to } },
         // O `id` entra para o atendimento ser buscado depois, agregado no
         // banco, em vez de vir junto como a conversa inteira.
         select: { ...selecao, id: true },
       }),
       this.prisma.lead.findMany({
-        where: { organizationId, firstContactAt: { gte: anteriorDe, lte: anteriorAte } },
+        where: { organizationId, foraDasMetricas: false, firstContactAt: { gte: anteriorDe, lte: anteriorAte } },
         select: selecao,
       }),
       this.prisma.whatsAppConnection.findUnique({
@@ -325,13 +338,18 @@ export class AnalyticsService {
     });
     const respondidos = tempos.filter((t) => t !== null).length;
 
-    const aguardando = leads.filter(
-      (lead) => atendimentoDosLeads.get(lead.id)?.ultimoSentido === "INBOUND",
+    // A mesma conta do "Responder" e da caixa de entrada: a última mensagem é
+    // do contato, há mais de 30 minutos, e a espera começou no período.
+    const aguardando = (
+      await buscaCaixaDeEntrada(this.prisma, organizationId, { status: "awaiting", agora: to, esperaEntre: { inicio: from, fim: to } })
     ).length;
+
+    const metricas = await this.metricasService.doPeriodo(organizationId, { de: diaCivilLocal(from), ate: diaCivilLocal(to) });
 
     return {
       period: { days, from: from.toISOString(), to: to.toISOString() },
       totals,
+      metricas,
       comparacao: comparaTotais(totals, aggregateTotals(anteriores.map(legacyRevenue) as unknown as AggregationLead[])),
       byOrigin: aggregateByOrigin(aggregationLeads),
       daily: aggregateDaily(aggregationLeads, from, to),
@@ -363,13 +381,12 @@ export class AnalyticsService {
    * para a campanha, o que o banco não sabe fazer num filtro.
    */
   async funil(organizationId: string, userId: string, query: FunilQueryDto): Promise<FunilDoPeriodo> {
-    const dias = query.days ?? 30;
     // Dias civis de Brasília: um lead das 22h é de hoje, não de amanhã.
-    const { de, ate } = janelas(hojeLocal(), dias).atual;
+    const { de, ate, dias } = janelaDaConsulta({ days: query.days, de: query.de, ate: query.ate });
 
     const [leads, membros] = await Promise.all([
       this.prisma.lead.findMany({
-        where: { organizationId, firstContactAt: { gte: inicioDoDia(de), lte: fimDoDia(ate) } },
+        where: { organizationId, foraDasMetricas: false, firstContactAt: { gte: inicioDoDia(de), lte: fimDoDia(ate) } },
         select: {
           id: true,
           status: true,
@@ -666,7 +683,7 @@ export class AnalyticsService {
         },
       }),
       this.prisma.lead.findMany({
-        where: { organizationId, firstContactAt: { gte: de, lte: ate } },
+        where: { organizationId, foraDasMetricas: false, firstContactAt: { gte: de, lte: ate } },
         select: {
           firstContactAt: true,
           qualifiedAt: true,
@@ -795,7 +812,7 @@ export class AnalyticsService {
         },
       }),
       this.prisma.lead.findMany({
-        where: { organizationId, firstContactAt: { gte: de, lte: ate } },
+        where: { organizationId, foraDasMetricas: false, firstContactAt: { gte: de, lte: ate } },
         select: {
           qualifiedAt: true,
           wonAt: true,

@@ -5,7 +5,8 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { GrupoDePilulas } from "@/components/ui/pill-group";
 import { CopyPrompt } from "./copy-prompt";
-import { PERIODOS } from "./periodos";
+import { SeletorDePeriodo } from "@/components/seletor-de-periodo";
+import type { PeriodoGlobal } from "@/lib/periodo-global-calculo";
 
 /**
  * Separado da página para que a montagem dos dados e a apresentação possam
@@ -21,7 +22,7 @@ export function RelatorioView({
   bloco,
   prompt,
   nomeArquivo,
-  days,
+  periodo,
   aviso,
   presencaLocal = false,
 }: {
@@ -31,7 +32,7 @@ export function RelatorioView({
   bloco: string;
   prompt: string;
   nomeArquivo: string;
-  days: number;
+  periodo: PeriodoGlobal;
   /** Aviso de que os números de lead não são medida. Não vai para a impressão. */
   aviso?: React.ReactNode;
   /** O investimento já vem do Google Ads, e não há lead para custear. */
@@ -52,14 +53,7 @@ export function RelatorioView({
 
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-3">
-            <GrupoDePilulas
-              ativo={String(days)}
-              opcoes={PERIODOS.map((opcao) => ({
-                chave: String(opcao),
-                rotulo: `${opcao} dias`,
-                href: `/relatorio?days=${opcao}`,
-              }))}
-            />
+            <SeletorDePeriodo periodo={periodo} />
             <GrupoDePilulas
               ativo={aba}
               opcoes={[

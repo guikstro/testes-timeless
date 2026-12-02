@@ -6,6 +6,8 @@ export interface SessaoAtual {
   user: { id: string; name: string; email: string; platformRole: "SUPPORT" | "ADMIN" | null };
   organization: { id: string; name: string; logoUrl: string | null; brandColor: string | null; foco: Foco };
   impersonating: boolean;
+  /** Meta conectada e sincronizando. Sem ela, nada da Meta nas telas de resultado. */
+  metaEmUso?: boolean;
   /** `null` é sem limite. */
   areas: string[] | null;
   /** O que a pessoa pode fazer, decidido pela API. Ver `lib/permissoes.ts`. */

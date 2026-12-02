@@ -15,6 +15,6 @@ export class ConversationsController {
   /** A caixa de entrada: conversas da organização, a mais recente primeiro. */
   @Get()
   list(@CurrentUser() user: AuthenticatedUser, @Query() query: ListConversationsDto) {
-    return this.conversations.list(user.organizationId, { status: query.status, search: query.search });
+    return this.conversations.list(user.organizationId, { status: query.status, search: query.search, de: query.de, ate: query.ate });
   }
 }

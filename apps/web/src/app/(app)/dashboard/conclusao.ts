@@ -102,7 +102,10 @@ export function concluiFunil(dados: FunilDoPeriodo): string {
   const clientes =
     vendas === 0
       ? `${leads(entraram)} e nenhuma venda fechada`
-      : `${leads(entraram)} viraram ${vendas} ${vendas === 1 ? "cliente" : "clientes"}`;
+      : // "Fecharam", e não "clientes": cliente é quem agendou ou fechou, e
+        // aqui é só a última etapa. Chamar de cliente dava 15 no Funil e 28
+        // no Resumo para a mesma pergunta.
+        `${leads(entraram)}, ${vendas} ${vendas === 1 ? "fechou" : "fecharam"}`;
 
   const pior = maiorPerda(etapas);
   if (!pior) return `${clientes}.`;

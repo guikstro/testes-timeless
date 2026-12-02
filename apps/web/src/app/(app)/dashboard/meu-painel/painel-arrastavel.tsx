@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { StatCard } from "../stat-card";
 import { Overview } from "../tipos";
+import { contagem } from "@/lib/plural";
 
 export type TipoDeBloco =
   | "numero-leads"
@@ -33,7 +34,7 @@ export interface LinkDoPainel {
 
 /** O catálogo da direita: o que dá para arrastar para o painel. */
 export const CATALOGO: { tipo: TipoDeBloco; rotulo: string; descricao: string; largura: 1 | 2 | 3 }[] = [
-  { tipo: "numero-leads", rotulo: "Leads", descricao: "Quantos chegaram no período", largura: 1 },
+  { tipo: "numero-leads", rotulo: "Conversas", descricao: "Quantas conversas chegaram no período", largura: 1 },
   { tipo: "numero-qualificados", rotulo: "Qualificados", descricao: "Leads que valem conversa", largura: 1 },
   { tipo: "numero-clientes", rotulo: "Clientes", descricao: "Reunião marcada ou venda", largura: 1 },
   { tipo: "numero-faturamento", rotulo: "Faturamento", descricao: "Vendas registradas", largura: 1 },
@@ -241,6 +242,14 @@ function Marcador({ lado }: { lado: "esquerda" | "direita" }) {
   );
 }
 
+/**
+ * Os ajustes de um bloco ficam atrás de um botão só.
+ *
+ * Antes os sete botões (setas, larguras, fechar) viviam sempre na página,
+ * apenas transparentes: quem lia a tela com leitor ou copiava o texto via
+ * "← → 1/3 2/3 3/3 ✕" solto em cada cartão. Agora eles só existem quando a
+ * pessoa abre os ajustes, e cada um tem nome.
+ */
 function Controles({
   bloco,
   primeiro,
@@ -256,25 +265,69 @@ function Controles({
   onMover: (d: number) => void;
   onRemover: () => void;
 }) {
-  const botao = "grid h-6 min-w-6 place-items-center rounded-md px-1 text-rotulo text-ink-mute hover:bg-accent/10 hover:text-accent";
+  const [aberto, setAberto] = useState(false);
+  const botao =
+    "focus-ring grid h-7 min-w-7 place-items-center rounded-md px-1.5 text-apoio text-ink-mute hover:bg-accent/10 hover:text-accent disabled:opacity-40";
+  const nome = CATALOGO.find((c) => c.tipo === bloco.tipo)?.rotulo ?? "bloco";
   return (
-    <div className="absolute right-2 top-2 z-20 flex items-center gap-0.5 rounded-lg border border-line bg-panel/95 p-0.5 opacity-0 shadow-subtle transition group-focus-within:opacity-100 group-hover:opacity-100">
-      <button type="button" className={botao} disabled={primeiro} onClick={() => onMover(-1)} aria-label="Mover para antes">←</button>
-      <button type="button" className={botao} disabled={ultimo} onClick={() => onMover(1)} aria-label="Mover para depois">→</button>
-      {([1, 2, 3] as const).map((l) => (
-        <button
-          key={l}
-          type="button"
-          className={`${botao} ${bloco.largura === l ? "text-accent" : ""}`}
-          onClick={() => onLargura(l)}
-          aria-label={`Largura ${l} de 3`}
-          aria-pressed={bloco.largura === l}
-        >
-          {l}/3
-        </button>
-      ))}
-      <button type="button" className={botao} onClick={onRemover} aria-label="Tirar do painel">✕</button>
+    <div
+      className={`absolute right-2 top-2 z-20 flex items-center gap-0.5 rounded-lg border border-line bg-panel/95 p-0.5 shadow-subtle transition ${
+        aberto ? "opacity-100" : "opacity-0 group-focus-within:opacity-100 group-hover:opacity-100"
+      }`}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setAberto(false);
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") setAberto(false);
+      }}
+    >
+      {aberto ? (
+        <div role="group" aria-label={`Ajustes de ${nome}`} className="flex items-center gap-0.5">
+          <button type="button" className={botao} disabled={primeiro} onClick={() => onMover(-1)} aria-label="Mover para antes" title="Mover para antes">
+            <Icone d="M15 18l-6-6 6-6" />
+          </button>
+          <button type="button" className={botao} disabled={ultimo} onClick={() => onMover(1)} aria-label="Mover para depois" title="Mover para depois">
+            <Icone d="M9 18l6-6-6-6" />
+          </button>
+          <span className="mx-1 h-4 w-px bg-line" aria-hidden />
+          {([1, 2, 3] as const).map((l) => (
+            <button
+              key={l}
+              type="button"
+              className={`${botao} ${bloco.largura === l ? "bg-accent/10 text-accent" : ""}`}
+              onClick={() => onLargura(l)}
+              aria-label={["Largura estreita", "Largura média", "Largura inteira"][l - 1]}
+              aria-pressed={bloco.largura === l}
+              title={["Estreito", "Médio", "Inteiro"][l - 1]}
+            >
+              {["P", "M", "G"][l - 1]}
+            </button>
+          ))}
+          <span className="mx-1 h-4 w-px bg-line" aria-hidden />
+          <button type="button" className={botao} onClick={onRemover} aria-label={`Tirar ${nome} do painel`} title="Tirar do painel">
+            <Icone d="M6 6l12 12M18 6L6 18" />
+          </button>
+        </div>
+      ) : null}
+      <button
+        type="button"
+        className={botao}
+        onClick={() => setAberto((v) => !v)}
+        aria-expanded={aberto}
+        aria-label={aberto ? `Fechar ajustes de ${nome}` : `Ajustar ${nome}`}
+        title={aberto ? "Fechar ajustes" : "Ajustar bloco"}
+      >
+        <Icone d={aberto ? "M5 12h14" : "M4 7h10M18 7h2M4 17h4M12 17h8M14 5v4M8 15v4"} />
+      </button>
     </div>
+  );
+}
+
+function Icone({ d }: { d: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-3.5 w-3.5" aria-hidden>
+      <path d={d} />
+    </svg>
   );
 }
 
@@ -299,17 +352,18 @@ function ConteudoDoBloco({
   onAltera: (m: Partial<Bloco>) => void;
 }) {
   const t = overview.totals;
+  const m = overview.metricas;
   const c = overview.comparacao;
   const serie = overview.daily.map((p) => p.leads);
   switch (bloco.tipo) {
     case "numero-leads":
-      return <StatCard rotulo="Leads" numero={t.leads} delta={c.leads.delta} anterior={c.leads.anterior} serie={serie} />;
+      return <StatCard rotulo="Conversas" numero={m.conversas} delta={c.leads.delta} anterior={c.leads.anterior} serie={serie} />;
     case "numero-qualificados":
       return <StatCard rotulo="Qualificados" numero={t.qualified} delta={c.qualified.delta} anterior={c.qualified.anterior} />;
     case "numero-clientes":
-      return <StatCard rotulo="Clientes" numero={t.clientes} delta={c.clientes.delta} anterior={c.clientes.anterior} serie={overview.daily.map((p) => p.won)} />;
+      return <StatCard rotulo="Clientes" numero={m.clientes} delta={c.clientes.delta} anterior={c.clientes.anterior} serie={overview.daily.map((p) => p.won)} />;
     case "numero-faturamento":
-      return <StatCard rotulo="Faturamento" numero={t.revenueCents / 100} formato="moeda" delta={c.revenueCents.delta} anterior={c.revenueCents.anterior / 100} />;
+      return <StatCard rotulo="Faturamento" numero={m.receitaConfirmadaCentavos / 100} formato="moeda" delta={c.revenueCents.delta} anterior={c.revenueCents.anterior / 100} />;
     case "grafico-diario":
       return (
         <Caixa titulo="Leads por dia">
@@ -319,7 +373,7 @@ function ConteudoDoBloco({
     case "origens":
       return (
         <Caixa titulo="Origens">
-          <Linhas linhas={overview.byOrigin.map((o) => ({ nome: o.label, valor: o.leads, extra: `${o.clientes} clientes` }))} />
+          <Linhas linhas={overview.byOrigin.map((o) => ({ nome: o.label, valor: o.leads, extra: contagem(o.clientes, "cliente", "clientes") }))} />
         </Caixa>
       );
     case "links":
