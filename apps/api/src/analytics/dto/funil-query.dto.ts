@@ -1,3 +1,4 @@
+import { DiaCivil } from "../../common/validation/dia-civil";
 import { Type } from "class-transformer";
 import { IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min } from "class-validator";
 import { FILTRO_DE_RESPONSAVEL } from "../../leads/dto/list-leads.dto";
@@ -15,6 +16,15 @@ export class FunilQueryDto {
   @Min(1)
   @Max(365)
   days?: number = 30;
+
+  /** Período global (Este mês, Mês anterior, Personalizado). Com os dois, mandam sobre `days`. */
+  @IsOptional()
+  @DiaCivil()
+  de?: string;
+
+  @IsOptional()
+  @DiaCivil()
+  ate?: string;
 
   /** Id da campanha na plataforma, ou `nenhuma` para os leads sem campanha. */
   @IsOptional()

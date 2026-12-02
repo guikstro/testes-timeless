@@ -15,6 +15,7 @@ export function ResumoSimples({
   overview,
   gastoCentavos,
   dias,
+  periodoNaFrase,
   relatorioCompleto,
   esperando,
   anuncios,
@@ -26,6 +27,8 @@ export function ResumoSimples({
   /** Gasto em anúncios no período; null quando não há conta de anúncios ligada. */
   gastoCentavos: number | null;
   dias: number;
+  /** "nos últimos 30 dias", "em novembro": o período escolhido dentro da frase. */
+  periodoNaFrase: string;
   relatorioCompleto: string;
   /** Quem espera resposta há mais de 30 minutos; null quando a contagem não carregou. */
   esperando: { quantos: number; mais: boolean } | null;
@@ -42,7 +45,7 @@ export function ResumoSimples({
   const diretas = metricas.conversasDiretas;
   const investido = metricas.investidoCentavos > 0 ? metricas.investidoCentavos : gastoCentavos;
   const custoPorConversa = metricas.custoPorConversaCentavos;
-  const periodo = dias === 1 ? "hoje" : `nos últimos ${dias} dias`;
+  const periodo = periodoNaFrase;
 
   return (
     <div className="mx-auto max-w-3xl">

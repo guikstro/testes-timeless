@@ -1,3 +1,5 @@
+import { Janela } from "../common/janela-da-consulta";
+import { fimDoDia, inicioDoDia } from "../common/tempo";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { LeadStatus } from "@prisma/client";
 import { PrismaService } from "../common/prisma/prisma.service";
@@ -55,14 +57,15 @@ export function localDe(c: { cidade: string | null; estado: string | null; pais:
 export class AnaliseDeCliquesService {
   constructor(private readonly prisma: PrismaService) {}
 
-  private desde(dias: number): Date {
-    return new Date(Date.now() - dias * 24 * 60 * 60 * 1000);
-  }
 
   /** Os cliques do período, já classificados, com o lead que cada um trouxe. */
-  private async cliques(organizationId: string, desde: Date, trackingLinkId?: string) {
+  private async cliques(organizationId: string, janela: Janela, trackingLinkId?: string) {
     const linhas = await this.prisma.trackingClick.findMany({
-      where: { organizationId, clickedAt: { gte: desde }, ...(trackingLinkId ? { trackingLinkId } : {}) },
+      where: {
+        organizationId,
+        clickedAt: { gte: inicioDoDia(janela.de), lte: fimDoDia(janela.ate) },
+        ...(trackingLinkId ? { trackingLinkId } : {}),
+      },
       select: {
         id: true,
         trackingLinkId: true,
@@ -120,14 +123,15 @@ export class AnaliseDeCliquesService {
   }
 
   /** O funil de cada link, do clique ao contrato, e quais merecem atenção. */
-  async funilPorLink(organizationId: string, dias: number) {
+  async funilPorLink(organizationId: string, janela: Janela) {
+    const dias = janela.dias;
     const [links, cliques] = await Promise.all([
       this.prisma.trackingLink.findMany({
         where: { organizationId, deletedAt: null },
         select: { id: true, name: true, code: true, defaultSource: true },
         orderBy: { createdAt: "desc" },
       }),
-      this.cliques(organizationId, this.desde(dias)),
+      this.cliques(organizationId, janela),
     ]);
 
     const itens = links.map((link) => {
@@ -165,22 +169,24 @@ export class AnaliseDeCliquesService {
   }
 
   /** Tudo sobre um link: quando clicam, de onde, e quem virou conversa. */
-  async analiseDoLink(organizationId: string, id: string, dias: number) {
+  async analiseDoLink(organizationId: string, id: string, janela: Janela) {
+    const dias = janela.dias;
     const link = await this.prisma.trackingLink.findFirst({
       where: { id, organizationId, deletedAt: null },
       select: { id: true, name: true, code: true, destinationUrl: true, defaultSource: true, createdAt: true },
     });
     if (!link) throw new AppException("NOT_FOUND", "Link não encontrado.", HttpStatus.NOT_FOUND);
 
-    const desde = this.desde(dias);
-    const cliques = await this.cliques(organizationId, desde, id);
+    const cliques = await this.cliques(organizationId, janela, id);
     const reais = cliques.filter((c) => c.tipo === "real");
 
     // Um ponto por dia do período, inclusive os dias sem clique: um gráfico
     // que pula os dias vazios mente sobre o ritmo.
     const porDia = new Map<string, { reais: number; robos: number; repetidos: number }>();
-    for (let i = dias - 1; i >= 0; i--) {
-      porDia.set(diaNoFuso.format(new Date(Date.now() - i * 86_400_000)), { reais: 0, robos: 0, repetidos: 0 });
+    for (let i = 0; i < dias; i++) {
+      const meioDia = new Date(`${janela.de}T12:00:00.000Z`);
+      meioDia.setUTCDate(meioDia.getUTCDate() + i);
+      porDia.set(meioDia.toISOString().slice(0, 10), { reais: 0, robos: 0, repetidos: 0 });
     }
     const porHora = Array.from({ length: 24 }, () => 0);
     for (const clique of cliques) {

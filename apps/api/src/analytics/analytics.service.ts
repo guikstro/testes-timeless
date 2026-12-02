@@ -1,6 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { PrismaService } from "../common/prisma/prisma.service";
 import { MetricasService } from "../metricas/metricas.service";
+import { janelaDaConsulta } from "../common/janela-da-consulta";
 import { buscaCaixaDeEntrada } from "../conversations/caixa-de-entrada";
 import type { Metricas } from "../metricas/calculo";
 import {
@@ -193,8 +194,8 @@ export class AnalyticsService {
    * Os Insights da Página do Facebook no período, e no período anterior do
    * mesmo tamanho, para a tela mostrar a variação como a Meta mostra.
    */
-  async pagina(organizationId: string, dias: number): Promise<InsightsDaPagina> {
-    const { atual, anterior } = janelas(hojeLocal(), dias);
+  async pagina(organizationId: string, dias: number, ate: string = hojeLocal()): Promise<InsightsDaPagina> {
+    const { atual, anterior } = janelas(ate, dias);
     const conexao = await this.prisma.metaConnection.findUnique({
       where: { organizationId },
       select: { status: true, paginaId: true, paginaNome: true, paginaSincronizadaEm: true, paginaErro: true },
@@ -244,13 +245,16 @@ export class AnalyticsService {
     };
   }
 
-  async overview(organizationId: string, days: number): Promise<Overview> {
-    const to = new Date();
+  async overview(organizationId: string, diasPedidos: number, periodo: { de?: string; ate?: string } = {}): Promise<Overview> {
     // A janela começa à meia-noite de Brasília, e não do relógio do servidor
     // (UTC no Render): com "Hoje" na tela, a diferença de três horas fazia o
-    // dia virar às nove da noite.
+    // dia virar às nove da noite. Com `de` e `ate` (período global), vale o
+    // intervalo pedido; termina agora quando inclui hoje.
+    const janela = janelaDaConsulta({ days: diasPedidos, ...periodo });
+    const days = janela.dias;
     const DIA_MS = 24 * 60 * 60 * 1000;
-    const from = new Date(inicioDoDia(diaCivilLocal(to)).getTime() - (days - 1) * DIA_MS);
+    const from = inicioDoDia(janela.de);
+    const to = janela.ate === hojeLocal() ? new Date() : fimDoDia(janela.ate);
 
     // Janela anterior de mesmo tamanho, colada na atual: é o que dá sentido a
     // "subiu 15%", em vez de um número solto sem referência.
@@ -377,9 +381,8 @@ export class AnalyticsService {
    * para a campanha, o que o banco não sabe fazer num filtro.
    */
   async funil(organizationId: string, userId: string, query: FunilQueryDto): Promise<FunilDoPeriodo> {
-    const dias = query.days ?? 30;
     // Dias civis de Brasília: um lead das 22h é de hoje, não de amanhã.
-    const { de, ate } = janelas(hojeLocal(), dias).atual;
+    const { de, ate, dias } = janelaDaConsulta({ days: query.days, de: query.de, ate: query.ate });
 
     const [leads, membros] = await Promise.all([
       this.prisma.lead.findMany({

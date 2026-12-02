@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
 import { AtualizaAoVivo } from "@/components/notifications/atualiza-ao-vivo";
-import { GrupoDePilulas } from "@/components/ui/pill-group";
 import { apiFetch } from "@/lib/api-client";
 import { conexaoDoWhatsApp } from "@/lib/conexao-do-whatsapp";
 import { medicaoDeLeads } from "@/lib/medicao-de-leads";
 import { formataDia } from "@/lib/periodo";
-import { diasEscolhidos } from "@/lib/periodo-escolhido";
-import { LembraPeriodo } from "@/components/lembra-periodo";
+import { periodoGlobal, type PeriodoGlobal } from "@/lib/periodo-global";
+import { parametrosDoPeriodo, periodoNaFrase } from "@/lib/periodo-global-calculo";
+import { SeletorDePeriodo } from "@/components/seletor-de-periodo";
 import { ResumoSimples } from "./resumo-simples";
 import { vocabularioAtual } from "@/lib/vocabulario-atual";
 import { CampanhasPorResultado } from "../campanhas/campanhas-por-resultado";
@@ -28,13 +28,6 @@ import { concluiPresencaLocal, PainelPresencaLocal, PresencaLocal } from "./pain
 import { FILTRO_DE_RESPONSAVEL } from "@/lib/leads/acompanhamento";
 
 export const metadata = { title: "Resumo" };
-
-const PERIODOS = [1, 7, 30, 90];
-
-/** "1 dia" se lê "Hoje" na tela. */
-function rotuloDoPeriodo(dias: number): string {
-  return dias === 1 ? "Hoje" : `${dias} dias`;
-}
 
 /**
  * Uma pergunta por aba.
@@ -66,6 +59,9 @@ export default async function DashboardPage({
 }: {
   searchParams: Promise<{
     days?: string;
+    periodo?: string;
+    de?: string;
+    ate?: string;
     aba?: string;
     campanha?: string;
     origem?: string;
@@ -75,11 +71,15 @@ export default async function DashboardPage({
   }>;
 }) {
   const params = await searchParams;
-  const days = await diasEscolhidos(params.days, PERIODOS);
+  const periodo = await periodoGlobal(params);
+  const days = periodo.dias;
+  // O período vai para a API como de/ate: é o mesmo em todas as abas.
+  const noPeriodo = `days=${days}&${periodo.consulta}`;
+  const doPeriodo = new URLSearchParams(parametrosDoPeriodo(periodo)).toString();
   const { organization } = await sessaoAtual();
 
   // Só presença local: o painel inteiro é o do Google, sem nada de lead.
-  if (organization.foco === "PRESENCA_LOCAL") return <DashboardDePresencaLocal days={days} />;
+  if (organization.foco === "PRESENCA_LOCAL") return <DashboardDePresencaLocal periodo={periodo} />;
 
   // O frescor diz se há Página escolhida, e por isso vem antes das abas.
   const frescor = await buscaFrescor();
@@ -89,23 +89,22 @@ export default async function DashboardPage({
     ...(frescor?.pagina ? [ABA_PAGINA] : []),
   ];
   const aba: Aba = ABAS.some((opcao) => opcao.chave === params.aba) ? (params.aba as Aba) : "geral";
-  const local = aba === "local" ? await apiFetch<PresencaLocal>(`/presenca-local?days=${days}`) : null;
+  const local = aba === "local" ? await apiFetch<PresencaLocal>(`/presenca-local?${noPeriodo}`) : null;
 
   // Os recortes do funil só existem na aba dele; nas outras, a URL nem os leva.
   const recortes = aba === "funil" ? recortesDoFunil(params) : null;
 
   const [overview, conexao, funil, pagina] = await Promise.all([
-    apiFetch<Overview>(`/analytics/overview?days=${days}`),
+    apiFetch<Overview>(`/analytics/overview?${noPeriodo}`),
     conexaoDoWhatsApp(),
-    recortes ? buscaFunil(days, recortes) : Promise.resolve(null),
-    aba === "pagina" ? buscaPagina(days) : Promise.resolve(null),
+    recortes ? buscaFunil(periodo, recortes) : Promise.resolve(null),
+    aba === "pagina" ? buscaPagina(noPeriodo) : Promise.resolve(null),
   ]);
   // Os números da Página não dependem do WhatsApp nem de lead nenhum.
   const naPagina = aba === "pagina";
   const { totals, setup } = overview;
 
-  const de = overview.period.from.slice(0, 10);
-  const ate = overview.period.to.slice(0, 10);
+  const { de, ate } = periodo;
   const medicao = medicaoDeLeads({ conexao, ate, leads: totals.leads });
 
   // Sem o WhatsApp medindo, as abas de lead não têm o que mostrar; a de
@@ -127,11 +126,7 @@ export default async function DashboardPage({
   const maioriaSemOrigem = totals.leads > 0 && (semOrigem?.leads ?? 0) / totals.leads >= 0.5;
 
   const escolhida = ABAS.find((opcao) => opcao.chave === aba)!;
-  const paraAba = (destino: string) => `/dashboard?aba=${destino}&days=${days}${comMetricas}`;
-  // Trocar de período dentro do funil mantém os recortes: é a mesma pergunta
-  // feita sobre outra janela, e refazer os filtros seria trabalho à toa.
-  const comRecortes = recortes ? new URLSearchParams(recortes).toString() : "";
-
+  const paraAba = (destino: string) => `/dashboard?aba=${destino}&${doPeriodo}${comMetricas}`;
   const subtitulo = local
     ? concluiPresencaLocal(local)
     : naPagina
@@ -156,10 +151,9 @@ export default async function DashboardPage({
     return (
       <div className="mx-auto max-w-6xl">
         <AtualizaAoVivo />
-        <LembraPeriodo dias={days} />
         <header className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-corpo text-ink-mute">
-            {days === 1 ? `Hoje, ${formataDia(ate)}` : `Últimos ${days} dias, de ${formataDia(de)} a ${formataDia(ate)}`}
+            {periodo.chave === "hoje" ? `Hoje, ${formataDia(ate)}` : `${periodo.rotulo}, de ${formataDia(de)} a ${formataDia(ate)}`}
             {comLocal ? (
               <>
                 {"  "}
@@ -169,14 +163,7 @@ export default async function DashboardPage({
               </>
             ) : null}
           </p>
-          <GrupoDePilulas
-            ativo={String(days)}
-            opcoes={PERIODOS.map((opcao) => ({
-              chave: String(opcao),
-              rotulo: rotuloDoPeriodo(opcao),
-              href: `/dashboard?days=${opcao}${comMetricas}`,
-            }))}
-          />
+          <SeletorDePeriodo periodo={periodo} />
         </header>
         {medicao === "medido" ? (
           <ResumoSimples
@@ -190,6 +177,7 @@ export default async function DashboardPage({
                 : null
             }
             dias={days}
+            periodoNaFrase={periodoNaFrase(periodo)}
             relatorioCompleto={paraAba("funil")}
           />
         ) : (
@@ -207,7 +195,7 @@ export default async function DashboardPage({
                   linhas={montaLinhas(busca, { medido: false, foco: organization.foco })}
                   objetivoInicial={null}
                   medido={false}
-                  rotuloDoPeriodo={days === 1 ? "hoje" : `os últimos ${days} dias`}
+                  rotuloDoPeriodo={periodo.chave === "hoje" ? "hoje" : periodo.rotulo.toLowerCase()}
                   rotuloDaComparacao={days === 1 ? "ontem" : `os ${days} dias anteriores`}
                 />
                 <Link href="/campanhas" className="mt-4 inline-flex text-corpo font-medium text-accent underline underline-offset-2">
@@ -226,7 +214,6 @@ export default async function DashboardPage({
   return (
     <div className="mx-auto max-w-6xl">
       <AtualizaAoVivo />
-        <LembraPeriodo dias={days} />
 
       {/*
         Um cabeçalho só, igual em todas as abas: a pergunta muda, o lugar de
@@ -236,7 +223,7 @@ export default async function DashboardPage({
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="text-apoio font-medium text-ink-mute">
-              {formataDia(overview.period.from.slice(0, 10))} a {formataDia(overview.period.to.slice(0, 10))}
+              {formataDia(periodo.de)} a {formataDia(periodo.ate)}
             </p>
             <h1 className="mt-1 font-display text-2xl font-semibold tracking-tight text-ink">
               {escolhida.rotulo}
@@ -258,14 +245,7 @@ export default async function DashboardPage({
             />
           </div>
 
-          <GrupoDePilulas
-            ativo={String(days)}
-            opcoes={PERIODOS.map((opcao) => ({
-              chave: String(opcao),
-              rotulo: rotuloDoPeriodo(opcao),
-              href: `/dashboard?aba=${aba}&days=${opcao}${comRecortes ? `&${comRecortes}` : ""}${comMetricas}`,
-            }))}
-          />
+          <SeletorDePeriodo periodo={periodo} />
         </div>
 
         {abasVisiveis.length > 1 ? (
@@ -292,7 +272,7 @@ export default async function DashboardPage({
         ) : null}
       </header>
 
-      {local ? <PainelPresencaLocal dados={local} campanhas={await listaLocal(local, days, organization.foco)} /> : null}
+      {local ? <PainelPresencaLocal dados={local} campanhas={await listaLocal(local, periodo, organization.foco)} /> : null}
 
       {naPagina ? (
         pagina ? (
@@ -346,8 +326,12 @@ export default async function DashboardPage({
 }
 
 /** O dashboard de quem é só presença local: cabeçalho com período e o painel do Google. */
-async function DashboardDePresencaLocal({ days }: { days: number }) {
-  const [dados, frescor] = await Promise.all([apiFetch<PresencaLocal>(`/presenca-local?days=${days}`), buscaFrescor()]);
+async function DashboardDePresencaLocal({ periodo }: { periodo: PeriodoGlobal }) {
+  const days = periodo.dias;
+  const [dados, frescor] = await Promise.all([
+    apiFetch<PresencaLocal>(`/presenca-local?days=${days}&${periodo.consulta}`),
+    buscaFrescor(),
+  ]);
   return (
     <div className="mx-auto max-w-6xl">
       <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
@@ -359,12 +343,9 @@ async function DashboardDePresencaLocal({ days }: { days: number }) {
           <p className="mt-0.5 text-corpo text-ink-mute">{concluiPresencaLocal(dados)}</p>
           <FrescorDosDados frescor={frescor} fontes={["google"]} className="mt-2" />
         </div>
-        <GrupoDePilulas
-          ativo={String(days)}
-          opcoes={PERIODOS.map((opcao) => ({ chave: String(opcao), rotulo: rotuloDoPeriodo(opcao), href: `/dashboard?days=${opcao}` }))}
-        />
+        <SeletorDePeriodo periodo={periodo} />
       </header>
-      <PainelPresencaLocal dados={dados} campanhas={await listaLocal(dados, days, "PRESENCA_LOCAL")} />
+      <PainelPresencaLocal dados={dados} campanhas={await listaLocal(dados, periodo, "PRESENCA_LOCAL")} />
     </div>
   );
 }
@@ -393,8 +374,8 @@ function recortesDoFunil(params: { campanha?: string; origem?: string; responsav
  * o resto do painel continua. O redirecionamento de sessão encerrada passa
  * adiante (`unstable_rethrow`), ou a pessoa ficaria presa numa tela sem dados.
  */
-async function buscaFunil(days: number, recortes: Record<string, string>): Promise<FunilDoPeriodo | null> {
-  const consulta = new URLSearchParams({ days: String(days), ...recortes });
+async function buscaFunil(periodo: PeriodoGlobal, recortes: Record<string, string>): Promise<FunilDoPeriodo | null> {
+  const consulta = new URLSearchParams({ days: String(periodo.dias), de: periodo.de, ate: periodo.ate, ...recortes });
   try {
     return await apiFetch<FunilDoPeriodo>(`/analytics/funil?${consulta.toString()}`);
   } catch (erro) {
@@ -424,9 +405,9 @@ async function buscaAnuncios(de: string, ate: string, days: number, foco: Foco):
  * deles, e uma falha aqui vira um aviso dentro dela. A sessão encerrada passa
  * adiante (`unstable_rethrow`).
  */
-async function buscaPagina(days: number): Promise<InsightsDaPagina | null> {
+async function buscaPagina(noPeriodo: string): Promise<InsightsDaPagina | null> {
   try {
-    return await apiFetch<InsightsDaPagina>(`/analytics/pagina?days=${days}`);
+    return await apiFetch<InsightsDaPagina>(`/analytics/pagina?${noPeriodo}`);
   } catch (erro) {
     unstable_rethrow(erro);
     return null;
@@ -442,7 +423,8 @@ function buscaFrescor(): Promise<Frescor | null> {
  * As campanhas de presença local na lista padrão, no mesmo período do painel.
  * Se a consulta falhar, o painel mostra a própria tabela, como antes.
  */
-async function listaLocal(dados: PresencaLocal, days: number, foco: Foco) {
+async function listaLocal(dados: PresencaLocal, periodo: PeriodoGlobal, foco: Foco) {
+  const days = periodo.dias;
   const anterior = dados.periodoAnterior ?? null;
   if (!anterior) return undefined;
   try {
@@ -453,7 +435,7 @@ async function listaLocal(dados: PresencaLocal, days: number, foco: Foco) {
         linhas={linhas}
         objetivoInicial={null}
         medido={false}
-        rotuloDoPeriodo={days === 1 ? "hoje" : `os últimos ${days} dias`}
+        rotuloDoPeriodo={periodo.chave === "hoje" ? "hoje" : periodo.rotulo.toLowerCase()}
         rotuloDaComparacao={days === 1 ? "ontem" : `os ${days} dias anteriores`}
       />
     );

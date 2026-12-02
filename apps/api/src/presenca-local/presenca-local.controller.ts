@@ -1,3 +1,4 @@
+import { janelaDaConsulta } from "../common/janela-da-consulta";
 import { Controller, Get, HttpStatus, Query, UseGuards } from "@nestjs/common";
 import { JwtAuthGuard } from "../common/guards/jwt-auth.guard";
 import { CurrentUser } from "../common/decorators/current-user.decorator";
@@ -17,7 +18,8 @@ export class PresencaLocalController {
 
   @Get()
   painel(@CurrentUser() user: AuthenticatedUser, @Query() query: OverviewQueryDto) {
-    return this.presenca.painel(user.organizationId, query.days ?? 30);
+    const janela = janelaDaConsulta({ days: query.days, de: query.de, ate: query.ate });
+    return this.presenca.painel(user.organizationId, janela.dias, janela.ate);
   }
 
   /** Cada campanha do Google num mês livre, com comparação, como a tela de campanhas de leads. */
