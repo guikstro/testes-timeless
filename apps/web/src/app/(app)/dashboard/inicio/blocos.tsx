@@ -124,10 +124,19 @@ export function OQueFazer({ itens }: { itens: Recomendacao[] }) {
       <ul className="mt-3 divide-y divide-line overflow-hidden rounded-2xl border border-line bg-panel">
         {itens.map((r) => (
           <li key={r.chave} className="flex items-center gap-4 px-5 py-3.5">
-            <p className="flex-1 text-corpo text-ink">{r.texto}</p>
-            <Link href={r.acao.href} className="focus-ring shrink-0 rounded text-corpo font-medium text-accent hover:underline">
-              {r.acao.rotulo}
-            </Link>
+            <p className="flex-1 text-corpo text-ink">
+              {r.texto}
+              {r.daIa ? (
+                <span className="ml-2 align-middle text-rotulo text-ink-mute" title="Leitura da IA sobre os números do período">
+                  IA
+                </span>
+              ) : null}
+            </p>
+            {r.acao ? (
+              <Link href={r.acao.href} className="focus-ring shrink-0 rounded text-corpo font-medium text-accent hover:underline">
+                {r.acao.rotulo}
+              </Link>
+            ) : null}
           </li>
         ))}
       </ul>

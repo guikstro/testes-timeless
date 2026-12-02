@@ -24,7 +24,7 @@ Documentos que andam junto:
 | 2. Navegação (13 abas → 5 áreas) | **Publicada** em 02/12/2026 às 11h38 (`deploy-gratuito` = `00cf71a`, confirmado em `/health/versao`). Plano e decisões em [`../FASE_2_PLANO.md`](../FASE_2_PLANO.md) (seção 7). Pendentes: o seletor de clientes (mexe numa regra de segurança da API) e o painel lateral da conversa. Sem migration. |
 | 3. Textos (UX writing) | **Publicada** em 02/12/2026 às 12h06 (`deploy-gratuito` = `8ad4c01`). Só o painel (Vercel) mudou: sem migration, a API não republicou. Inclui a hero do Início com 3 linhas. Feito e pendências na seção 6 de [`../FASE_3_PLANO.md`](../FASE_3_PLANO.md). |
 | 4. Design premium e marca do cliente | Não começou. Precisa de plano e de OK. |
-| 5. IA (Gemini) | Não começou. Precisa de plano e de OK. |
+| 5. IA (Gemini) | 5A pronta no local (branch `fase-5-ia`), aguarda "pode subir". 5B (leitura de conversas) a seguir. Plano: `docs/FASE_5_PLANO.md`. |
 | 6. Conexões e controle de campanha | Não começou. Precisa de plano e de OK. |
 
 A Fase 1 entregou:
@@ -147,7 +147,7 @@ O repositório é `github.com/guikstro/testes-timeless`, com login GitHub `guiks
 - **Render:** a API, em 5 a 10 minutos. Só republica quando muda `apps/api/**`, `packages/**` ou os arquivos de pacote (`buildFilter` no `render.yaml`).
 - **Migrations:** o Render aplica as pendentes antes de subir (`npm run start:render`, `apps/api/scripts/migra-no-render.mjs`). Ou seja, **um push com migration altera o banco de produção**. Isso exige o OK do Guilherme, dito com essas palavras.
 
-Hoje `origin/deploy-gratuito` = `9145a5a` (Fase 4B).
+Hoje `origin/deploy-gratuito` = `63975dc` (Fase 4C).
 
 ### Passo a passo para publicar uma fase (só depois do "pode subir")
 
@@ -268,7 +268,8 @@ O que já existe:
 Plano e respostas dele: `docs/FASE_4_PLANO.md`. Dividida em 4A → 4B → 4C, cada uma com o seu "pode subir".
 - **4A publicada em 02/12/2026** (`deploy-gratuito` = `58e6dc3`): Início na nova ordem, comparação com o período anterior (API devolve `metricasAnteriores` e `dailyAnterior`), "O que fazer" (`lib/inicio/o-que-fazer.ts`), gráfico com o anterior tracejado e o caminho até virar cliente em fluxo 2D (`dashboard/inicio/fluxo.tsx`), no lugar do funil 3D. Framer Motion instalado.
 - **4B publicada em 02/12/2026** (`deploy-gratuito` = `9145a5a`): mapa dos estados e ranking de cidades em Links (`anuncios/links/cidades.tsx`; API manda `locais`, `estados`, `semLocal`), Kanban estilo Attio, número do Início contando, pulso na espera, aviso de venda animado, transições em 200 ms. Lighthouse do Início: 93 celular, 94 computador (detalhes em `docs/FASE_4_PLANO.md`, seção 6).
-- **4C (próxima):** Supabase Storage para logo e foto (ele cola a chave no Render), foto de perfil, tema por usuário, os 3 estilos como prévia para ele escolher, login e PDF com a marca do cliente. A tela de login ainda diz "Cada lead…": trocar na 4C.
+- **4C publicada em 02/12/2026** (`deploy-gratuito` = `63975dc`): logos e fotos no Supabase Storage (bucket privado `uploads`, `SUPABASE_URL` e `SUPABASE_SERVICE_KEY` no Render), foto de perfil, tema salvo por usuário, 3 estilos (Tech, Editorial, Quente) em Ajustes → Aparência, login e convite com a marca do cliente (`/login?marca=<id>`). Migration `20261203100000_marca_do_cliente` com `down.sql`. Detalhes em `docs/FASE_4_PLANO.md`, seção 7. Fase 4 concluída; próxima é a Fase 5 (IA).
+- **Depois da 4C:** a logo de produção precisa ser enviada de novo (a anterior se perdeu no disco do Render), e ele escolhe quais estilos manter.
 
 ### Fase 5: IA (Gemini)
 

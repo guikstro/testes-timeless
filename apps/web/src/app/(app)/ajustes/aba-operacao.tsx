@@ -7,6 +7,10 @@ import { DeleteRuleButton } from "./delete-rule-button";
 import { ExpedienteForm } from "./expediente-form";
 import { VendaPelaConversaForm } from "./venda-pela-conversa-form";
 import { RelatorioSemanalForm } from "./relatorio-semanal-form";
+import { IaForm } from "./ia-form";
+import type { SituacaoDaIa } from "@/lib/ia";
+import { sessaoAtual } from "@/lib/sessao";
+import { pode } from "@/lib/permissoes";
 
 interface Organizacao {
   expedienteAtivo: boolean;
@@ -32,9 +36,11 @@ const ALVO: Record<ClassificationRule["targetStatus"], { rotulo: string; tom: "i
 };
 
 export async function AbaOperacao() {
-  const [rules, organizacao] = await Promise.all([
+  const [rules, organizacao, ia, sessao] = await Promise.all([
     apiFetch<ClassificationRule[]>("/classification-rules"),
     apiFetch<Organizacao>("/organizations/current"),
+    apiFetch<SituacaoDaIa>("/ia/situacao").catch(() => null),
+    sessaoAtual(),
   ]);
 
   return (
@@ -47,6 +53,17 @@ export async function AbaOperacao() {
         />
         <RelatorioSemanalForm ligado={organizacao.relatorioSemanal ?? false} />
       </Card>
+
+      {ia ? (
+        <Card className="p-6">
+          <CardHeader
+            title="Inteligência artificial"
+            description="Gemini na camada gratuita do Google. Quando a cota do dia acaba, as telas seguem sem a IA até a cota voltar."
+            className="mb-5"
+          />
+          <IaForm situacao={ia} podeEditar={pode(sessao, "settings.manage")} />
+        </Card>
+      ) : null}
 
       {/*
         O horário vem antes dos gatilhos porque ele muda a leitura de um

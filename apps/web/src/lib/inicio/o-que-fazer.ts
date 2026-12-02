@@ -2,8 +2,9 @@ import { reais } from "@/lib/campanhas/resultado";
 import { contagem } from "@/lib/plural";
 
 /**
- * "O que fazer" no Início: até três avisos, por regra simples, até a IA da
- * Fase 5 assumir. Cada um diz o fato e leva aonde se resolve.
+ * "O que fazer" no Início: até três avisos. Os de regra vêm primeiro, porque
+ * são fatos conferidos; a leitura da IA (Fase 5) completa as vagas que
+ * sobram. Cada um diz o fato e, quando há, leva aonde se resolve.
  *
  * As regras foram aprovadas em 02/12/2026:
  * - campanha que gastou mais de R$ 150 sem nenhuma conversa no período;
@@ -13,7 +14,36 @@ import { contagem } from "@/lib/plural";
 export interface Recomendacao {
   chave: string;
   texto: string;
-  acao: { rotulo: string; href: string };
+  acao: { rotulo: string; href: string } | null;
+  /** Escrita pela IA, e não por uma das regras. */
+  daIa?: boolean;
+}
+
+/** As ações que a IA pode escolher, com o endereço definido aqui e não por ela. */
+export type AcaoDaIa = "conversas" | "campanhas" | "verba" | "links" | "relatorio" | "nenhuma";
+
+const DESTINO_DA_IA: Record<AcaoDaIa, Recomendacao["acao"]> = {
+  conversas: { rotulo: "Responder", href: "/vendas/conversas" },
+  campanhas: { rotulo: "Ver campanhas", href: "/anuncios" },
+  verba: { rotulo: "Ver verba", href: "/anuncios/verba" },
+  links: { rotulo: "Ver links", href: "/anuncios/links" },
+  relatorio: { rotulo: "Abrir relatório", href: "/relatorio" },
+  nenhuma: null,
+};
+
+/** A regra que já cobre o assunto de cada ação da IA, para não repetir aviso. */
+const REGRA_DO_ASSUNTO: Partial<Record<AcaoDaIa, string>> = { conversas: "espera", campanhas: "campanha", verba: "verba" };
+
+/** Regras primeiro; a IA preenche até três, sem repetir assunto de regra. */
+export function juntaComIa(regras: Recomendacao[], daIa: { texto: string; acao: AcaoDaIa }[]): Recomendacao[] {
+  const assuntos = new Set(regras.map((r) => r.chave));
+  const extras = daIa
+    .filter((i) => {
+      const regra = REGRA_DO_ASSUNTO[i.acao];
+      return !regra || !assuntos.has(regra);
+    })
+    .map((i, n) => ({ chave: `ia-${n}`, texto: i.texto, acao: DESTINO_DA_IA[i.acao] ?? null, daIa: true }));
+  return [...regras, ...extras].slice(0, 3);
 }
 
 export interface EntradaDoQueFazer {

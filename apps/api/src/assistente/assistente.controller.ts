@@ -6,6 +6,7 @@ import { Requer } from "../common/permissoes/requer.decorator";
 import { AuthenticatedUser } from "../auth/jwt-payload.interface";
 import { PainelService } from "./painel.service";
 import { BuscaService } from "./busca.service";
+import { MensagemDoChat } from "../ia/chat.service";
 
 @Controller()
 @UseGuards(JwtAuthGuard)
@@ -32,7 +33,19 @@ export class AssistenteController {
   @Requer("conversation.read")
   @Throttle({ default: { limit: 20, ttl: 60_000 } })
   @Post("busca")
-  pergunta(@CurrentUser() user: AuthenticatedUser, @Body() corpo: { pergunta?: unknown }) {
-    return this.busca.pergunta(user.organizationId, corpo?.pergunta);
+  pergunta(@CurrentUser() user: AuthenticatedUser, @Body() corpo: { pergunta?: unknown; historico?: unknown }) {
+    return this.busca.pergunta(user.organizationId, corpo?.pergunta, historicoValido(corpo?.historico));
   }
+}
+
+/** As últimas mensagens da conversa, só com o que tem a forma certa. */
+export function historicoValido(entrada: unknown): MensagemDoChat[] {
+  if (!Array.isArray(entrada)) return [];
+  return entrada
+    .filter(
+      (m): m is MensagemDoChat =>
+        !!m && (m.papel === "pessoa" || m.papel === "ia") && typeof m.texto === "string" && m.texto.trim() !== "",
+    )
+    .slice(-6)
+    .map((m) => ({ papel: m.papel, texto: m.texto.slice(0, 1000) }));
 }

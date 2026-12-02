@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { GrupoDePilulas } from "@/components/ui/pill-group";
 import { CopyPrompt } from "./copy-prompt";
+import { AnaliseComIa } from "./analise-com-ia";
 import { SeletorDePeriodo } from "@/components/seletor-de-periodo";
 import type { PeriodoGlobal } from "@/lib/periodo-global-calculo";
 
@@ -79,6 +80,9 @@ export function RelatorioView({
         </div>
       ) : (
         <div className="print:hidden">
+          <AnaliseComIa dados={bloco} />
+
+          <h2 className="mb-3 mt-8 text-corpo font-semibold text-ink">Documento desenhado no ChatGPT</h2>
           <div className="surface mb-5 p-5">
             <h2 className="mb-3 text-apoio font-medium text-ink-mute">
               Dados desta execução
