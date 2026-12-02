@@ -90,3 +90,10 @@ O que hoje está em "Ver mais" (caminho, origem e anúncios) continua em "Ver ma
 5. **Estilos:** "vamos ver o que vai funcionar". Faço os três como prévia e ele escolhe quais ficam.
 6. **Ordem:** 4A → 4B → 4C, cada uma com o seu "pode subir".
 7. **O que fazer:** as três regras estão ok.
+
+## 6. Resultado da 4B (02/12/2026)
+
+- Links: bloco "De onde clicaram" com mapa dos estados em blocos e ranking de cidades com barra de proporção, na lista de links (todos somados) e na página de cada link. A API passou a mandar `locais`, `estados` e `semLocal` no funil por link e `estados` na análise do link.
+- Kanban no estilo Attio: cartão baixo (nome e valor em cima, última mensagem numa linha, origem e tempo em letra pequena), ações por cima no hover, colunas sem borda com contagem e soma do valor no topo.
+- Microinterações: número do Início contando, pulso na faixa de espera, aviso de venda com ícone em mola e anel verde, transições de interação em 200 ms.
+- Lighthouse do Início (build de produção local, conta demo): celular 93 desempenho, 96 acessibilidade, 100 boas práticas (LCP 3,2 s, CLS 0,002); computador 94 / 96 / 100 (LCP 0,7 s, CLS 0,142). O CLS do computador vem da largura do menu lateral ao abrir a página, que já existia antes da 4B.

@@ -18,6 +18,7 @@ import {
   NotaDoQueFicouDeFora,
   TabelaDoFunil,
 } from "./analise";
+import { DeOndeClicaram } from "./cidades";
 
 export const metadata = { title: "Links" };
 
@@ -103,6 +104,12 @@ export default async function LinksPage({
       {funil ? (
         <div className="mt-4">
           <AlertasDeLinks links={funil.links} />
+        </div>
+      ) : null}
+
+      {funil?.locais && funil.total.cliques > 0 ? (
+        <div className="mt-6">
+          <DeOndeClicaram locais={funil.locais} estados={funil.estados} semLocal={funil.semLocal} />
         </div>
       ) : null}
 

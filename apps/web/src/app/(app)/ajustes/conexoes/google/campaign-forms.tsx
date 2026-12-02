@@ -104,7 +104,7 @@ export function CartaoCampanha({
   }
 
   return (
-    <div className="rounded-2xl border border-line bg-panel p-4 shadow-subtle transition-shadow duration-300 hover:shadow-card">
+    <div className="rounded-2xl border border-line bg-panel p-4 shadow-subtle transition-shadow duration-200 hover:shadow-card">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="truncate font-medium text-ink">{nome}</p>

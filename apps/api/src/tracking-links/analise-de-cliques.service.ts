@@ -53,6 +53,12 @@ export function localDe(c: { cidade: string | null; estado: string | null; pais:
   return partes.length ? partes.join(", ") : c.pais;
 }
 
+/** Cliques do Brasil por estado (sigla), para o mapa. Fora do Brasil ou sem estado não entra. */
+export function estadosDe(cliques: { estado: string | null; pais: string | null }[]): { uf: string; total: number }[] {
+  const doBrasil = cliques.filter((c) => (c.pais === "BR" || !c.pais) && c.estado && /^[A-Za-z]{2}$/.test(c.estado));
+  return contaPor(doBrasil, (c) => c.estado!.toUpperCase()).map(({ nome, total }) => ({ uf: nome, total }));
+}
+
 @Injectable()
 export class AnaliseDeCliquesService {
   constructor(private readonly prisma: PrismaService) {}
@@ -159,9 +165,16 @@ export class AnaliseDeCliquesService {
       { cliques: 0, conversas: 0, qualificados: 0, reunioes: 0, contratos: 0 },
     );
 
+    // De onde clicaram, somando todos os links: só gente, só com cidade conhecida.
+    const reais = cliques.filter((c) => c.tipo === "real");
+    const comLocal = reais.filter((c) => c.cidade || c.pais);
+
     return {
       dias,
       total,
+      locais: contaPor(comLocal, (c) => localDe(c) ?? "Desconhecido").slice(0, 20),
+      estados: estadosDe(comLocal),
+      semLocal: reais.length - comLocal.length,
       robos: itens.reduce((s, i) => s + i.robos, 0),
       repetidos: itens.reduce((s, i) => s + i.repetidos, 0),
       links: itens,
@@ -212,6 +225,7 @@ export class AnaliseDeCliquesService {
         (c) => localDe(c) ?? "Desconhecido",
       ),
       semLocal: reais.filter((c) => !c.cidade && !c.pais).length,
+      estados: estadosDe(reais),
       recentes: [...cliques]
         .reverse()
         .slice(0, 30)

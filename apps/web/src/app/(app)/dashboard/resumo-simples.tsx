@@ -1,3 +1,4 @@
+import { CountUp } from "@/components/ui/count-up";
 import { Info } from "@/components/ui/info";
 import { textos } from "@/lib/copy/pt-BR";
 import { variacao } from "@/lib/copy/numeros";
@@ -79,7 +80,7 @@ export function ResumoSimples({
           linha de baixo, onde o zero é só mais um dado.
         */}
         <p className="font-display text-[5.5rem] font-semibold leading-none tracking-[-0.04em] text-ink sm:text-[7rem]">
-          {clientes > 0 ? clientes : rastreadas}
+          <CountUp value={clientes > 0 ? clientes : rastreadas} />
         </p>
         {/* Três linhas e nada mais: o número, o que ele é (com ⓘ) e a comparação. */}
         <p className="mt-3 text-lg text-ink">
@@ -215,7 +216,11 @@ function FaixaDeEspera({ aguardando, mais }: { aguardando: number; mais: boolean
       href="/vendas/conversas?filtro=awaiting"
       className="focus-ring mt-8 flex items-center gap-3 rounded-2xl bg-ink px-5 py-4 text-canvas transition-opacity hover:opacity-95"
     >
-      <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-warning-line" aria-hidden />
+      {/* Pulso sutil: é a única coisa da tela que pede para alguém se mexer. */}
+      <span className="relative flex h-2.5 w-2.5 shrink-0" aria-hidden>
+        <span className="absolute inline-flex h-full w-full rounded-full bg-warning-line opacity-60 motion-safe:animate-ping [animation-duration:2s]" />
+        <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-warning-line" />
+      </span>
       <p className="flex-1 text-destaque">
         <span className="font-semibold">
           {mais ? "Mais de " : ""}

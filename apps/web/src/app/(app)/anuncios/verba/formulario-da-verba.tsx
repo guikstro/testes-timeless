@@ -90,7 +90,7 @@ export function FormularioDaVerba({ verba }: { verba?: Verba }) {
           type="submit"
           disabled={enviando}
           aria-busy={enviando || undefined}
-          className="focus-ring inline-flex h-11 items-center rounded-full bg-accent px-6 text-corpo font-semibold text-accent-contrast transition-all duration-300 ease-soft hover:brightness-110 active:scale-[0.99] disabled:pointer-events-none disabled:opacity-60"
+          className="focus-ring inline-flex h-11 items-center rounded-full bg-accent px-6 text-corpo font-semibold text-accent-contrast transition-all duration-200 ease-soft hover:brightness-110 active:scale-[0.99] disabled:pointer-events-none disabled:opacity-60"
         >
           {enviando ? "Salvando" : verba ? "Atualizar verba" : "Declarar verba"}
         </button>

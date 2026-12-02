@@ -147,7 +147,7 @@ O repositório é `github.com/guikstro/testes-timeless`, com login GitHub `guiks
 - **Render:** a API, em 5 a 10 minutos. Só republica quando muda `apps/api/**`, `packages/**` ou os arquivos de pacote (`buildFilter` no `render.yaml`).
 - **Migrations:** o Render aplica as pendentes antes de subir (`npm run start:render`, `apps/api/scripts/migra-no-render.mjs`). Ou seja, **um push com migration altera o banco de produção**. Isso exige o OK do Guilherme, dito com essas palavras.
 
-Hoje `deploy-gratuito` local = `origin/deploy-gratuito` = `8ad4c01` (Fase 3).
+Hoje `origin/deploy-gratuito` = `58e6dc3` (Fase 4A).
 
 ### Passo a passo para publicar uma fase (só depois do "pode subir")
 
@@ -264,6 +264,11 @@ O que já existe:
 - a Verba com saldo por conta (`ad_top_ups`, Google = recargas − gasto).
 
 **Pergunte antes** sobre o "funil vivo" 3D: ele reprovou o funil 3D da hero em 02/12. O mapa de cidades dos cliques já tem dado (cidade e estado por clique, sem IP).
+
+Plano e respostas dele: `docs/FASE_4_PLANO.md`. Dividida em 4A → 4B → 4C, cada uma com o seu "pode subir".
+- **4A publicada em 02/12/2026** (`deploy-gratuito` = `58e6dc3`): Início na nova ordem, comparação com o período anterior (API devolve `metricasAnteriores` e `dailyAnterior`), "O que fazer" (`lib/inicio/o-que-fazer.ts`), gráfico com o anterior tracejado e o caminho até virar cliente em fluxo 2D (`dashboard/inicio/fluxo.tsx`), no lugar do funil 3D. Framer Motion instalado.
+- **4B (próxima):** polimento das 5 áreas, Kanban estilo Attio, mapa e ranking de cidades estilo Instagram em Links, microinterações, Lighthouse ≥ 85.
+- **4C:** Supabase Storage para logo e foto (ele cola a chave no Render), foto de perfil, tema por usuário, os 3 estilos como prévia para ele escolher, login e PDF com a marca do cliente. A tela de login ainda diz "Cada lead…": trocar na 4C.
 
 ### Fase 5: IA (Gemini)
 
