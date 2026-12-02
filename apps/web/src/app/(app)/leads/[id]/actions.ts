@@ -147,3 +147,32 @@ export async function sendMessage(
   revalidatePath("/conversas");
   return { sentAt: Date.now() };
 }
+
+export type MotivoForaDosNumeros = "NAO_E_LEAD" | "CONTATO_EXISTENTE" | "ARQUIVADO";
+
+export interface ForaDosNumerosState {
+  error?: string;
+}
+
+/**
+ * Tira o contato de todos os números do painel, com o motivo, ou devolve
+ * (`motivo` null). Não apaga nada: a conversa continua onde estava.
+ */
+export async function setForaDosNumeros(
+  leadId: string,
+  motivo: MotivoForaDosNumeros | null,
+  _prevState: ForaDosNumerosState,
+  _formData: FormData,
+): Promise<ForaDosNumerosState> {
+  try {
+    await apiFetch(rota`/leads/${leadId}`, { method: "PATCH", body: JSON.stringify({ foraDasMetricas: motivo }) });
+  } catch (error) {
+    if (error instanceof ApiRequestError) return { error: error.body.message };
+    return { error: motivo ? "Não foi possível tirar o contato dos números." : "Não foi possível desfazer." };
+  }
+
+  revalidatePath(`/leads/${leadId}`);
+  revalidatePath("/leads");
+  revalidatePath("/dashboard");
+  return {};
+}

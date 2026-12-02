@@ -17,7 +17,7 @@ import type { Responsavel } from "@/lib/leads/acompanhamento";
 import { AcompanhamentoForm } from "./acompanhamento-form";
 import { AtualizaAoVivo } from "@/components/notifications/atualiza-ao-vivo";
 import { Conversation } from "./conversation";
-import { DisqualifyForm, ManualEditForm } from "./manual-edit-form";
+import { DisqualifyForm, ForaDosNumerosForm, ManualEditForm } from "./manual-edit-form";
 import { ReplyBox } from "./reply-box";
 import { formataTelefone } from "@/lib/telefone";
 
@@ -110,6 +110,9 @@ interface LeadDetail {
   wonAt: string | null;
   disqualifiedAt: string | null;
   disqualifiedReason: string | null;
+  foraDasMetricas: boolean;
+  motivoForaDasMetricas: "NAO_E_LEAD" | "CONTATO_EXISTENTE" | "ARQUIVADO" | null;
+  foraDasMetricasEm: string | null;
   firstContactAt: string;
   lastContactAt: string;
   emAtendimentoAt: string | null;
@@ -269,6 +272,7 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone={STATUS[lead.status].tom}>{STATUS[lead.status].rotulo}</Badge>
           {lead.disqualifiedAt ? <Badge tone="neutral">Perdido</Badge> : null}
+          {lead.foraDasMetricas ? <Badge tone="neutral">Fora dos números</Badge> : null}
           {/*
             O dado mais acionável da tela inteira: se a última mensagem é do
             lead, alguém precisa responder agora. Fica junto do nome, com ponto
@@ -416,6 +420,14 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
                   disqualifiedAt={lead.disqualifiedAt}
                   disqualifiedReason={lead.disqualifiedReason}
                   isWon={lead.status === "WON"}
+                />
+              </div>
+
+              <div className="mt-4 border-t border-line/50 pt-4">
+                <ForaDosNumerosForm
+                  leadId={lead.id}
+                  motivo={lead.foraDasMetricas ? lead.motivoForaDasMetricas : null}
+                  desde={lead.foraDasMetricasEm}
                 />
               </div>
             </div>

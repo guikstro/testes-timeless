@@ -348,6 +348,22 @@ export class LeadsService {
       data.disqualifiedReason = null;
     }
 
+    // Fora das métricas: o motivo tira, `null` devolve. Repetir o estado atual não muda nada.
+    let mudouForaDasMetricas: "saiu" | "voltou" | null = null;
+    if (dto.foraDasMetricas !== undefined) {
+      if (dto.foraDasMetricas === null && lead.foraDasMetricas) {
+        data.foraDasMetricas = false;
+        data.motivoForaDasMetricas = null;
+        data.foraDasMetricasEm = null;
+        mudouForaDasMetricas = "voltou";
+      } else if (dto.foraDasMetricas !== null && dto.foraDasMetricas !== lead.motivoForaDasMetricas) {
+        data.foraDasMetricas = true;
+        data.motivoForaDasMetricas = dto.foraDasMetricas;
+        data.foraDasMetricasEm = now;
+        mudouForaDasMetricas = "saiu";
+      }
+    }
+
     // Acompanhamento. `undefined` mantém, `null` limpa.
     let novoResponsavel: { id: string; name: string } | null | undefined;
     if (dto.responsavelId !== undefined && dto.responsavelId !== lead.responsavelId) {
@@ -394,6 +410,16 @@ export class LeadsService {
           occurredAt: now,
           metadata: { classifierType: "MANUAL", userId },
         },
+      });
+    }
+
+    if (mudouForaDasMetricas) {
+      await this.auditoria.registra({ organizationId, userId, impersonating }, {
+        acao: mudouForaDasMetricas === "saiu" ? "LEAD_EXCLUDED_FROM_METRICS" : "LEAD_INCLUDED_IN_METRICS",
+        entidade: "Lead",
+        entidadeId: id,
+        antes: { motivo: lead.motivoForaDasMetricas },
+        depois: { motivo: mudouForaDasMetricas === "saiu" ? dto.foraDasMetricas : null },
       });
     }
 

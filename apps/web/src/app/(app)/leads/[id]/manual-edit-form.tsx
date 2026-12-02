@@ -1,7 +1,15 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { DisqualifyState, setDisqualified, updateLead, UpdateLeadState } from "./actions";
+import {
+  DisqualifyState,
+  ForaDosNumerosState,
+  MotivoForaDosNumeros,
+  setDisqualified,
+  setForaDosNumeros,
+  updateLead,
+  UpdateLeadState,
+} from "./actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { MOTIVOS_DE_PERDA } from "@/lib/leads/acompanhamento";
@@ -118,6 +126,68 @@ export function DisqualifyForm({
         </Button>
       </div>
       {state.error ? <p className="text-corpo text-danger">{state.error}</p> : null}
+    </form>
+  );
+}
+
+const MOTIVO_FORA: Record<MotivoForaDosNumeros, string> = {
+  NAO_E_LEAD: "não é lead",
+  CONTATO_EXISTENTE: "já era contato antes",
+  ARQUIVADO: "arquivado",
+};
+
+/**
+ * "Não é lead": fornecedor, parente, engano. Diferente de perdido, que foi
+ * uma oportunidade que não fechou. O contato sai de todos os números do
+ * painel e volta com um clique.
+ */
+export function ForaDosNumerosForm({
+  leadId,
+  motivo,
+  desde,
+}: {
+  leadId: string;
+  motivo: MotivoForaDosNumeros | null;
+  desde: string | null;
+}) {
+  if (motivo) {
+    return <DesfazerForaDosNumeros leadId={leadId} motivo={motivo} desde={desde} />;
+  }
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <BotaoForaDosNumeros leadId={leadId} motivo="NAO_E_LEAD" rotulo="Não é lead" />
+      <BotaoForaDosNumeros leadId={leadId} motivo="CONTATO_EXISTENTE" rotulo="Já era contato" />
+      <p className="w-full text-rotulo text-ink-mute">Sai dos números do painel. A conversa continua aqui.</p>
+    </div>
+  );
+}
+
+const estadoInicialFora: ForaDosNumerosState = {};
+
+function BotaoForaDosNumeros({ leadId, motivo, rotulo }: { leadId: string; motivo: MotivoForaDosNumeros; rotulo: string }) {
+  const [state, formAction, pending] = useActionState(setForaDosNumeros.bind(null, leadId, motivo), estadoInicialFora);
+  return (
+    <form action={formAction}>
+      <Button type="submit" size="sm" variant="secondary" loading={pending}>
+        {rotulo}
+      </Button>
+      {state.error ? <p className="mt-1 text-corpo text-danger">{state.error}</p> : null}
+    </form>
+  );
+}
+
+function DesfazerForaDosNumeros({ leadId, motivo, desde }: { leadId: string; motivo: MotivoForaDosNumeros; desde: string | null }) {
+  const [state, formAction, pending] = useActionState(setForaDosNumeros.bind(null, leadId, null), estadoInicialFora);
+  return (
+    <form action={formAction} className="flex flex-wrap items-center gap-3">
+      <p className="text-corpo text-ink-soft">
+        Fora dos números: {MOTIVO_FORA[motivo]}
+        {desde ? `, desde ${new Date(desde).toLocaleDateString("pt-BR")}` : ""}.
+      </p>
+      <Button type="submit" size="sm" variant="secondary" loading={pending}>
+        Desfazer
+      </Button>
+      {state.error ? <p className="w-full text-corpo text-danger">{state.error}</p> : null}
     </form>
   );
 }
