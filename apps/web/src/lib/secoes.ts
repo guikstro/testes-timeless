@@ -47,6 +47,7 @@ export const SECOES: Secao[] = [
     rotulo: "Origens",
     abas: [
       { href: "/links", rotulo: "Links rastreáveis" },
+      { href: "/instagram", rotulo: "Instagram" },
       { href: "/campanhas", rotulo: "Campanhas" },
       { href: "/verba", rotulo: "Verba do mês" },
     ],

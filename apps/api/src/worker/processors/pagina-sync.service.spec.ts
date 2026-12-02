@@ -1,3 +1,4 @@
+import { InstagramSyncService } from "./instagram-sync.service";
 import { PaginaSyncService } from "./pagina-sync.service";
 import { PrismaService } from "../../common/prisma/prisma.service";
 import { EncryptionService } from "../../common/encryption/encryption.service";
@@ -28,6 +29,7 @@ describe("PaginaSyncService", () => {
       prisma as unknown as PrismaService,
       encryption as unknown as EncryptionService,
       cliente as unknown as MetaGraphClient,
+      { sincroniza: jest.fn() } as unknown as InstagramSyncService,
     );
     return { servico, prisma, cliente };
   }

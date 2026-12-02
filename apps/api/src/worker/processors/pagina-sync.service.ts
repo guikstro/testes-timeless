@@ -6,6 +6,7 @@ import { EncryptionService } from "../../common/encryption/encryption.service";
 import { hojeLocal } from "../../common/tempo";
 import { MetaGraphClient } from "../../integrations/meta/meta-graph-client";
 import { MetaApiError } from "../../integrations/meta/meta-api-error";
+import { InstagramSyncService } from "./instagram-sync.service";
 import {
   DIAS_DO_HISTORICO,
   ErroDaPagina,
@@ -38,6 +39,7 @@ export class PaginaSyncService {
     private readonly prisma: PrismaService,
     private readonly encryption: EncryptionService,
     private readonly metaGraphClient: MetaGraphClient,
+    private readonly instagramSync: InstagramSyncService,
   ) {}
 
   /**
@@ -87,6 +89,9 @@ export class PaginaSyncService {
         where: { organizationId },
         data: { paginaNome: pagina.name ?? null, paginaSincronizadaEm: new Date(), paginaErro: null },
       });
+
+      // O Instagram ligado à Página, com o mesmo token. Erro dele fica nele.
+      await this.instagramSync.sincroniza(organizationId, paginaId, pagina.access_token);
     } catch (erro) {
       // A Página de outro id pode ter sido escolhida enquanto esta rodava.
       const atual = await this.prisma.metaConnection.findUnique({ where: { organizationId }, select: { paginaId: true } });

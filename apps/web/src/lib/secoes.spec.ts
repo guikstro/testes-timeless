@@ -26,7 +26,7 @@ describe("seções do menu", () => {
   });
 
   it("respeita as áreas liberadas e o foco do cliente", () => {
-    expect(abasVisiveis(secao("origens"), { ...dono, areas: ["campanhas"] }).map((a) => a.href)).toEqual(["/campanhas"]);
+    expect(abasVisiveis(secao("origens"), { ...dono, areas: ["campanhas"] }).map((a) => a.href)).toEqual(["/instagram", "/campanhas"]);
     expect(abasVisiveis(secao("contatos"), { ...dono, foco: "PRESENCA_LOCAL" })).toEqual([]);
   });
 });

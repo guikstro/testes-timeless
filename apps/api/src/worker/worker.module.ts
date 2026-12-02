@@ -32,6 +32,7 @@ import { WhatsAppIngestionService } from "./processors/whatsapp-ingestion.servic
 import { MetaSyncProcessor } from "./processors/meta-sync.processor";
 import { MetaSyncService } from "./processors/meta-sync.service";
 import { PaginaSyncService } from "./processors/pagina-sync.service";
+import { InstagramSyncService } from "./processors/instagram-sync.service";
 import { MetaConversionSendProcessor } from "./processors/meta-conversion-send.processor";
 import { MetaConversionSendService } from "./processors/meta-conversion-send.service";
 import { WhatsAppSendProcessor } from "./processors/whatsapp-send.processor";
@@ -90,6 +91,7 @@ import { PerfilDaEmpresaSyncService } from "./processors/perfil-da-empresa-sync.
     MetaSyncProcessor,
     MetaSyncService,
     PaginaSyncService,
+    InstagramSyncService,
     MetaConversionSendProcessor,
     MetaConversionSendService,
     MetaGraphClient,

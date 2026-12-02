@@ -26,6 +26,8 @@ export type Area = (typeof AREAS)[number]["chave"];
  */
 export function podeVer(areas: string[] | null | undefined, caminho: string): boolean {
   if (caminho === "/vendas" || caminho.startsWith("/vendas/")) caminho = "/leads";
+  // O Instagram mostra números da conta da Meta: quem vê campanhas vê o Instagram.
+  if (caminho === "/instagram" || caminho.startsWith("/instagram/")) caminho = "/campanhas";
   if (!areas) return true;
   const area = AREAS.find((item) => caminho === item.href || caminho.startsWith(`${item.href}/`));
   // Configurações sempre abre: é lá que a pessoa troca a própria senha.

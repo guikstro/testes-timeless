@@ -1,4 +1,5 @@
 import { Injectable } from "@nestjs/common";
+import type { InsightDaMidiaNaMeta, MidiaDoInstagramNaMeta, PerfilDoInstagramNaMeta } from "./insights-do-instagram";
 import { MetaApiError } from "./meta-api-error";
 import { segundosAteLiberar } from "./limite-da-meta";
 import {
@@ -130,6 +131,37 @@ export class MetaGraphClient {
     const body = await response.json();
     this.throwIfError(response, body);
     return body as MetaPagina;
+  }
+
+  /** O perfil comercial do Instagram ligado à Página, ou null quando não há. */
+  async getInstagramDaPagina(paginaId: string, tokenDaPagina: string): Promise<PerfilDoInstagramNaMeta | null> {
+    const url = this.buildUrl(`/${paginaId}`, tokenDaPagina, {
+      fields: "instagram_business_account{id,username,name,profile_picture_url,followers_count,media_count}",
+    });
+    const response = await fetch(url);
+    const body = await response.json();
+    this.throwIfError(response, body);
+    return (body as { instagram_business_account?: PerfilDoInstagramNaMeta }).instagram_business_account ?? null;
+  }
+
+  /** As publicações mais recentes, sem seguir para as antigas. */
+  async getMidiasDoInstagram(igId: string, tokenDaPagina: string, limite: number): Promise<MidiaDoInstagramNaMeta[]> {
+    const url = this.buildUrl(`/${igId}/media`, tokenDaPagina, {
+      fields: "id,caption,media_type,media_product_type,permalink,thumbnail_url,media_url,timestamp,like_count,comments_count",
+      limit: String(limite),
+    });
+    const response = await fetch(url);
+    const body = await response.json();
+    this.throwIfError(response, body);
+    return ((body as { data?: MidiaDoInstagramNaMeta[] }).data ?? []) as MidiaDoInstagramNaMeta[];
+  }
+
+  async getInsightsDaMidia(mediaId: string, tokenDaPagina: string, metricas: readonly string[]): Promise<InsightDaMidiaNaMeta[]> {
+    const url = this.buildUrl(`/${mediaId}/insights`, tokenDaPagina, { metric: metricas.join(",") });
+    const response = await fetch(url);
+    const body = await response.json();
+    this.throwIfError(response, body);
+    return ((body as { data?: InsightDaMidiaNaMeta[] }).data ?? []) as InsightDaMidiaNaMeta[];
   }
 
   /**

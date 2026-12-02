@@ -203,6 +203,9 @@ model Organization {
   leadEvents           LeadEvent[]
   metricasLocais       MetricaLocal[]
   metricasDaPagina     MetricaDaPagina[]
+  instagramPerfil      InstagramPerfil?
+  instagramSeguidores  InstagramSeguidoresDia[]
+  instagramMidias      InstagramMidia[]
   locaisDoPerfil       LocalDoPerfil[]
 
   @@map("organizations")
@@ -2009,4 +2012,72 @@ model PainelPersonalizado {
 
   @@unique([organizationId, userId])
   @@map("paineis_personalizados")
+}
+
+// ---------------------------------------------------------------------------
+// Instagram: o perfil comercial ligado à Página do Facebook, os seguidores por
+// dia e o desempenho de cada post e Reels. Lido junto com os Insights da
+// Página, com o mesmo token.
+// ---------------------------------------------------------------------------
+
+model InstagramPerfil {
+  id             String    @id @default(uuid())
+  organizationId String    @unique @map("organization_id")
+  igId           String    @map("ig_id")
+  usuario        String?
+  nome           String?
+  fotoUrl        String?   @map("foto_url")
+  seguidores     Int?
+  publicacoes    Int?
+  atualizadoEm   DateTime? @map("atualizado_em")
+  /// O motivo da última leitura que falhou, em português, para a tela.
+  erro           String?
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@map("instagram_perfis")
+}
+
+model InstagramSeguidoresDia {
+  id             String   @id @default(uuid())
+  organizationId String   @map("organization_id")
+  dia            DateTime @db.Date
+  seguidores     Int
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, dia])
+  @@map("instagram_seguidores_dia")
+}
+
+model InstagramMidia {
+  id                String   @id @default(uuid())
+  organizationId    String   @map("organization_id")
+  mediaId           String   @map("media_id")
+  /// REELS, FEED ou STORY (media_product_type).
+  formato           String
+  /// IMAGE, VIDEO ou CAROUSEL_ALBUM (media_type).
+  tipo              String
+  legenda           String?
+  link              String?
+  capaUrl           String?  @map("capa_url")
+  publicadoEm       DateTime @map("publicado_em")
+  curtidas          Int?
+  comentarios       Int?
+  visualizacoes     Int?
+  alcance           Int?
+  salvamentos       Int?
+  compartilhamentos Int?
+  interacoes        Int?
+  /// Tempo médio assistido, só em Reels.
+  tempoMedioMs      Int?     @map("tempo_medio_ms")
+  atualizadoEm      DateTime @default(now()) @map("atualizado_em")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, mediaId])
+  @@index([organizationId, publicadoEm])
+  @@map("instagram_midias")
 }
