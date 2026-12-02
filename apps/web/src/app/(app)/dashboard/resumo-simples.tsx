@@ -33,7 +33,7 @@ export function ResumoSimples({
   const anterior = comparacao.clientes.anterior;
   const diferenca = clientes - anterior;
   const custoPorContato = gastoCentavos !== null && gastoCentavos > 0 && totals.leads > 0 ? gastoCentavos / totals.leads : null;
-  const periodo = dias === 1 ? "hoje" : dias === 30 ? "este mês" : `nos últimos ${dias} dias`;
+  const periodo = dias === 1 ? "hoje" : `nos últimos ${dias} dias`;
 
   return (
     <div className="mx-auto max-w-3xl">

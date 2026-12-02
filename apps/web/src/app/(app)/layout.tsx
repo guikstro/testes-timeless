@@ -88,7 +88,15 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
           {/* `key` na rota faz a entrada tocar a cada navegação, em vez de só
               na primeira montagem do layout. */}
-          <AppMain>{children}</AppMain>
+          <AppMain
+            acesso={
+              areaDaTimeless
+                ? null
+                : { areas: session.areas, foco: session.organization.foco, impersonating: session.impersonating }
+            }
+          >
+            {children}
+          </AppMain>
         </main>
       </div>
 

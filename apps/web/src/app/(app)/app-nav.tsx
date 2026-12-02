@@ -4,8 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ReactNode, useEffect, useState } from "react";
 import { OrgLogo } from "@/components/ui/logo";
-import { podeVer } from "@/lib/areas";
-import { Foco, focoMostra } from "@/lib/foco";
+import { Foco } from "@/lib/foco";
+import { SECOES, Secao, abasVisiveis, secaoDoCaminho } from "@/lib/secoes";
 import { LeaveClientButton } from "./impersonation-banner";
 import { LogoutButton } from "./logout-button";
 
@@ -41,6 +41,8 @@ interface NavItem {
   icon: ReactNode;
   /** Começa um grupo novo no menu: ganha um respiro acima. */
   novoGrupo?: boolean;
+  /** Item que representa uma seção inteira: fica ativo em qualquer aba dela. */
+  secao?: Secao["chave"];
 }
 
 const ICON_PROPS = {
@@ -160,33 +162,15 @@ const TODOS_OS_ITENS: NavItem[] = [
   },
 ];
 
-/**
- * A ordem e os nomes do menu do cliente.
- *
- * Três grupos, na ordem em que o dono do negócio pensa: primeiro o
- * resultado (resumo e vendas, lado a lado, porque são as duas telas que
- * respondem "estou ganhando dinheiro?"), depois o trabalho do dia (conversas
- * e leads), depois o que traz gente (campanhas e links) e por fim o que se
- * configura uma vez. "Verba" saiu do menu: ela é o planejamento das campanhas
- * e fica a um clique de dentro de Campanhas.
- */
-const ORDEM_DO_MENU: { href: string; label?: string; novoGrupo?: boolean }[] = [
-  { href: "/dashboard", label: "Resumo" },
-  { href: "/dashboard/meu-painel" },
-  { href: "/vendas", label: "Vendas" },
-  { href: "/conversas", novoGrupo: true },
-  { href: "/leads" },
-  { href: "/campanhas", novoGrupo: true },
-  { href: "/links" },
-  { href: "/integrations", novoGrupo: true },
-  { href: "/relatorio" },
-  { href: "/settings" },
-];
+const NAV_ITEMS = TODOS_OS_ITENS;
 
-const NAV_ITEMS: NavItem[] = ORDEM_DO_MENU.flatMap(({ href, label, novoGrupo }) => {
-  const item = TODOS_OS_ITENS.find((candidato) => candidato.href === href);
-  return item ? [{ ...item, label: label ?? item.label, novoGrupo }] : [];
-});
+/** O ícone de cada seção é o da tela principal dela. */
+const ICONE_DA_SECAO: Record<Secao["chave"], string> = {
+  visao: "/dashboard",
+  contatos: "/leads",
+  origens: "/links",
+  configuracoes: "/settings",
+};
 
 /** Quantos itens cabem na barra de baixo do celular; o resto vai para "Mais". */
 const NA_BARRA_DO_CELULAR = 4;
@@ -248,7 +232,8 @@ function Identidade({ href, className, children }: { href: string | null; classN
   );
 }
 
-function isActive(pathname: string, href: string): boolean {
+function isActive(pathname: string, href: string, secao?: Secao["chave"]): boolean {
+  if (secao) return secaoDoCaminho(pathname)?.chave === secao;
   // Prefixo, não igualdade: /leads/<id> continua marcando "Leads".
   // A verba do mês é uma aba de Campanhas, e marca Campanhas.
   // "Meu painel" mora dentro de /dashboard, mas tem item próprio.
@@ -307,12 +292,13 @@ export function AppNav({
   // cliente: aparece para ela dentro do cliente, e não para o cliente.
   const itensVisiveis = showAdmin
     ? ITENS_DA_TIMELESS.filter((item) => item.href !== "/equipe" || socio)
-    : NAV_ITEMS.filter(
-        (item) =>
-          podeVer(areas, item.href) &&
-          focoMostra(foco, item.href) &&
-          (item.href !== "/relatorio" || impersonating),
-      );
+    : SECOES.flatMap((secao): NavItem[] => {
+        // A seção leva à primeira aba que a pessoa pode abrir; sem nenhuma, some.
+        const abas = abasVisiveis(secao, { areas, foco, impersonating });
+        if (abas.length === 0) return [];
+        const icone = NAV_ITEMS.find((item) => item.href === ICONE_DA_SECAO[secao.chave])!.icon;
+        return [{ href: abas[0].href, label: secao.rotulo, icon: icone, secao: secao.chave }];
+      });
 
   // Repetido em cada rótulo: some quando recolhida, sem tirar do fluxo, para
   // o texto não reposicionar durante a transição.
@@ -322,7 +308,7 @@ export function AppNav({
 
   function renderItem(item: NavItem, extraClasses = "") {
     const externo = item.href.startsWith("http");
-    const active = !externo && isActive(pathname, item.href);
+    const active = !externo && isActive(pathname, item.href, item.secao);
 
     if (externo) {
       return (
@@ -471,7 +457,7 @@ function MenuDoCelular({
   const [aberto, setAberto] = useState(false);
   const principais = itens.slice(0, NA_BARRA_DO_CELULAR);
   const resto = itens.slice(NA_BARRA_DO_CELULAR);
-  const restoAtivo = resto.some((item) => isActive(pathname, item.href));
+  const restoAtivo = resto.some((item) => isActive(pathname, item.href, item.secao));
 
   useEffect(() => setAberto(false), [pathname]);
 
@@ -487,7 +473,7 @@ function MenuDoCelular({
           />
           <div className="fixed inset-x-3 bottom-[4.75rem] z-50 rounded-2xl border border-line bg-panel p-2 shadow-lifted">
             {resto.map((item) => {
-              const ativo = isActive(pathname, item.href);
+              const ativo = isActive(pathname, item.href, item.secao);
               return (
                 <Link
                   key={item.href}
@@ -515,7 +501,7 @@ function MenuDoCelular({
         className="fixed inset-x-0 bottom-0 z-40 flex border-t border-line/70 bg-panel/95 px-1 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl"
       >
         {principais.map((item) => {
-          const ativo = isActive(pathname, item.href);
+          const ativo = isActive(pathname, item.href, item.secao);
           return (
             <Link
               key={item.href}

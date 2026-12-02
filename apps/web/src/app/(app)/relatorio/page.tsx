@@ -5,7 +5,9 @@ import { inicioDaMedicao, medicaoDeLeads } from "@/lib/medicao-de-leads";
 import { montaBlocoDeDados } from "@/lib/relatorio/dados";
 import { montaPrompt } from "@/lib/relatorio/prompt";
 import { RelatorioView } from "./relatorio-view";
-import { periodoValido } from "./periodos";
+import { PERIODOS } from "./periodos";
+import { diasEscolhidos } from "@/lib/periodo-escolhido";
+import { LembraPeriodo } from "@/components/lembra-periodo";
 import { DadosDoRelatorio, RelatorioImpresso } from "./relatorio-impresso";
 import { RelatorioLocalImpresso } from "./relatorio-local-impresso";
 import { montaBlocoDePresencaLocal, DadosDePresencaLocal } from "@/lib/relatorio/dados";
@@ -61,7 +63,7 @@ export default async function RelatorioPage({
   searchParams: Promise<{ days?: string }>;
 }) {
   const params = await searchParams;
-  const days = periodoValido(params.days);
+  const days = await diasEscolhidos(params.days, PERIODOS);
 
   // Quem é só presença local recebe o relatório de ligações e rotas.
   const { organization } = await sessaoAtual();
@@ -165,6 +167,8 @@ export default async function RelatorioPage({
   };
 
   return (
+    <>
+      <LembraPeriodo dias={days} />
     <RelatorioView
       impresso={<RelatorioImpresso dados={dados} />}
       bloco={bloco}
@@ -182,6 +186,7 @@ export default async function RelatorioPage({
         />
       }
     />
+    </>
   );
 }
 

@@ -2,6 +2,8 @@
 
 import { ReactNode } from "react";
 import { usePathname } from "next/navigation";
+import type { Acesso } from "@/lib/secoes";
+import { AbasDaSecao } from "./abas-da-secao";
 
 /**
  * O miolo das telas.
@@ -16,11 +18,14 @@ import { usePathname } from "next/navigation";
  */
 const SEM_ESPACAMENTO = ["/conversas"];
 
-export function AppMain({ children }: { children: ReactNode }) {
+export function AppMain({ children, acesso }: { children: ReactNode; acesso: Acesso | null }) {
   const caminho = usePathname();
   const inteira = SEM_ESPACAMENTO.some((rota) => caminho.startsWith(rota));
 
   return (
-    <div className={inteira ? "animate-rise-in" : "animate-rise-in p-6 sm:p-8"}>{children}</div>
+    <div className={inteira ? "animate-rise-in" : "animate-rise-in p-6 sm:p-8"}>
+      {acesso ? <AbasDaSecao acesso={acesso} comRespiro={!inteira} /> : null}
+      {children}
+    </div>
   );
 }

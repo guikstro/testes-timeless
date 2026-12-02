@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { apiFetch } from "@/lib/api-client";
 import { sessaoAtual } from "@/lib/sessao";
 import type { Foco } from "@/lib/foco";
@@ -27,7 +28,12 @@ const TIPO: Record<Foco, string> = { LEADS: "WhatsApp", PRESENCA_LOCAL: "Loja f�
  * vê só os clientes que atende; o sócio vê todos.
  */
 export default async function InicioDaAdministracao() {
-  const [{ user }, clientes] = await Promise.all([sessaoAtual(), apiFetch<ClienteDoPainel[]>("/admin/painel")]);
+  // Dentro de um cliente, o Início da administração não existe (a API recusa
+  // /admin/painel e a tela quebrava): o começo é o resumo do próprio cliente.
+  const sessao = await sessaoAtual();
+  if (sessao.impersonating || !sessao.user.platformRole) redirect("/dashboard");
+  const user = sessao.user;
+  const clientes = await apiFetch<ClienteDoPainel[]>("/admin/painel");
 
   const comAlerta = clientes.filter((c) => c.alertas.length > 0);
   const ordenados = [...clientes].sort(

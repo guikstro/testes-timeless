@@ -11,7 +11,6 @@ import { Procedencia } from "./procedencia";
 import { SaudeDaContaMeta } from "./saude-da-conta";
 import { Anuncios, SaudeDaConta, SituacaoDaVerba, Verba } from "./tipos";
 import { pode } from "@/lib/permissoes";
-import { AbasDeCampanhas } from "../campanhas/abas-de-campanhas";
 
 export const metadata = { title: "Verba do mês" };
 
@@ -64,7 +63,6 @@ export default async function VerbaPage({ searchParams }: { searchParams: Promis
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
-      <AbasDeCampanhas ativa="verba" />
       <header>
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>

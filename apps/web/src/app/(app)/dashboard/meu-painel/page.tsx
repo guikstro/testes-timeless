@@ -1,3 +1,5 @@
+import { diasEscolhidos } from "@/lib/periodo-escolhido";
+import { LembraPeriodo } from "@/components/lembra-periodo";
 import Link from "next/link";
 import { apiFetch } from "@/lib/api-client";
 import { Overview } from "../tipos";
@@ -14,7 +16,7 @@ const PERIODOS = [7, 30, 90];
  */
 export default async function MeuPainelPage({ searchParams }: { searchParams: Promise<{ days?: string }> }) {
   const { days: d } = await searchParams;
-  const days = PERIODOS.includes(Number(d)) ? Number(d) : 30;
+  const days = await diasEscolhidos(d, PERIODOS);
   const [overview, painel, links] = await Promise.all([
     apiFetch<Overview>(`/analytics/overview?days=${days}`),
     apiFetch<{ blocos: Bloco[]; padrao: boolean }>("/painel"),
@@ -22,7 +24,8 @@ export default async function MeuPainelPage({ searchParams }: { searchParams: Pr
   ]);
 
   return (
-    <div className="mx-auto max-w-6xl space-y-5 px-4 py-6 sm:px-6">
+    <div className="mx-auto max-w-6xl space-y-5">
+      <LembraPeriodo dias={days} />
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold text-ink">Meu painel</h1>

@@ -8,7 +8,6 @@ import { leMetricas, metricasDoConjunto, sugereConjunto } from "@/lib/campanhas/
 import { leObjetivo } from "@/lib/campanhas/resultado";
 import { OBJETIVOS_DO_NEGOCIO, PerfilDoNegocio } from "@/lib/perfil-do-negocio";
 import { CampanhasView } from "./campanhas-view";
-import { AbasDeCampanhas } from "./abas-de-campanhas";
 import { buscaCampanhas, comparacaoDoDetalhe, montaLinhas } from "./dados-por-resultado";
 
 export const metadata = { title: "Campanhas" };
@@ -83,7 +82,6 @@ export default async function CampanhasPage({ searchParams }: { searchParams: Pr
       escolhaManual={escolhidas !== null}
       sugestao={sugestao}
       busca={query.toString()}
-      abas={<AbasDeCampanhas ativa="desempenho" />}
       nomeDoCliente={organization.name}
       linhas={montaLinhas(busca, { medido: medicao === "medido", foco: organization.foco })}
       objetivoInicial={leObjetivo(params.objetivo)}

@@ -6,6 +6,8 @@ import { apiFetch } from "@/lib/api-client";
 import { conexaoDoWhatsApp } from "@/lib/conexao-do-whatsapp";
 import { medicaoDeLeads } from "@/lib/medicao-de-leads";
 import { formataDia } from "@/lib/periodo";
+import { diasEscolhidos } from "@/lib/periodo-escolhido";
+import { LembraPeriodo } from "@/components/lembra-periodo";
 import { ResumoSimples } from "./resumo-simples";
 import { CampanhasPorResultado } from "../campanhas/campanhas-por-resultado";
 import { buscaCampanhas, BuscaDeCampanhas, montaLinhas } from "../campanhas/dados-por-resultado";
@@ -72,7 +74,7 @@ export default async function DashboardPage({
   }>;
 }) {
   const params = await searchParams;
-  const days = PERIODOS.includes(Number(params.days)) ? Number(params.days) : 30;
+  const days = await diasEscolhidos(params.days, PERIODOS);
   const { organization } = await sessaoAtual();
 
   // Só presença local: o painel inteiro é o do Google, sem nada de lead.
@@ -153,6 +155,7 @@ export default async function DashboardPage({
     return (
       <div className="mx-auto max-w-6xl">
         <AtualizaAoVivo />
+        <LembraPeriodo dias={days} />
         <header className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-corpo text-ink-mute">
             {days === 1 ? `Hoje, ${formataDia(ate)}` : `Últimos ${days} dias, de ${formataDia(de)} a ${formataDia(ate)}`}
@@ -221,6 +224,7 @@ export default async function DashboardPage({
   return (
     <div className="mx-auto max-w-6xl">
       <AtualizaAoVivo />
+        <LembraPeriodo dias={days} />
 
       {/*
         Um cabeçalho só, igual em todas as abas: a pergunta muda, o lugar de
