@@ -59,7 +59,7 @@ services:
       - key: GEMINI_API_KEY
         sync: false
       - key: GEMINI_MODELO
-        value: gemini-flash-lite-latest
+        value: gemini-3.5-flash-lite
       - key: IA_PEDIDOS_POR_DIA
         value: "200"
       - key: IA_LIMITE_POR_CLIENTE
