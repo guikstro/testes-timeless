@@ -1,3 +1,4 @@
+import type { Metricas } from "@/lib/metricas";
 import { apiFetch } from "@/lib/api-client";
 import { AvisoDeMedicao } from "@/components/aviso-de-medicao";
 import { conexaoDoWhatsApp } from "@/lib/conexao-do-whatsapp";
@@ -17,6 +18,7 @@ import type { PresencaLocal } from "../dashboard/painel-presenca-local";
 export const metadata = { title: "Relatório" };
 
 interface Overview {
+  metricas: Metricas;
   period: { days: number; from: string; to: string };
   totals: {
     leads: number;
@@ -84,11 +86,11 @@ export default async function RelatorioPage({
     cliente: organizacao.name,
     periodo: { de: inicio, ate: fim, dias: days },
     totais: {
-      leads: overview.totals.leads,
+      leads: overview.metricas.conversas,
       qualificados: overview.totals.qualified,
       reunioes: overview.totals.meetings,
-      vendas: overview.totals.won,
-      receitaCentavos: overview.totals.revenueCents,
+      vendas: overview.metricas.vendasConfirmadas,
+      receitaCentavos: overview.metricas.receitaConfirmadaCentavos,
       descartados: overview.totals.disqualified,
     },
     anterior: {
@@ -128,14 +130,21 @@ export default async function RelatorioPage({
     medido: medicao === "medido",
     periodo: { de: inicio, ate: fim, dias: days },
     totais: {
-      leads: overview.totals.leads,
+      leads: overview.metricas.conversas,
       aproveitaveis: overview.totals.leads - overview.totals.disqualified,
       qualificados: overview.totals.qualified,
       reunioes: overview.totals.meetings,
-      vendas: overview.totals.won,
-      clientes: overview.totals.clientes,
-      receitaCentavos: overview.totals.revenueCents,
+      vendas: overview.metricas.vendasConfirmadas,
+      clientes: overview.metricas.clientes,
+      receitaCentavos: overview.metricas.receitaConfirmadaCentavos,
       descartados: overview.totals.disqualified,
+    },
+    custos: {
+      investidoCentavos: overview.metricas.investidoCentavos,
+      porPlataforma: overview.metricas.investidoPorPlataforma,
+      porConversaDeAnuncio: overview.metricas.custoPorConversaCentavos,
+      porCliente: overview.metricas.custoPorClienteCentavos,
+      conversasDiretas: overview.metricas.conversasDiretas,
     },
     anterior: {
       leads: overview.comparacao.leads.anterior,
