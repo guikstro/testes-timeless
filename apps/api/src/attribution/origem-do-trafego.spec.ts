@@ -1,4 +1,4 @@
-import { CliqueDeOrigem, origemDaMensagem, viraLead } from "./origem-do-trafego";
+import { CliqueDeOrigem, origemDaMensagem, origemDoContato, viraLead } from "./origem-do-trafego";
 
 function clique(over: Partial<CliqueDeOrigem> = {}): CliqueDeOrigem {
   return { utmMedium: null, gclid: null, fbclid: null, ctwaClid: null, campaignId: null, adId: null, ...over };
@@ -42,5 +42,13 @@ describe("viraLead", () => {
 
   it("em todos, entra qualquer um", () => {
     expect(viraLead("TODOS", "NENHUMA")).toBe(true);
+  });
+});
+
+describe("origemDoContato", () => {
+  it("anúncio vira ANUNCIO, link vira LINK_RASTREAVEL e sem prova vira ORGANICO_DIRETO", () => {
+    expect(origemDoContato("ANUNCIO")).toBe("ANUNCIO");
+    expect(origemDoContato("LINK")).toBe("LINK_RASTREAVEL");
+    expect(origemDoContato("NENHUMA")).toBe("ORGANICO_DIRETO");
   });
 });

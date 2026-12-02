@@ -1,4 +1,4 @@
-import { OrigemDosLeads } from "@prisma/client";
+import { OrigemDoContato, OrigemDosLeads } from "@prisma/client";
 
 /**
  * O que a primeira mensagem prova sobre de onde a pessoa veio.
@@ -55,4 +55,14 @@ export function viraLead(regra: OrigemDosLeads, origem: OrigemDaMensagem): boole
   if (regra === "TODOS") return true;
   if (regra === "RASTREADO") return origem !== "NENHUMA";
   return origem === "ANUNCIO";
+}
+
+/**
+ * A origem que fica gravada no lead (Lead.origem), a partir do que a primeira
+ * mensagem provou. É a base de "conversas de anúncio" nas métricas.
+ */
+export function origemDoContato(origem: OrigemDaMensagem): OrigemDoContato {
+  if (origem === "ANUNCIO") return "ANUNCIO";
+  if (origem === "LINK") return "LINK_RASTREAVEL";
+  return "ORGANICO_DIRETO";
 }
