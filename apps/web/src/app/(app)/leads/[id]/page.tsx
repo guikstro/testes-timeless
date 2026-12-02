@@ -21,6 +21,8 @@ import { DisqualifyForm, ForaDosNumerosForm, ManualEditForm } from "./manual-edi
 import { ReplyBox } from "./reply-box";
 import { formataTelefone } from "@/lib/telefone";
 
+export const metadata = { title: "Contato" };
+
 interface WhatsAppConnectionSummary {
   provider: "CLOUD_API" | "EVOLUTION";
   status: "PENDING_QR" | "CONNECTED" | "DISCONNECTED";
@@ -212,7 +214,8 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
   try {
     lead = await apiFetch<LeadDetail>(rota`/leads/${id}`);
   } catch (error) {
-    if (error instanceof ApiRequestError && error.status === 404) {
+    // 400 é um id que nem é uuid (link colado pela metade): também é "não existe".
+    if (error instanceof ApiRequestError && (error.status === 404 || error.status === 400)) {
       notFound();
     }
     throw error;
