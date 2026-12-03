@@ -107,16 +107,24 @@ export function LoginForm({ marca = null }: { marca?: MarcaPublica | null }) {
     }
   }
 
-  async function confirmarCodigo(event: React.FormEvent) {
+  async function confirmarCodigo(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
     setLoading(true);
+
+    /*
+      O valor vem do campo, não do estado. O envio automático no sexto dígito
+      dispara no mesmo onChange que chama setCodigo, antes de o React
+      atualizar o estado: lendo `codigo` aqui, ia para a API o valor com
+      cinco dígitos (ou vazio, quando o código era colado).
+    */
+    const valor = String(new FormData(event.currentTarget).get("codigo") ?? codigo).trim();
 
     try {
       const response = await fetch("/api/auth/mfa/completar", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ codigo }),
+        body: JSON.stringify({ codigo: valor }),
       });
 
       if (!response.ok) {
@@ -256,6 +264,7 @@ export function LoginForm({ marca = null }: { marca?: MarcaPublica | null }) {
                 </label>
                 <input
                   id="login-codigo"
+                  name="codigo"
                   // `one-time-code` é o que faz o iPhone e o Android
                   // oferecerem o código do autenticador no teclado.
                   autoComplete="one-time-code"

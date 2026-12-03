@@ -47,11 +47,14 @@ export class HttpExceptionFilter implements ExceptionFilter {
         const obj = res as Record<string, unknown>;
         body = {
           code: (obj.code as string) ?? defaultCodeForStatus(status),
-          message:
-            (obj.message as string) ??
-            (Array.isArray(obj.message)
-              ? (obj.message as string[]).join(", ")
-              : "Erro na requisição."),
+          // Lista primeiro: o ValidationPipe manda um array, e com o `??` na
+          // frente ele passava inteiro e a tela, que espera texto, caía na
+          // mensagem genérica.
+          message: Array.isArray(obj.message)
+            ? (obj.message as string[]).join(", ")
+            : typeof obj.message === "string"
+              ? obj.message
+              : "Erro na requisição.",
           details: obj.errors ?? undefined,
         };
       }

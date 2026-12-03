@@ -95,6 +95,20 @@ describe("HttpExceptionFilter", () => {
     expect(erro).not.toHaveBeenCalled();
   });
 
+  it("junta em texto a lista de mensagens do ValidationPipe", () => {
+    // A tela de entrada espera texto. Com a lista crua, ela mostrava só
+    // "Não foi possível entrar." no código do autenticador.
+    const { host, json } = contexto("/api/auth/mfa/completar");
+    const validacao = new HttpException(
+      { code: "VALIDATION_ERROR", message: ["codigo curto", "codigo inválido"] },
+      HttpStatus.BAD_REQUEST,
+    );
+
+    new HttpExceptionFilter().catch(validacao, host);
+
+    expect(json).toHaveBeenCalledWith(expect.objectContaining({ message: "codigo curto, codigo inválido" }));
+  });
+
   describe("rota que não existe", () => {
     it("troca a mensagem do Express por uma frase em português", () => {
       const { host, status, json } = contexto("/api/admin/organizations/1/foco");
