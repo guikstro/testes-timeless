@@ -128,11 +128,14 @@ export function LoginForm({ marca = null }: { marca?: MarcaPublica | null }) {
       });
 
       if (!response.ok) {
+        // A cópia sai antes da leitura: clonar depois de ler o corpo lança
+        // erro, e o catch abaixo mostrava "Sem conexão" no lugar da mensagem.
+        const copia = response.clone();
         setError(await readErrorMessage(response));
         // Desafio vencido devolve à senha: insistir no código com o cookie
         // morto deixaria a pessoa tentando algo que não pode dar certo.
         if (response.status === 401) {
-          const body = await response.clone().json().catch(() => null);
+          const body = await copia.json().catch(() => null);
           if (body?.code === "DESAFIO_EXPIRADO") {
             setPedindoCodigo(false);
             setCodigo("");
