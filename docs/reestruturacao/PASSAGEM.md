@@ -24,8 +24,8 @@ Documentos que andam junto:
 | 2. Navegação (13 abas → 5 áreas) | **Publicada** em 02/12/2026 às 11h38 (`deploy-gratuito` = `00cf71a`, confirmado em `/health/versao`). Plano e decisões em [`../FASE_2_PLANO.md`](../FASE_2_PLANO.md) (seção 7). Pendentes: o seletor de clientes (mexe numa regra de segurança da API) e o painel lateral da conversa. Sem migration. |
 | 3. Textos (UX writing) | **Publicada** em 02/12/2026 às 12h06 (`deploy-gratuito` = `8ad4c01`). Só o painel (Vercel) mudou: sem migration, a API não republicou. Inclui a hero do Início com 3 linhas. Feito e pendências na seção 6 de [`../FASE_3_PLANO.md`](../FASE_3_PLANO.md). |
 | 4. Design premium e marca do cliente | Não começou. Precisa de plano e de OK. |
-| 5. IA (Gemini) | 5A publicada em 02/12/2026 (`deploy-gratuito` = `e556765`); IA desligada até a `GEMINI_API_KEY` ser colada no Render. 5B (leitura de conversas) a seguir. Plano: `docs/FASE_5_PLANO.md`. |
-| 6. Conexões e controle de campanha | Não começou. Precisa de plano e de OK. |
+| 5. IA (Gemini) | 5A publicada em 02/12/2026 (`e556765`) e ligada no mesmo dia: chave grátis no Render, modelo `gemini-3.5-flash-lite` (o alias `-latest` dava 404), concordância de número (`340c412`). 5B (leitura de conversas) a seguir. Plano: `docs/FASE_5_PLANO.md`. |
+| 6. Avisos, CRM do cliente, novo desenho e acesso do cliente | Replanejada em 07/12/2026 (`docs/FASE_6_PLANO.md`, seção 6 com as respostas). 6C Início publicada em 07/12/2026 (`deploy-gratuito` = `ef0a20d`): frase no topo, cartões "Está funcionando" e "Precisa trocar" com o caminho até o cliente, "Para hoje" com regras e IA, números em "Ver todos". Próximos: Conversas sem CRM, 6A avisos, 6B CRM, 6D acesso do cliente. |
 
 A Fase 1 entregou:
 - a camada única de métricas (`apps/api/src/metricas/`, `GET /api/metricas?de&ate`);
@@ -147,7 +147,7 @@ O repositório é `github.com/guikstro/testes-timeless`, com login GitHub `guiks
 - **Render:** a API, em 5 a 10 minutos. Só republica quando muda `apps/api/**`, `packages/**` ou os arquivos de pacote (`buildFilter` no `render.yaml`).
 - **Migrations:** o Render aplica as pendentes antes de subir (`npm run start:render`, `apps/api/scripts/migra-no-render.mjs`). Ou seja, **um push com migration altera o banco de produção**. Isso exige o OK do Guilherme, dito com essas palavras.
 
-Hoje `origin/deploy-gratuito` = `e556765` (Fase 5A).
+Hoje `origin/deploy-gratuito` = `ef0a20d` (Fase 6C, Início).
 
 ### Passo a passo para publicar uma fase (só depois do "pode subir")
 
