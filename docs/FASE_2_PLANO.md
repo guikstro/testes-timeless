@@ -98,10 +98,10 @@ O que mudou em relação ao plano:
 - **Visão multi-cliente** (`/inicio`): conversas em 7 dias com a variação contra os 7 anteriores, quem espera resposta há mais de 30 minutos e o custo por conversa, tudo pela camada única de métricas (`apps/api/src/admin/numeros-da-semana.ts`, com testes).
 - Redirects temporários (307), gerados de `apps/web/src/lib/rotas.ts`, com teste para cada rota antiga.
 
-### Pendente: precisa de decisão do Guilherme
+### Pendências, resolvidas depois
 
-1. **Seletor de clientes dentro do cliente.** A API recusa de propósito qualquer rota da administração a uma sessão que está dentro de um cliente (`PlatformAdminGuard`, "impede encadear impersonações"). Trocar de cliente sem sair exige mudar essa regra de segurança. Não foi feito. Alternativas: (a) manter "Encerrar visita" e escolher outro cliente no Início da equipe, como hoje; (b) permitir só a troca direta, com o registro na Auditoria e o mesmo prazo de 30 minutos.
-2. **Painel lateral da conversa no Kanban:** não foi feito. O clique no cartão abre a página do contato, como antes. Fica para um passo seguinte, se ele quiser antes da Fase 4.
+1. **Seletor de clientes dentro do cliente** (feito em 07/12/2026, sem mudar a regra da API). Durante a visita, a barra lateral mostra "Trocar de cliente". O painel usa a sessão da Timeless guardada ao entrar (`admin_refresh_token`) para listar os clientes do escopo (`/api/auth/clientes-da-visita`) e entrar no escolhido (`/api/auth/trocar-cliente`). Só depois de a entrada dar certo ele revoga a sessão do cliente anterior. A API continua recusando a administração a uma sessão de visita. A Auditoria registra `IMPERSONATION_STARTED` no novo cliente e `IMPERSONATION_ENDED` no anterior, e a nova visita tem os mesmos 30 minutos.
+2. **Painel lateral da conversa no Kanban:** feito na Fase 6 (gaveta da conversa no Kanban).
 
 ### Observação, sem mudança
 

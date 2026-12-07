@@ -84,14 +84,11 @@ A Meta conta como em uso só com `MetaConnection.status = CONNECTED`
 - **Mais antigas**: as mesmas, de antes do período.
 - Atrasadas + mais antigas = o total sem período.
 
-## Casos conhecidos (a tratar nas próximas fases)
+## Casos conhecidos, resolvidos em 07/12/2026
 
-- `/sales/analytics` (aba Vendas) filtra só por `occurredAt` e não tira contatos
-  fora das métricas. No conjunto de teste bate com a camada única, mas pode
-  divergir com vendas sem `occurredAt`.
-- Na tabela de campanhas, `qualificados` não conta quem pulou direto para
-  reunião agendada.
-- Os blocos do Personalizar (antigo Meu painel) leem `/analytics/overview`, e o
-  bloco "Clientes" ainda segue a regra antiga: em novembro, nos dados de
-  demonstração, mostrou 1, e o Resumo mostrou 28. Precisa passar a ler a camada
-  única.
+- `/sales/analytics` (aba Vendas) usa a mesma data da camada única
+  (`occurredAt`, senão `confirmedAt`, senão `createdAt`) e tira as vendas de
+  contatos fora das métricas. O teste `mesmos-numeros` cobre os dois casos.
+- Na tabela de campanhas, `qualificados` conta também quem pulou direto para
+  reunião ou venda, como no funil.
+- O bloco "Clientes" do Personalizar lê `metricas.clientes` da camada única.

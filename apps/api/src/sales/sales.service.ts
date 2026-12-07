@@ -595,15 +595,30 @@ export class SalesService {
   }
 
   async analytics(organizationId: string, query: SalesQueryDto) {
-    const occurredAt = {
+    const janela = {
       ...(query.from ? { gte: new Date(query.from) } : {}),
       ...(query.to ? { lte: new Date(query.to) } : {}),
     };
-    const where = {
+    const comPeriodo = Boolean(query.from || query.to);
+    // A mesma regra da camada única (`dataDaVenda`): vale a data em que a
+    // venda aconteceu; sem ela, a da confirmação; sem as duas, a do registro.
+    // Filtrar só por `occurredAt` sumia com as vendas lançadas sem data.
+    const naData: Prisma.SaleWhereInput = {
+      OR: [
+        { occurredAt: janela },
+        { occurredAt: null, confirmedAt: janela },
+        { occurredAt: null, confirmedAt: null, createdAt: janela },
+      ],
+    };
+    // Venda de um contato marcado como "Não é lead" fica fora, como no Resumo.
+    const contaNasMetricas: Prisma.SaleWhereInput = {
+      OR: [{ leadId: null }, { lead: { foraDasMetricas: false } }],
+    };
+    const where: Prisma.SaleWhereInput = {
       organizationId,
       deletedAt: null,
       ...(query.unitId ? { unitId: query.unitId } : {}),
-      occurredAt,
+      AND: [contaNasMetricas, ...(comPeriodo ? [naData] : [])],
     };
     const [revenue, possible, review, cancelled] = await Promise.all([
       this.prisma.sale.groupBy({

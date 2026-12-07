@@ -6,7 +6,7 @@ import { ReactNode, useEffect, useState } from "react";
 import { OrgLogo } from "@/components/ui/logo";
 import { Foco } from "@/lib/foco";
 import { SECOES, Secao, abasVisiveis, secaoDoCaminho } from "@/lib/secoes";
-import { LeaveClientButton } from "./impersonation-banner";
+import { LeaveClientButton, TrocarDeCliente } from "./impersonation-banner";
 import { LogoutButton } from "./logout-button";
 
 /**
@@ -425,6 +425,7 @@ export function AppNav({
           </button>
 
           {/* Terceiro sinal: a saída vive junto dos controles de sessão. */}
+          {impersonating ? <TrocarDeCliente atual={organizationName} collapsedLabelClassName={label} /> : null}
           {impersonating ? <LeaveClientButton collapsedLabelClassName={label} /> : null}
 
           <div className="px-1 pt-1">
@@ -438,6 +439,7 @@ export function AppNav({
       itens={itensVisiveis}
       pathname={pathname}
       impersonating={impersonating}
+      organizationName={organizationName}
     />
     </>
   );
@@ -453,10 +455,12 @@ function MenuDoCelular({
   itens,
   pathname,
   impersonating,
+  organizationName,
 }: {
   itens: NavItem[];
   pathname: string;
   impersonating: boolean;
+  organizationName: string;
 }) {
   const [aberto, setAberto] = useState(false);
   const principais = itens.slice(0, NA_BARRA_DO_CELULAR);
@@ -493,6 +497,7 @@ function MenuDoCelular({
               );
             })}
             <div className="mt-1 border-t border-line/70 px-1 pt-2">
+              {impersonating ? <TrocarDeCliente atual={organizationName} /> : null}
               {impersonating ? <LeaveClientButton collapsedLabelClassName="" /> : null}
               <LogoutButton collapsedLabelClassName="" />
             </div>
