@@ -18,6 +18,9 @@ import { pode } from "@/lib/permissoes";
 import { SaldoDasContas } from "./verba/saldo-das-contas";
 import { PainelDaVerba } from "./verba/painel-da-verba";
 import type { Anuncios, Recargas, SaudeDaConta, SituacaoDaVerba } from "./verba/tipos";
+import { oQueFunciona, oQueTrocar } from "@/lib/inicio/leitura-simples";
+import { CartaoDoAnuncio } from "../dashboard/inicio/inicio-simples";
+import { campanhasParaOInicio } from "./leitura";
 
 export const metadata = { title: "Anúncios" };
 
@@ -98,9 +101,23 @@ export default async function CampanhasPage({ searchParams }: { searchParams: Pr
   const diasDecorridos =
     hoje >= periodo.de && hoje <= periodo.ate ? Math.round((Date.parse(hoje) - Date.parse(periodo.de)) / 86_400_000) + 1 : null;
 
+  // A leitura do Início no topo: o anúncio que funciona e o que precisa
+  // trocar. Só com o WhatsApp medindo, porque os cartões contam clientes.
+  const campanhasDaLeitura = medicao === "medido" ? campanhasParaOInicio(dados.campanhas) : [];
+  const funciona = oQueFunciona(campanhasDaLeitura);
+  const trocar = oQueTrocar(campanhasDaLeitura, funciona);
+
   return (
     <ExigeArea caminho="/anuncios">
     <CampanhasView
+      leitura={
+        funciona || trocar ? (
+          <>
+            {funciona ? <CartaoDoAnuncio tipo="funciona" cartao={funciona} /> : null}
+            {trocar ? <CartaoDoAnuncio tipo="trocar" cartao={trocar} /> : null}
+          </>
+        ) : null
+      }
       verba={
         verba ? (
           <>
