@@ -1,7 +1,11 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useCallback, useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { Tooltip } from "@/components/ui/tooltip";
+import { lerConversasPendentes } from "../../acoes-da-ia";
+import { IconeIa } from "../../conversas/lead-side-panel";
+import { GavetaDaConversa } from "./gaveta-da-conversa";
 import { APARENCIA, Estagio, ORDEM } from "./estagios";
 import type { Vocabulario } from "@/lib/vocabulario";
 import { LeadCard, LeadCartao } from "./lead-card";
@@ -47,7 +51,56 @@ function tituloDaColuna(estagio: Estagio, v: Vocabulario): string {
   return APARENCIA[estagio].titulo;
 }
 
-export function LeadBoard({ colunas, vocabulario }: { colunas: ColunaDoQuadro[]; vocabulario: Vocabulario }) {
+/** O que cada coluna quer dizer, ao passar o mouse no título. */
+const DICA_DO_TITULO: Record<Estagio, string> = {
+  NEW: "Chegou e ainda não teve resposta.",
+  IN_PROGRESS: "A equipe já respondeu; ainda sem interesse claro.",
+  QUALIFIED: "Tem interesse real e perfil para comprar.",
+  MEETING_SCHEDULED: "Horário, consulta ou visita combinados.",
+  WON: "Venda confirmada.",
+};
+
+export function LeadBoard({
+  colunas,
+  vocabulario,
+  motivoParaNaoResponder = null,
+  pendentesDaIa = 0,
+  iaDisponivel = true,
+}: {
+  colunas: ColunaDoQuadro[];
+  vocabulario: Vocabulario;
+  motivoParaNaoResponder?: string | null;
+  /** Conversas com mensagem nova que a IA ainda não leu. */
+  pendentesDaIa?: number;
+  iaDisponivel?: boolean;
+}) {
+  const [aberto, setAberto] = useState<string | null>(null);
+  const [lendoComIa, iniciarLeitura] = useTransition();
+  const [resultadoDaIa, setResultadoDaIa] = useState<{ texto: string; erro?: boolean } | null>(null);
+
+  // `?lead=` abre a conversa direto, para um aviso ou link compartilhado.
+  useEffect(() => {
+    const lead = new URL(window.location.href).searchParams.get("lead");
+    if (lead) setAberto(lead);
+  }, []);
+
+  const abrir = useCallback((id: string | null) => {
+    setAberto(id);
+    const url = new URL(window.location.href);
+    if (id) url.searchParams.set("lead", id);
+    else url.searchParams.delete("lead");
+    window.history.replaceState(null, "", url);
+  }, []);
+
+  function lerComIa() {
+    setResultadoDaIa(null);
+    iniciarLeitura(async () => {
+      const resultado = await lerConversasPendentes();
+      setResultadoDaIa(resultado);
+      router.refresh();
+    });
+  }
+
   const DICA_DA_COLUNA_VAZIA = dicasDasColunas(vocabulario);
   const router = useRouter();
   const [arrastando, setArrastando] = useState<string | null>(null);
@@ -87,11 +140,42 @@ export function LeadBoard({ colunas, vocabulario }: { colunas: ColunaDoQuadro[];
 
   return (
     <div className="relative">
-      <div className="mb-3 flex justify-end">
-        {/* Arrastar ou digitar segura a atualização: recarregar por baixo da
-            mão de quem trabalha é pior que atrasar um minuto. */}
-        <LiveRefresh pausado={ocupado || arrastando !== null || pendente} />
+      <div className="mb-3 flex flex-wrap items-center justify-end gap-2">
+        {resultadoDaIa ? (
+          <p role="status" className={`mr-auto text-apoio ${resultadoDaIa.erro ? "text-danger" : "text-ink-soft"}`}>
+            {resultadoDaIa.texto}
+          </p>
+        ) : null}
+        {iaDisponivel ? (
+          <Tooltip
+            conteudo="A IA lê as conversas com mensagem nova, escreve o resumo e o próximo passo, move o card para a frente e aponta vendas para você confirmar. Ela também faz isso sozinha a cada 20 minutos."
+            lado="baixo"
+          >
+            <button
+              type="button"
+              onClick={lerComIa}
+              disabled={lendoComIa}
+              className="focus-ring inline-flex items-center gap-1.5 rounded-full border border-accent/30 bg-accent/[0.06] px-3 py-1.5 text-apoio font-medium text-accent transition-colors hover:bg-accent/[0.1] disabled:opacity-60"
+            >
+              <IconeIa />
+              {lendoComIa ? "A IA está lendo" : "Ler conversas com a IA"}
+              {pendentesDaIa > 0 && !lendoComIa ? (
+                <span className="rounded-full bg-accent px-1.5 text-rotulo font-semibold leading-5 text-accent-contrast">{pendentesDaIa}</span>
+              ) : null}
+            </button>
+          </Tooltip>
+        ) : null}
+        {/* Arrastar, digitar ou ler uma conversa segura a atualização: recarregar
+            por baixo da mão de quem trabalha é pior que atrasar um minuto. */}
+        <LiveRefresh pausado={ocupado || arrastando !== null || pendente || aberto !== null} />
       </div>
+
+      <GavetaDaConversa
+        leadId={aberto}
+        motivoParaNaoResponder={motivoParaNaoResponder}
+        aoFechar={() => abrir(null)}
+        aoMudar={() => router.refresh()}
+      />
 
       {erro ? (
         <p role="alert" className="mb-3 rounded-xl bg-red-500/10 px-4 py-2.5 text-corpo text-danger">
@@ -159,7 +243,9 @@ export function LeadBoard({ colunas, vocabulario }: { colunas: ColunaDoQuadro[];
             >
               <header className="mb-2 flex items-baseline gap-2 px-1.5 pt-1">
                 <span className={`h-2 w-2 shrink-0 self-center rounded-full ${cor}`} aria-hidden />
-                <h2 className="text-corpo font-medium text-ink">{titulo}</h2>
+                <Tooltip conteudo={DICA_DO_TITULO[coluna.estagio]}>
+                  <h2 tabIndex={0} className="focus-ring cursor-help rounded text-corpo font-medium text-ink">{titulo}</h2>
+                </Tooltip>
                 <span
                   className="text-corpo tabular-nums text-ink-mute"
                   title={coluna.total > daColuna.length ? `${daColuna.length} de ${coluna.total} carregados` : undefined}
@@ -180,6 +266,7 @@ export function LeadBoard({ colunas, vocabulario }: { colunas: ColunaDoQuadro[];
                     arrastavel={lead.status !== "WON" && !lead.disqualifiedAt}
                     onArrastar={setArrastando}
                     onOcupado={setOcupado}
+                    onAbrir={abrir}
                   />
                 ))}
 

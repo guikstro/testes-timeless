@@ -65,7 +65,8 @@ export function Tooltip({
           "pointer-events-none absolute left-1/2 z-50 w-max max-w-[16rem] rounded-lg bg-ink px-2.5 py-1.5",
           "text-rotulo font-medium leading-snug text-canvas shadow-pop transition-opacity duration-150",
           lado === "cima" ? "bottom-full mb-2" : "top-full mt-2",
-          visivel ? "opacity-100" : "opacity-0",
+          // Escondida fora do fluxo: posicionada perto da borda, alargaria a página no celular.
+          visivel ? "opacity-100" : "hidden",
         )}
       >
         {conteudo}

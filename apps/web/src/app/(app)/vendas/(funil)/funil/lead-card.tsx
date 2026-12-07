@@ -1,12 +1,14 @@
 "use client";
 
-import Link from "next/link";
 import { tempoRelativo } from "@/lib/relative-time";
 import { formatCentsAsBRL } from "@/lib/currency";
 import { attributionSourceLabel, AttributionSummary } from "@/lib/attribution";
 import { hojeEmBrasilia } from "@/lib/medicao-de-leads";
 import { Responsavel, situacaoDaProximaAcao } from "@/lib/leads/acompanhamento";
 import { formataDia } from "@/lib/periodo";
+import { TEMPERATURA_VISUAL, type LeituraDaIa } from "@/lib/conversas/tipos";
+import { AvatarDoContato } from "@/components/contato/avatar-do-contato";
+import { Tooltip } from "@/components/ui/tooltip";
 import { Estagio } from "./estagios";
 import { QuickActions } from "./quick-actions";
 import { formataTelefone } from "@/lib/telefone";
@@ -15,6 +17,7 @@ export interface LeadCartao {
   id: string;
   name: string | null;
   normalizedPhone: string;
+  fotoUrl?: string | null;
   status: Estagio;
   disqualifiedAt: string | null;
   lastContactAt: string;
@@ -26,143 +29,147 @@ export interface LeadCartao {
   valorPotencialCentavos: number | null;
   proximaAcao: string | null;
   proximaAcaoEm: string | null;
+  leituraDaIa?: Omit<LeituraDaIa, "etapa"> | null;
 }
 
 const COR_DA_PROXIMA_ACAO = { atrasada: "text-danger", hoje: "text-warning", futura: "text-ink-mute" } as const;
 
 /**
- * Cor derivada do nome, estável entre recarregamentos.
+ * O cartão do Kanban: quem é, de onde veio, o que a IA entendeu e o que fazer.
  *
- * Não é enfeite: numa coluna de cartões parecidos, a mancha de cor é o que o
- * olho usa para reencontrar um lead depois de rolar. Precisa ser sempre a
- * mesma para a pessoa, então sai de uma soma dos caracteres e não de sorteio.
+ * Clicar abre a conversa na gaveta, sem sair do quadro. Com Ctrl ou Cmd, o
+ * link abre a ficha completa em outra aba, como qualquer link.
  */
-const TONS = [
-  "bg-sky-500/15 text-sky-700 dark:text-sky-300",
-  "bg-violet-500/15 text-violet-700 dark:text-violet-300",
-  "bg-amber-500/15 text-warning",
-  "bg-emerald-500/15 text-success",
-  "bg-rose-500/15 text-rose-700 dark:text-rose-300",
-  "bg-cyan-500/15 text-cyan-700 dark:text-cyan-300",
-];
-
-function tomDoNome(nome: string): string {
-  let soma = 0;
-  for (let i = 0; i < nome.length; i += 1) soma += nome.charCodeAt(i);
-  return TONS[soma % TONS.length];
-}
-
 export function LeadCard({
   lead,
   indice,
   arrastavel,
   onArrastar,
   onOcupado,
+  onAbrir,
 }: {
   lead: LeadCartao;
   indice: number;
   arrastavel: boolean;
-  onArrastar: (id: string) => void;
+  onArrastar: (id: string | null) => void;
   onOcupado: (ocupado: boolean) => void;
+  onAbrir: (id: string) => void;
 }) {
-  const nome = lead.name?.trim() || "Sem nome";
-  const inicial = nome.charAt(0).toUpperCase();
+  const nome = lead.name?.trim() || formataTelefone(lead.normalizedPhone);
   const situacao = situacaoDaProximaAcao(lead.proximaAcaoEm, hojeEmBrasilia());
+  const ia = lead.leituraDaIa ?? null;
+  const temperatura = ia?.temperatura ? TEMPERATURA_VISUAL[ia.temperatura] : null;
+  const proximoPasso = lead.proximaAcao ?? ia?.proximoPasso ?? null;
 
   return (
     <li
       draggable={arrastavel}
       onDragStart={(evento) => {
         evento.dataTransfer.effectAllowed = "move";
-        // Alguns navegadores só iniciam o arraste se houver dado no evento.
         evento.dataTransfer.setData("text/plain", lead.id);
         onArrastar(lead.id);
       }}
-      // A entrada escalonada dá vida ao carregamento sem custar leitura: o
-      // atraso é curto e para no oitavo cartão, senão o fim da coluna demora.
+      onDragEnd={() => onArrastar(null)}
       className="animate-rise-in"
       style={{ animationDelay: `${Math.min(indice, 8) * 35}ms` }}
     >
-      {/*
-        Cartão baixo, no jeito do Attio: nome e valor em destaque, o resto em
-        letra pequena. As ações aparecem por cima, no hover, sem ocupar altura.
-      */}
-      <Link
+      <a
         href={`/vendas/contato/${lead.id}`}
-        className="focus-ring group relative block rounded-xl border border-line bg-panel px-3 py-2.5 transition-colors duration-150 ease-soft hover:border-accent/40"
+        onClick={(evento) => {
+          if (evento.metaKey || evento.ctrlKey || evento.shiftKey || evento.button !== 0) return;
+          evento.preventDefault();
+          onAbrir(lead.id);
+        }}
+        className={`focus-ring group relative block rounded-xl border bg-panel px-3 py-2.5 shadow-[0_1px_0_rgb(0_0_0/0.02)] transition-all duration-150 ease-soft hover:-translate-y-px hover:border-accent/40 hover:shadow-subtle ${
+          lead.awaitingReply ? "border-warning/40" : "border-line"
+        } ${arrastavel ? "cursor-grab active:cursor-grabbing" : ""}`}
       >
-        <div className="flex items-center gap-2">
-          <span
-            className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[10px] font-semibold ${tomDoNome(nome)}`}
-            aria-hidden
-          >
-            {inicial}
-          </span>
-          <p className="min-w-0 flex-1 truncate text-corpo font-medium text-ink">{nome}</p>
-          {lead.sale?.amountCents ? (
-            <span className="shrink-0 text-corpo font-semibold tabular-nums text-ink">{formatCentsAsBRL(lead.sale.amountCents)}</span>
-          ) : lead.valorPotencialCentavos ? (
-            // Mais apagado que a venda: é o que o contato pode valer, não o que pagou.
-            <span className="shrink-0 text-apoio tabular-nums text-ink-mute" title="Valor potencial">
-              {formatCentsAsBRL(lead.valorPotencialCentavos)}
-            </span>
-          ) : null}
+        <div className="flex items-center gap-2.5">
+          <AvatarDoContato nome={nome} fotoUrl={lead.fotoUrl} tamanho="sm" />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-corpo font-semibold text-ink">{nome}</p>
+            <div className="flex items-center gap-1.5 text-rotulo text-ink-mute">
+              <span className="truncate">{attributionSourceLabel(lead.attribution)}</span>
+              {lead.disqualifiedAt ? <span className="shrink-0">· Perdido</span> : null}
+              {lead.sale?.amountCents ? (
+                <span className="ml-auto shrink-0 text-apoio font-semibold tabular-nums text-success">{formatCentsAsBRL(lead.sale.amountCents)}</span>
+              ) : lead.valorPotencialCentavos ? (
+                <span className="ml-auto shrink-0 tabular-nums">{formatCentsAsBRL(lead.valorPotencialCentavos)}</span>
+              ) : null}
+            </div>
+          </div>
         </div>
 
-        {lead.lastMessage?.text ? (
-          <p className="mt-1 truncate text-apoio text-ink-soft">
+        {ia ? (
+          <p className="mt-2 line-clamp-2 text-apoio leading-snug text-ink-soft">{ia.resumo}</p>
+        ) : lead.lastMessage?.text ? (
+          <p className="mt-2 truncate text-apoio text-ink-soft">
             {lead.lastMessage.direction === "OUTBOUND" ? <span className="text-ink-mute">Você: </span> : null}
             {lead.lastMessage.text}
           </p>
-        ) : (
-          <p className="mt-1 truncate text-apoio tabular-nums text-ink-mute">{formataTelefone(lead.normalizedPhone)}</p>
-        )}
+        ) : null}
 
-        {lead.proximaAcao || situacao ? (
-          <p className={`mt-1 truncate text-rotulo font-medium ${situacao ? COR_DA_PROXIMA_ACAO[situacao] : "text-ink-mute"}`}>
-            {situacao === "atrasada" ? "Atrasada: " : situacao === "hoje" ? "Hoje: " : "Próxima: "}
-            {lead.proximaAcao ?? "próxima ação"}
-            {situacao === "futura" && lead.proximaAcaoEm ? `, ${formataDia(lead.proximaAcaoEm.slice(0, 10))}` : ""}
+        {proximoPasso ? (
+          <p className={`mt-1.5 flex items-start gap-1 text-rotulo font-medium ${situacao ? COR_DA_PROXIMA_ACAO[situacao] : "text-accent"}`}>
+            <span aria-hidden>→</span>
+            <span className="line-clamp-1">
+              {proximoPasso}
+              {situacao === "futura" && lead.proximaAcaoEm ? `, ${formataDia(lead.proximaAcaoEm.slice(0, 10))}` : ""}
+            </span>
           </p>
         ) : null}
 
-        <div className="mt-2 flex items-center gap-2 text-rotulo text-ink-mute">
-          <span className="min-w-0 truncate">{attributionSourceLabel(lead.attribution)}</span>
-          {lead.disqualifiedAt ? <span className="shrink-0">· Perdido</span> : null}
+        <div className="mt-2 flex items-center gap-1.5 text-rotulo text-ink-mute">
+          {temperatura ? (
+            <Tooltip conteudo={temperatura.dica}>
+              <span tabIndex={-1} className={`inline-flex items-center gap-1 rounded-full bg-panel-soft px-1.5 py-0.5 font-medium ${temperatura.texto}`}>
+                <span className={`h-1.5 w-1.5 rounded-full ${temperatura.ponto}`} aria-hidden />
+                {temperatura.rotulo}
+              </span>
+            </Tooltip>
+          ) : null}
+          {ia?.vendaProvavel && !lead.sale ? (
+            <Tooltip conteudo="A IA viu pagamento ou contrato fechado. Confirme em Vendas para contar no resultado.">
+              <span tabIndex={-1} className="inline-flex rounded-full bg-success-soft px-1.5 py-0.5 font-medium text-success">
+                Venda provável
+              </span>
+            </Tooltip>
+          ) : null}
+          {ia?.alerta ? (
+            <Tooltip conteudo={ia.alerta}>
+              <span tabIndex={-1} className="inline-flex rounded-full bg-danger-soft px-1.5 py-0.5 font-medium text-danger">
+                Atenção
+              </span>
+            </Tooltip>
+          ) : null}
           <span className="ml-auto shrink-0">
-            {lead.awaitingReply ? (
-              /*
-                Transforma a lista em fila de trabalho: o tempo de espera é a
-                informação que decide o que fazer primeiro.
-              */
+            {lead.awaitingReply && lead.lastMessage ? (
               <span className="inline-flex items-center gap-1 font-medium text-warning">
                 <span className="relative flex h-1.5 w-1.5">
                   <span className="absolute inline-flex h-full w-full rounded-full bg-current opacity-60 motion-safe:animate-ping" />
                   <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-current" />
                 </span>
-                Espera {tempoRelativo(lead.lastMessage!.timestamp).replace("há ", "")}
+                Espera {tempoRelativo(lead.lastMessage.timestamp).replace("há ", "")}
               </span>
             ) : (
               tempoRelativo(lead.lastContactAt)
             )}
           </span>
           {lead.responsavel ? (
-            <span
-              className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-panel-soft text-[9px] font-semibold text-ink-soft ring-1 ring-line"
-              title={`Responsável: ${lead.responsavel.name}`}
-            >
-              <span aria-hidden>{lead.responsavel.name.trim().charAt(0).toUpperCase()}</span>
-              <span className="sr-only">Responsável: {lead.responsavel.name}</span>
-            </span>
+            <Tooltip conteudo={`Responsável: ${lead.responsavel.name}`}>
+              <span
+                tabIndex={-1}
+                className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-panel-soft text-[9px] font-semibold text-ink-soft ring-1 ring-line"
+              >
+                <span aria-hidden>{lead.responsavel.name.trim().charAt(0).toUpperCase()}</span>
+                <span className="sr-only">Responsável: {lead.responsavel.name}</span>
+              </span>
+            </Tooltip>
           ) : null}
         </div>
 
-        {/*
-          Dentro do link de propósito: as ações precisam do hover do cartão
-          para aparecer. Cada botão cancela a navegação no próprio clique.
-        */}
-        <QuickActions leadId={lead.id} status={lead.status as Estagio} nome={nome} onOcupado={onOcupado} />
-      </Link>
+        <QuickActions leadId={lead.id} status={lead.status} nome={nome} telefone={lead.normalizedPhone} onOcupado={onOcupado} />
+      </a>
     </li>
   );
 }

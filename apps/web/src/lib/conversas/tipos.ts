@@ -11,7 +11,11 @@ export interface ItemDaCaixa {
     normalizedPhone: string;
     status: EstagioDoLead;
     disqualifiedAt: string | null;
+    fotoUrl?: string | null;
   };
+  /** De onde veio, curto: "Google · Trabalhista", "Meta", "Direto". */
+  origem?: string | null;
+  ia?: { resumo: string; temperatura: Temperatura | null; vendaProvavel: boolean } | null;
   lastMessage: { direction: "INBOUND" | "OUTBOUND"; text: string | null; timestamp: string } | null;
   unreadCount: number;
   awaitingReply: boolean;
@@ -25,6 +29,26 @@ export interface Caixa {
   /** Verdadeiro quando a lista bateu no teto e há conversas antigas fora dela. */
   truncado: boolean;
 }
+
+export type Temperatura = "quente" | "morno" | "frio";
+
+/** O que a IA leu da conversa (`LeituraDaConversa` na API). */
+export interface LeituraDaIa {
+  resumo: string;
+  proximoPasso: string | null;
+  alerta: string | null;
+  temperatura: Temperatura | null;
+  etapa: EstagioDoLead | null;
+  vendaProvavel: boolean;
+  valorCentavos: number | null;
+  updatedAt: string;
+}
+
+export const TEMPERATURA_VISUAL: Record<Temperatura, { rotulo: string; ponto: string; texto: string; dica: string }> = {
+  quente: { rotulo: "Quente", ponto: "bg-rose-500", texto: "text-rose-700 dark:text-rose-300", dica: "A IA vê interesse forte e chance alta de fechar." },
+  morno: { rotulo: "Morno", ponto: "bg-amber-500", texto: "text-warning", dica: "Tem interesse, mas ainda falta decidir." },
+  frio: { rotulo: "Frio", ponto: "bg-sky-500", texto: "text-sky-700 dark:text-sky-300", dica: "Pouco interesse ou parou de responder." },
+};
 
 export type FiltroDaCaixa = "all" | "unread" | "awaiting" | "antigas";
 
@@ -76,6 +100,8 @@ export interface FichaDoLead {
   disqualifiedAt: string | null;
   disqualifiedReason: string | null;
   firstContactAt: string;
+  fotoUrl?: string | null;
+  leituraDaIa?: LeituraDaIa | null;
   responsavel: { id: string; name: string } | null;
   proximaAcao: string | null;
   proximaAcaoEm: string | null;

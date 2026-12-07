@@ -1,18 +1,18 @@
 "use client";
 
-import { ATRASO_SEGUNDOS, FiltroDaCaixa, ItemDaCaixa, nomeDoLead } from "@/lib/conversas/tipos";
+import { ATRASO_SEGUNDOS, ESTAGIO_ROTULO, FiltroDaCaixa, ItemDaCaixa, nomeDoLead, TEMPERATURA_VISUAL } from "@/lib/conversas/tipos";
+import { AvatarDoContato } from "@/components/contato/avatar-do-contato";
 import { tempoRelativo } from "@/lib/relative-time";
 import { GrupoDePilulas } from "@/components/ui/pill-group";
 import { LinhaDeConversaEsqueleto } from "@/components/ui/skeleton";
 
 const FILTROS: { valor: FiltroDaCaixa; rotulo: string; explicacao: string }[] = [
-  { valor: "all", rotulo: "Todas", explicacao: "Todas as conversas" },
-  { valor: "unread", rotulo: "Não lidas", explicacao: "Com mensagem do contato ainda sem resposta" },
+  { valor: "unread", rotulo: "Esperando", explicacao: "Quem mandou mensagem e ainda não teve resposta" },
+  { valor: "all", rotulo: "Todas", explicacao: "Todas as conversas, da mais recente para a mais antiga" },
   // A especificação pedia "Aguardando", mas pela definição de não lida os dois
   // filtros seriam a mesma coisa: toda não lida está aguardando. Aqui este
   // significa "espera há mais de trinta minutos", que é o ponto vermelho.
   { valor: "awaiting", rotulo: "Atrasadas", explicacao: "Sem resposta há mais de trinta minutos, com a espera começada no período escolhido" },
-  { valor: "antigas", rotulo: "Mais antigas", explicacao: "Sem resposta desde antes do período escolhido" },
 ];
 
 /**
@@ -110,45 +110,63 @@ export function ConversationList({
                     type="button"
                     onClick={() => aoSelecionar(item.lead.id)}
                     aria-current={ativo ? "true" : undefined}
-                    className={`focus-ring relative flex w-full gap-2.5 border-b border-line/50 px-3.5 py-3 text-left transition-colors ${
+                    className={`focus-ring relative flex w-full gap-3 border-b border-line/50 px-3.5 py-3 text-left transition-colors ${
                       ativo ? "bg-accent/[0.07]" : "hover:bg-panel-soft/70"
                     }`}
                   >
                     {/* Barra na borda esquerda: o mesmo sinal de item ativo da barra lateral. */}
                     {ativo && <span className="absolute inset-y-0 left-0 w-[3px] rounded-r bg-accent" />}
 
-                    <span
-                      className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${marca.cor}`}
-                      title={marca.descricao}
-                      aria-hidden
-                    />
+                    <span className="relative shrink-0">
+                      <AvatarDoContato nome={nomeDoLead(item.lead)} fotoUrl={item.lead.fotoUrl} tamanho="md" />
+                      {/* O ponto de espera fica sobre a foto, como no WhatsApp. */}
+                      <span
+                        className={`absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full ring-2 ring-panel ${marca.cor}`}
+                        aria-hidden
+                      />
+                    </span>
                     <span className="sr-only">{marca.descricao}.</span>
 
                     <span className="min-w-0 flex-1">
                       <span className="flex items-baseline justify-between gap-2">
-                        <span
-                          className={`truncate text-corpo text-ink ${naoLida ? "font-semibold" : "font-medium"}`}
-                        >
+                        <span className={`truncate text-corpo text-ink ${naoLida ? "font-semibold" : "font-medium"}`}>
                           {nomeDoLead(item.lead)}
                         </span>
                         {item.lastMessage && (
-                          <span className="shrink-0 text-rotulo text-ink-mute">
+                          <span className={`shrink-0 text-rotulo ${naoLida ? "font-medium text-accent" : "text-ink-mute"}`}>
                             {tempoRelativo(item.lastMessage.timestamp)}
                           </span>
                         )}
                       </span>
 
-                      <span className="mt-0.5 flex items-center justify-between gap-2">
+                      <span className="mt-0.5 flex items-center gap-1.5 text-rotulo text-ink-mute">
+                        <span className="min-w-0 truncate">{item.origem ?? "Origem não identificada"}</span>
+                        <span aria-hidden>·</span>
+                        <span className="shrink-0">{item.lead.disqualifiedAt ? "Perdido" : ESTAGIO_ROTULO[item.lead.status]}</span>
+                        {item.ia?.temperatura ? (
+                          <span className={`ml-auto inline-flex shrink-0 items-center gap-1 font-medium ${TEMPERATURA_VISUAL[item.ia.temperatura].texto}`}>
+                            <span className={`h-1.5 w-1.5 rounded-full ${TEMPERATURA_VISUAL[item.ia.temperatura].ponto}`} aria-hidden />
+                            {TEMPERATURA_VISUAL[item.ia.temperatura].rotulo}
+                          </span>
+                        ) : null}
+                      </span>
+
+                      <span className="mt-1 flex items-center justify-between gap-2">
                         <span className={`truncate text-apoio ${naoLida ? "text-ink-soft" : "text-ink-mute"}`}>
                           {item.lastMessage?.direction === "OUTBOUND" ? "Você: " : ""}
                           {item.lastMessage?.text ?? "Sem mensagens"}
                         </span>
                         {naoLida && (
-                          <span className="inline-flex min-w-[1.05rem] shrink-0 items-center justify-center rounded-full bg-accent px-1 text-rotulo font-semibold leading-4 text-accent-contrast">
+                          <span className="inline-flex min-w-[1.15rem] shrink-0 items-center justify-center rounded-full bg-accent px-1 text-rotulo font-semibold leading-[1.15rem] text-accent-contrast">
                             {item.unreadCount > 9 ? "9+" : item.unreadCount}
                           </span>
                         )}
                       </span>
+                      {item.ia?.vendaProvavel ? (
+                        <span className="mt-1.5 inline-flex rounded-full bg-success-soft px-2 py-0.5 text-rotulo font-medium text-success">
+                          A IA viu uma venda
+                        </span>
+                      ) : null}
                     </span>
                   </button>
                 </li>

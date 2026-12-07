@@ -3,7 +3,7 @@ import Link from "next/link";
 import { temLeads } from "@/lib/foco";
 import { tempoRelativo } from "@/lib/relative-time";
 import { sessaoAtual } from "@/lib/sessao";
-import { COR_DA_MARCA, LogoGoogleAds, LogoMeta, LogoWhatsApp } from "./logos";
+import { COR_DA_MARCA, LogoCrm, LogoGoogleAds, LogoMeta, LogoWhatsApp } from "./logos";
 import { Cartao, Tom } from "./integration-card";
 
 export const metadata = { title: "Conexões" };
@@ -45,10 +45,11 @@ export default async function IntegrationsPage() {
   // Presença local não usa WhatsApp: o que importa é o Google, e ele vem primeiro.
   const comLeads = temLeads(organization.foco);
 
-  const [whatsapp, meta, campanhasDoGoogle] = await Promise.all([
+  const [whatsapp, meta, campanhasDoGoogle, crm] = await Promise.all([
     comLeads ? busca<ConexaoWhatsApp | null>("/integrations/whatsapp") : Promise.resolve(null),
     busca<ConexaoMeta | null>("/integrations/meta"),
     busca<CampanhaDoGoogle[]>("/campaigns?platform=GOOGLE"),
+    comLeads ? busca<{ configurado: boolean; ativo: boolean; ultimoErro: string | null; ultimoEnvioEm: string | null }>("/integrations/crm") : Promise.resolve(null),
   ]);
 
   const google = (
@@ -94,6 +95,17 @@ export default async function IntegrationsPage() {
         />
 
         {comLeads ? google : null}
+
+        {comLeads ? (
+          <Cartao
+            href="/ajustes/conexoes/crm"
+            nome="CRM"
+            descricao="Cada contato novo vai direto para o seu CRM, com a origem. No lugar de Pluga, BotConversa e n8n."
+            cor="#6B5CE7"
+            logo={<LogoCrm />}
+            {...estadoDoCrm(crm)}
+          />
+        ) : null}
 
         {/* O Instagram vem pela mesma conexão da Meta: só entra no menu com ela em uso. */}
         <Cartao
@@ -175,4 +187,15 @@ function estadoDoGoogle(campanhas: CampanhaDoGoogle[] | null): { rotulo: string;
     tom: "success",
     detalhe: `${campanhas.length} ${campanhas.length === 1 ? "campanha registrada" : "campanhas registradas"}`,
   };
+}
+
+function estadoDoCrm(crm: { configurado: boolean; ativo: boolean; ultimoErro: string | null; ultimoEnvioEm: string | null } | null): {
+  rotulo: string;
+  tom: Tom;
+  detalhe: string;
+} {
+  if (!crm?.configurado) return { rotulo: "Não conectado", tom: "neutral", detalhe: "Ligue para mandar os contatos ao CRM" };
+  if (!crm.ativo) return { rotulo: "Desligado", tom: "neutral", detalhe: "O envio está pausado" };
+  if (crm.ultimoErro) return { rotulo: "Com erro", tom: "danger", detalhe: crm.ultimoErro };
+  return { rotulo: "Conectado", tom: "success", detalhe: crm.ultimoEnvioEm ? `Último envio ${tempoRelativo(crm.ultimoEnvioEm)}` : "Aguardando o primeiro contato" };
 }

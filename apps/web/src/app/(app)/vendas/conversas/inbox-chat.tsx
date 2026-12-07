@@ -8,6 +8,9 @@ import { tempoRelativo } from "@/lib/relative-time";
 import { Conversation } from "../(funil)/contato/[id]/conversation";
 import { ReplyBox } from "../(funil)/contato/[id]/reply-box";
 import { formataTelefone } from "@/lib/telefone";
+import { Tooltip } from "@/components/ui/tooltip";
+import { AvatarDoContato } from "@/components/contato/avatar-do-contato";
+import { IconeWhatsApp, linkDoWhatsApp } from "./lead-side-panel";
 
 /**
  * A coluna do meio.
@@ -25,6 +28,7 @@ export function InboxChat({
   aoVoltar,
   painelAberto,
   aoAlternarPainel,
+  aoFechar,
 }: {
   ficha: FichaDoLead | null;
   carregando: boolean;
@@ -34,6 +38,8 @@ export function InboxChat({
   aoVoltar: () => void;
   painelAberto: boolean;
   aoAlternarPainel: () => void;
+  /** Na gaveta do Kanban: um X no lugar do botão do painel. */
+  aoFechar?: () => void;
 }) {
   if (!ficha) {
     // Com a conversa a caminho, as bolhas aparecem em silhueta: a coluna já
@@ -75,13 +81,14 @@ export function InboxChat({
           aria-label="Voltar para a lista"
           // Só no telefone: a partir do tablet a lista está ao lado, e um botão de
           // voltar para algo que já está à vista confunde mais do que ajuda.
-          className="focus-ring -ml-1 inline-flex h-8 w-8 items-center justify-center rounded-full text-ink-soft transition-colors hover:bg-ink/[0.06] hover:text-ink md:hidden"
+          className={`focus-ring -ml-1 h-8 w-8 items-center justify-center rounded-full text-ink-soft transition-colors hover:bg-ink/[0.06] hover:text-ink md:hidden ${aoFechar ? "hidden" : "inline-flex"}`}
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden>
             <path d="M15 18l-6-6 6-6" />
           </svg>
         </button>
 
+        <AvatarDoContato nome={nomeDoLead(ficha)} fotoUrl={ficha.fotoUrl} tamanho="md" />
         <div className="min-w-0 flex-1">
           <p className="truncate text-corpo font-semibold text-ink">{nomeDoLead(ficha)}</p>
           <p className="truncate text-rotulo tabular-nums text-ink-mute">
@@ -94,7 +101,33 @@ export function InboxChat({
           <Badge tone={ESTAGIO_TOM[ficha.status]}>{ESTAGIO_ROTULO[ficha.status]}</Badge>
           {ficha.disqualifiedAt ? <Badge tone="neutral">Descartado</Badge> : null}
 
-          <button
+          <Tooltip conteudo="Abrir no WhatsApp" lado="baixo">
+            <a
+              href={linkDoWhatsApp(ficha.normalizedPhone)}
+              target="_blank"
+              rel="noreferrer"
+              aria-label="Abrir no WhatsApp"
+              className="focus-ring inline-flex h-8 w-8 items-center justify-center rounded-full text-ink-soft transition-colors hover:bg-ink/[0.06] hover:text-ink"
+            >
+              <IconeWhatsApp />
+            </a>
+          </Tooltip>
+          {aoFechar ? (
+            <Tooltip conteudo="Fechar (Esc)" lado="baixo">
+              <button
+                type="button"
+                onClick={aoFechar}
+                aria-label="Fechar a conversa"
+                className="focus-ring inline-flex h-8 w-8 items-center justify-center rounded-full text-ink-soft transition-colors hover:bg-ink/[0.06] hover:text-ink"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" className="h-4 w-4" aria-hidden>
+                  <path d="M6 6l12 12M18 6L6 18" />
+                </svg>
+              </button>
+            </Tooltip>
+          ) : (
+          <Tooltip conteudo={painelAberto ? "Esconder os dados do contato" : "Mostrar os dados do contato e a leitura da IA"} lado="baixo">
+            <button
             type="button"
             onClick={aoAlternarPainel}
             aria-pressed={painelAberto}
@@ -108,6 +141,8 @@ export function InboxChat({
               <path d="M15 4v16" />
             </svg>
           </button>
+          </Tooltip>
+          )}
         </div>
       </header>
 

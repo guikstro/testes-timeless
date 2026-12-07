@@ -46,3 +46,15 @@ export function LogoGoogleAds() {
     </svg>
   );
 }
+
+/** CRM não tem uma marca só: um cartão de contato com uma seta de envio. */
+export function LogoCrm() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5" aria-hidden>
+      <rect x="3" y="5" width="13" height="14" rx="2" />
+      <circle cx="9.5" cy="10.5" r="2" />
+      <path d="M6.5 16c.6-1.4 1.7-2 3-2s2.4.6 3 2" />
+      <path d="M17 9h4m0 0l-2-2m2 2l-2 2" />
+    </svg>
+  );
+}

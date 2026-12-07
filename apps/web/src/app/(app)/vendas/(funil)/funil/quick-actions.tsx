@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { moverEstagio, responderRapido } from "./actions";
 import { Estagio, ORDEM } from "./estagios";
+import { Tooltip } from "@/components/ui/tooltip";
 
 /**
  * Ações rápidas do cartão.
@@ -13,15 +14,20 @@ import { Estagio, ORDEM } from "./estagios";
  * a ordem de foco, enquanto montar só no hover tornaria o cartão inoperável
  * para quem navega por Tab.
  */
+const BOTAO =
+  "focus-ring inline-flex h-7 w-7 items-center justify-center rounded-md text-ink-soft transition-colors duration-150 hover:bg-panel-soft hover:text-ink active:scale-95 disabled:opacity-40";
+
 export function QuickActions({
   leadId,
   status,
   nome,
+  telefone,
   onOcupado,
 }: {
   leadId: string;
   status: Estagio;
   nome: string;
+  telefone: string;
   onOcupado: (ocupado: boolean) => void;
 }) {
   const router = useRouter();
@@ -71,8 +77,11 @@ export function QuickActions({
     return (
       <div
         className="mt-2.5 rounded-xl border border-line bg-panel p-2"
-        // O cartão inteiro é um link: sem isto, clicar na caixa navegaria.
-        onClick={(evento) => evento.preventDefault()}
+        // O cartão inteiro é um link: sem isto, clicar na caixa abriria a conversa.
+        onClick={(evento) => {
+          evento.preventDefault();
+          evento.stopPropagation();
+        }}
       >
         <textarea
           ref={caixa}
@@ -115,35 +124,50 @@ export function QuickActions({
 
   return (
     <div
-      className="absolute right-2 top-2 flex items-center gap-1 rounded-lg bg-panel p-0.5 opacity-0 shadow-subtle transition-opacity duration-150 ease-soft group-hover:opacity-100 group-focus-within:opacity-100"
-      onClick={(evento) => evento.preventDefault()}
+      className="absolute bottom-1.5 right-2 flex items-center gap-0.5 rounded-lg border border-line/70 bg-panel p-0.5 opacity-0 shadow-subtle transition-opacity duration-150 ease-soft group-hover:opacity-100 group-focus-within:opacity-100"
+      // O cartão é um link: o clique num botão daqui não pode abrir a conversa.
+      onClick={(evento) => {
+        evento.stopPropagation();
+        evento.preventDefault();
+      }}
     >
-      <button
-        type="button"
-        onClick={() => setCompondo(true)}
-        title="Responder sem abrir o contato"
-        aria-label="Responder sem abrir o contato"
-        className="focus-ring inline-flex h-7 w-7 items-center justify-center rounded-md text-ink-soft transition-colors duration-150 hover:bg-panel-soft hover:text-ink active:scale-95"
-      >
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" className="h-3.5 w-3.5" aria-hidden>
-          <path d="M21 11.5a8.4 8.4 0 01-9 8.4 8.5 8.5 0 01-4-1L3 21l2.1-5a8.4 8.4 0 01-1-4 8.5 8.5 0 018.4-9 8.5 8.5 0 018.5 8.5z" />
-        </svg>
-      </button>
-
-      {podeMarcarReuniao ? (
+      <Tooltip conteudo="Responder aqui, sem abrir a conversa">
         <button
           type="button"
-          onClick={marcarReuniao}
-          disabled={pendente}
-          title="Marcar reunião agendada"
-          aria-label="Marcar reunião agendada"
-          className="focus-ring inline-flex h-7 w-7 items-center justify-center rounded-md text-ink-soft transition-colors duration-150 hover:bg-panel-soft hover:text-ink active:scale-95 disabled:opacity-40"
+          onClick={() => setCompondo(true)}
+          aria-label="Responder aqui, sem abrir a conversa"
+          className={BOTAO}
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" className="h-3.5 w-3.5" aria-hidden>
-            <rect x="3" y="5" width="18" height="16" rx="2" />
-            <path d="M8 3v4M16 3v4M3 11h18" />
+            <path d="M9 14L4 9l5-5" />
+            <path d="M4 9h10.5a5.5 5.5 0 010 11H11" />
           </svg>
         </button>
+      </Tooltip>
+
+      <Tooltip conteudo="Abrir no WhatsApp">
+        {/* Botão e não link: o cartão já é um link, e link dentro de link não vale. */}
+        <button
+          type="button"
+          onClick={() => window.open(`https://wa.me/${telefone.replace(/\D/g, "")}`, "_blank", "noopener,noreferrer")}
+          aria-label="Abrir no WhatsApp"
+          className={BOTAO}
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" className="h-3.5 w-3.5" aria-hidden>
+            <path d="M21 11.5a8.4 8.4 0 01-12.4 7.4L3 21l2.1-5.4A8.4 8.4 0 1121 11.5z" />
+          </svg>
+        </button>
+      </Tooltip>
+
+      {podeMarcarReuniao ? (
+        <Tooltip conteudo="Marcar reunião: move o card para Reunião marcada">
+          <button type="button" onClick={marcarReuniao} disabled={pendente} aria-label="Marcar reunião" className={BOTAO}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" className="h-3.5 w-3.5" aria-hidden>
+              <rect x="3" y="5" width="18" height="16" rx="2" />
+              <path d="M8 3v4M16 3v4M3 11h18" />
+            </svg>
+          </button>
+        </Tooltip>
       ) : null}
 
       {erro ? <span className="text-rotulo text-danger">{erro}</span> : null}

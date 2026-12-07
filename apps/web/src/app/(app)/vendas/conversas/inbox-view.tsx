@@ -3,7 +3,8 @@
 import { consultaDoFiltro } from "@/lib/conversas/consulta-do-filtro";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useEventoDeNotificacao } from "@/components/notifications/notification-provider";
-import { Caixa, FichaDoLead, FiltroDaCaixa, ItemDaCaixa } from "@/lib/conversas/tipos";
+import { Caixa, FiltroDaCaixa, ItemDaCaixa } from "@/lib/conversas/tipos";
+import { useConversaAberta } from "./use-conversa-aberta";
 import { ConversationList } from "./conversation-list";
 import { InboxChat } from "./inbox-chat";
 import { LeadSidePanel } from "./lead-side-panel";
@@ -42,8 +43,7 @@ export function InboxView({
   const [carregandoLista, setCarregandoLista] = useState(false);
 
   const [selecionado, setSelecionado] = useState<string | null>(leadInicial);
-  const [ficha, setFicha] = useState<FichaDoLead | null>(null);
-  const [carregandoFicha, setCarregandoFicha] = useState(false);
+  const { ficha, carregando: carregandoFicha, leitura, lendo, avisoDaIa, recarregar, releComIa } = useConversaAberta(selecionado);
   /*
     Aberto por padrão só onde ele é uma coluna. Abaixo de mil e vinte e quatro
     pixels o painel é uma gaveta sobre a conversa, e começar com ela aberta
@@ -93,18 +93,6 @@ export function InboxView({
     return () => clearTimeout(relogio);
   }, [busca, filtro, buscarCaixa]);
 
-  const buscarFicha = useCallback(async (leadId: string, mostrarCarregando: boolean) => {
-    if (mostrarCarregando) setCarregandoFicha(true);
-    try {
-      const resposta = await fetch(`/api/leads/${leadId}`, { cache: "no-store" });
-      if (resposta.ok) setFicha((await resposta.json()) as FichaDoLead);
-    } catch {
-      // Idem: o que está aberto continua legível.
-    } finally {
-      if (mostrarCarregando) setCarregandoFicha(false);
-    }
-  }, []);
-
   /*
     Sem `?lead=`, a tela já entra na conversa mais urgente, em vez de pedir
     para escolher. Só com a lista e a conversa lado a lado: no celular, abrir
@@ -117,14 +105,6 @@ export function InboxView({
     // Só na abertura da tela.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  useEffect(() => {
-    if (!selecionado) {
-      setFicha(null);
-      return;
-    }
-    void buscarFicha(selecionado, true);
-  }, [selecionado, buscarFicha]);
 
   const selecionar = useCallback((leadId: string) => {
     setSelecionado(leadId);
@@ -152,15 +132,17 @@ export function InboxView({
     if (releituraAgendada.current) clearTimeout(releituraAgendada.current);
     releituraAgendada.current = setTimeout(() => void buscarCaixa(busca, filtro, false), ESPERA_DO_EVENTO_MS);
 
+    // Mensagem nova na conversa aberta: a ficha volta e a IA lê o que chegou.
     if (evento.leadId && evento.leadId === selecionado) {
-      void buscarFicha(evento.leadId, false);
+      recarregar();
+      releComIa();
     }
   });
 
   const aoEnviar = useCallback(() => {
-    if (selecionado) void buscarFicha(selecionado, false);
+    recarregar();
     void buscarCaixa(busca, filtro, false);
-  }, [selecionado, busca, filtro, buscarFicha, buscarCaixa]);
+  }, [recarregar, busca, filtro, buscarCaixa]);
 
   const itens: ItemDaCaixa[] = caixa.conversations;
 
@@ -171,8 +153,8 @@ export function InboxView({
         dentro de cada coluna, nunca na página: o rodapé de resposta precisa
         ficar sempre à vista.
       */
-      className={`grid h-[calc(100dvh-var(--faixa-do-topo))] min-h-0 grid-cols-1 md:grid-cols-[280px_minmax(0,1fr)] ${
-        painelAberto ? "lg:grid-cols-[300px_minmax(0,1fr)_340px]" : "lg:grid-cols-[300px_minmax(0,1fr)]"
+      className={`grid h-[calc(100dvh-var(--faixa-do-topo))] min-h-0 grid-cols-1 md:grid-cols-[300px_minmax(0,1fr)] ${
+        painelAberto ? "lg:grid-cols-[320px_minmax(0,1fr)_340px]" : "lg:grid-cols-[320px_minmax(0,1fr)]"
       }`}
     >
       {/* No telefone, lista e conversa não cabem juntas: uma dá lugar à outra. */}
@@ -205,7 +187,7 @@ export function InboxView({
       {/* Coluna de verdade só na tela larga. */}
       {ficha && painelAberto ? (
         <div className="hidden min-h-0 lg:block">
-          <LeadSidePanel ficha={ficha} />
+          <LeadSidePanel ficha={ficha} leitura={leitura} lendo={lendo} avisoDaIa={avisoDaIa} aoMudar={aoEnviar} />
         </div>
       ) : null}
 
@@ -219,7 +201,7 @@ export function InboxView({
             className="absolute inset-0 bg-ink/25 backdrop-blur-[2px]"
           />
           <div className="absolute inset-y-0 right-0 w-[min(20rem,88vw)] animate-rise-in shadow-lifted">
-            <LeadSidePanel ficha={ficha} />
+            <LeadSidePanel ficha={ficha} leitura={leitura} lendo={lendo} avisoDaIa={avisoDaIa} aoMudar={aoEnviar} />
           </div>
         </div>
       ) : null}
