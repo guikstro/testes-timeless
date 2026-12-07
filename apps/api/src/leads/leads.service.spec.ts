@@ -115,6 +115,7 @@ describe("LeadsService", () => {
           sales: { where: { deletedAt: null }, orderBy: { createdAt: "desc" }, take: 100 },
           responsavel: { select: { id: true, name: true } },
           conversionEvents: { orderBy: { occurredAt: "asc" } },
+          leituraDaIa: true,
         },
       }),
     );
