@@ -6,6 +6,7 @@ import { canalDaOrganizacao, NotificationEvent } from "./notification-event";
 import { AppException } from "../common/exceptions/app-exception";
 import { PushService } from "./push.service";
 import { ProvedorDeEmail } from "../common/email/provedor-de-email";
+import { WebhookDoCrmService } from "./webhook-do-crm.service";
 
 /** Só o que pede atenção de quem está longe da tela vira aviso no aparelho. */
 const TIPOS_COM_PUSH = new Set<NotificationEvent["type"]>(["lead.created", "message.received"]);
@@ -52,6 +53,7 @@ export class NotificationsService implements OnModuleDestroy {
     private readonly prisma: PrismaService,
     @Optional() private readonly push?: PushService,
     @Optional() private readonly email?: ProvedorDeEmail,
+    @Optional() private readonly crm?: WebhookDoCrmService,
   ) {
     this.publicador = criaConexaoRedis("NotificationsService");
   }
@@ -115,6 +117,10 @@ export class NotificationsService implements OnModuleDestroy {
     }
 
     void avisoExterno(completo);
+    // O CRM do cliente recebe o mesmo fato, fora do caminho do aviso.
+    void this.crm?.aoAviso(completo).catch((erro: Error) =>
+      this.logger.error(JSON.stringify({ event: "webhook_do_crm_erro", error: erro.message })),
+    );
     void this.avisoPorEmail(completo);
 
     if (this.push && TIPOS_COM_PUSH.has(completo.type)) {

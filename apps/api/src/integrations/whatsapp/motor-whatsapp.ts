@@ -263,6 +263,26 @@ export class MotorWhatsApp implements OnApplicationBootstrap, OnApplicationShutd
     return { externalId: enviada.key.id };
   }
 
+  /**
+   * Endereço da foto de perfil de um contato, ou null quando ele não tem foto,
+   * esconde a foto ou a conexão está fechada. Só leitura: não muda nada no
+   * aparelho. O endereço vale por alguns dias; quem guarda busca de novo depois.
+   */
+  async fotoDoPerfil(instanceName: string, telefoneEmDigitos: string): Promise<string | null> {
+    const instancia = this.instancias.get(instanceName);
+    if (instancia?.estado !== "open") return null;
+    try {
+      const url = await Promise.race([
+        instancia.socket.profilePictureUrl(`${telefoneEmDigitos}@s.whatsapp.net`, "image"),
+        new Promise<undefined>((resolve) => setTimeout(() => resolve(undefined), 8_000)),
+      ]);
+      return url ?? null;
+    } catch {
+      // 401/404 do WhatsApp: sem foto ou foto só para contatos.
+      return null;
+    }
+  }
+
   /** Desliga o aparelho e apaga a sessão. Conectar de novo pede outro QR. */
   async desconecta(instanceName: string): Promise<void> {
     const instancia = this.instancias.get(instanceName);

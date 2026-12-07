@@ -5,6 +5,7 @@ import { MotorWhatsApp } from "./motor-whatsapp";
 import { LinkDeConexaoService } from "./link-de-conexao.service";
 import { LinkPublicoController } from "./link-publico.controller";
 import { RecuperaHistoricoService } from "./recupera-historico.service";
+import { FotosDoContatoService } from "./fotos-do-contato.service";
 import { NotificationsModule } from "../../notifications/notifications.module";
 
 /**
@@ -14,7 +15,7 @@ import { NotificationsModule } from "../../notifications/notifications.module";
 @Module({
   imports: [NotificationsModule],
   controllers: [WhatsAppConnectionsController, LinkPublicoController],
-  providers: [WhatsAppConnectionsService, MotorWhatsApp, LinkDeConexaoService, RecuperaHistoricoService],
-  exports: [WhatsAppConnectionsService, MotorWhatsApp, LinkDeConexaoService, RecuperaHistoricoService],
+  providers: [WhatsAppConnectionsService, MotorWhatsApp, LinkDeConexaoService, RecuperaHistoricoService, FotosDoContatoService],
+  exports: [WhatsAppConnectionsService, MotorWhatsApp, LinkDeConexaoService, RecuperaHistoricoService, FotosDoContatoService],
 })
 export class WhatsAppConnectionsModule {}

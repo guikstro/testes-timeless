@@ -6,12 +6,14 @@ import { WHATSAPP_SEND_QUEUE } from "../common/queue/queue.constants";
 import { LeadsController } from "./leads.controller";
 import { LeadsService } from "./leads.service";
 import { NotificationsModule } from "../notifications/notifications.module";
+import { WhatsAppConnectionsModule } from "../integrations/whatsapp/whatsapp-connections.module";
 
 @Module({
   imports: [
     ConversionEventsModule,
     SalesModule,
     NotificationsModule,
+    WhatsAppConnectionsModule,
     BullModule.registerQueue({ name: WHATSAPP_SEND_QUEUE }),
   ],
   controllers: [LeadsController],

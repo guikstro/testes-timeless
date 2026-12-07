@@ -13,6 +13,7 @@ import { periodoGlobal } from "@/lib/periodo-global";
 import { periodoNaFrase } from "@/lib/periodo-global-calculo";
 import { SeletorDePeriodo } from "@/components/seletor-de-periodo";
 import { Info } from "@/components/ui/info";
+import { motivoParaNaoResponder } from "@/lib/conversas/motivo-para-nao-responder";
 
 export const metadata = { title: "Vendas" };
 
@@ -75,9 +76,12 @@ export default async function LeadsPage({
 
   // A regra muda o que "lead" quer dizer nesta tela, então ela é dita aqui.
   // Uma falha na leitura só tira a frase, e não a tela.
-  const regra = await apiFetch<{ origemDosLeads: "TRAFEGO_PAGO" | "RASTREADO" | "TODOS" }>(
-    "/integrations/whatsapp/regra",
-  ).catch(() => null);
+  const [regra, pendentesDaIa] = await Promise.all([
+    apiFetch<{ origemDosLeads: "TRAFEGO_PAGO" | "RASTREADO" | "TODOS" }>("/integrations/whatsapp/regra").catch(() => null),
+    apiFetch<{ pendentes: number }>("/ia/leitura-das-conversas")
+      .then((r) => r.pendentes)
+      .catch(() => null),
+  ]);
 
   const totalGeral = colunas.reduce((soma, coluna) => soma + coluna.total, 0);
   const mostrados = colunas.reduce((soma, coluna) => soma + coluna.itens.length, 0);
@@ -119,7 +123,13 @@ export default async function LeadsPage({
         </div>
       ) : (
         <>
-          <LeadBoard colunas={colunas} vocabulario={await vocabularioAtual()} />
+          <LeadBoard
+            colunas={colunas}
+            vocabulario={await vocabularioAtual()}
+            motivoParaNaoResponder={motivoParaNaoResponder(conexao)}
+            pendentesDaIa={pendentesDaIa ?? 0}
+            iaDisponivel={pendentesDaIa !== null}
+          />
 
           {colunas.some((coluna) => coluna.total > coluna.itens.length) ? (
             <p className="mt-4 text-center text-apoio text-ink-mute">

@@ -1,4 +1,4 @@
-import { ATRASO_SEGUNDOS, montaItem } from "./conversation-list";
+import { ATRASO_SEGUNDOS, montaItem, origemCurta } from "./conversation-list";
 import type { LinhaDaCaixa } from "./caixa-de-entrada";
 
 const AGORA = new Date("2026-03-01T12:00:00.000Z");
@@ -19,6 +19,16 @@ function linha(over: Partial<LinhaDaCaixa> = {}): LinhaDaCaixa {
     ultimoTipo: "TEXT",
     ultimoTexto: "Bom dia",
     ultimaEm: new Date("2026-03-01T11:50:00.000Z"),
+    fotoUrl: null,
+    fotoEm: null,
+    origem: "DESCONHECIDO",
+    gclid: null,
+    fbclid: null,
+    utmSource: null,
+    utmCampaign: null,
+    iaResumo: null,
+    iaTemperatura: null,
+    iaVendaProvavel: null,
     ...over,
   };
 }
@@ -86,5 +96,15 @@ describe("montaItem", () => {
     // É o ponto vermelho da tela, e o número que a literatura de vendas
     // aponta como queda acentuada de conversão.
     expect(ATRASO_SEGUNDOS).toBe(30 * 60);
+  });
+});
+
+describe("origemCurta", () => {
+  it("mostra a plataforma e a campanha sem o prefixo interno", () => {
+    expect(origemCurta({ gclid: "g", fbclid: null, utmSource: "google", utmCampaign: "[TMLS] Trabalhista", origem: "ANUNCIO" })).toBe("Google · Trabalhista");
+  });
+  it("cai para a origem gravada quando não há clique", () => {
+    expect(origemCurta({ gclid: null, fbclid: null, utmSource: null, utmCampaign: null, origem: "ORGANICO_DIRETO" })).toBe("Direto");
+    expect(origemCurta({ gclid: null, fbclid: null, utmSource: null, utmCampaign: null, origem: "DESCONHECIDO" })).toBeNull();
   });
 });

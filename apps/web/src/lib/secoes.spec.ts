@@ -50,3 +50,17 @@ describe("as 5 áreas do menu", () => {
     expect(abasVisiveis(secao("conteudo"), { ...dono, metaEmUso: true }).map((a) => a.href)).toEqual(["/conteudo"]);
   });
 });
+
+describe("abas de Vendas (Fase 6C)", () => {
+  const vendas = SECOES.find((s) => s.chave === "vendas")!;
+  it("são três: Conversas, Kanban e Vendas", () => {
+    expect(vendas.abas.map((a) => a.rotulo)).toEqual(["Conversas", "Kanban", "Vendas"]);
+  });
+  it("acende a aba certa em cada endereço", () => {
+    expect(abaAtual("/vendas/a-confirmar", vendas.abas)?.rotulo).toBe("Vendas");
+    expect(abaAtual("/vendas/confirmadas", vendas.abas)?.rotulo).toBe("Vendas");
+    expect(abaAtual("/vendas/conversas", vendas.abas)?.rotulo).toBe("Conversas");
+    expect(abaAtual("/vendas/lista", vendas.abas)?.rotulo).toBe("Kanban");
+    expect(abaAtual("/vendas", vendas.abas)?.rotulo).toBe("Kanban");
+  });
+});

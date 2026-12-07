@@ -36,6 +36,18 @@ export interface LinhaDaCaixa {
   ultimoTipo: "TEXT" | "OTHER" | null;
   ultimoTexto: string | null;
   ultimaEm: Date | null;
+  fotoUrl: string | null;
+  fotoEm: Date | null;
+  origem: string;
+  /** Do clique rastreado: diz de onde a pessoa veio sem abrir a ficha. */
+  gclid: string | null;
+  fbclid: string | null;
+  utmSource: string | null;
+  utmCampaign: string | null;
+  /** O que a IA leu da conversa. */
+  iaResumo: string | null;
+  iaTemperatura: string | null;
+  iaVendaProvavel: boolean | null;
 }
 
 export interface OpcoesDaCaixa {
@@ -129,7 +141,10 @@ export async function buscaCaixaDeEntrada(
              l.raw_phone,
              l.status,
              l.disqualified_at,
-             l.fora_das_metricas
+             l.fora_das_metricas,
+             l.foto_url,
+             l.foto_em,
+             l.origem
       FROM conversations c
       JOIN leads l ON l.id = c.lead_id
       WHERE c.organization_id = ${organizationId}
@@ -173,10 +188,23 @@ export async function buscaCaixaDeEntrada(
            u.direction::text              AS "ultimaDirecao",
            u.type::text                   AS "ultimoTipo",
            u.text                         AS "ultimoTexto",
-           u.timestamp                    AS "ultimaEm"
+           u.timestamp                    AS "ultimaEm",
+           c.foto_url                     AS "fotoUrl",
+           c.foto_em                      AS "fotoEm",
+           c.origem::text                 AS "origem",
+           tc.gclid                       AS "gclid",
+           tc.fbclid                      AS "fbclid",
+           tc.utm_source                  AS "utmSource",
+           tc.utm_campaign                AS "utmCampaign",
+           lc.resumo                      AS "iaResumo",
+           lc.temperatura                 AS "iaTemperatura",
+           lc.venda_provavel              AS "iaVendaProvavel"
     FROM conversa c
     LEFT JOIN pendencia p ON p.conversation_id = c.id
     LEFT JOIN ultima u    ON u.conversation_id = c.id
+    LEFT JOIN attributions a ON a.lead_id = c.lead_id
+    LEFT JOIN tracking_clicks tc ON tc.id = a.tracking_click_id
+    LEFT JOIN leituras_da_conversa lc ON lc.lead_id = c.lead_id
     ${condicao}
     ${ordem}
     LIMIT ${TETO_DE_CONVERSAS}

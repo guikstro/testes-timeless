@@ -13,6 +13,8 @@ export interface AbaDaSecao {
   rotulo: string;
   /** Só aparece para a equipe Timeless dentro do cliente. */
   soDaEquipe?: boolean;
+  /** Outros endereços que também acendem esta aba (visões da mesma tela). */
+  tambem?: string[];
 }
 
 export interface Secao {
@@ -39,11 +41,11 @@ export const SECOES: Secao[] = [
     chave: "vendas",
     rotulo: "Vendas",
     abas: [
-      { href: "/vendas", rotulo: "Kanban" },
-      { href: "/vendas/lista", rotulo: "Lista" },
+      // Fase 6C: de cinco abas para três. Lista vira visão do Kanban e as
+      // vendas a confirmar ficam no filtro da tela de Vendas.
       { href: "/vendas/conversas", rotulo: "Conversas" },
-      { href: "/vendas/confirmadas", rotulo: "Vendas confirmadas" },
-      { href: "/vendas/a-confirmar", rotulo: "A confirmar" },
+      { href: "/vendas", rotulo: "Kanban" },
+      { href: "/vendas/confirmadas", rotulo: "Vendas", tambem: ["/vendas/a-confirmar"] },
     ],
   },
   {
@@ -94,11 +96,10 @@ export function abasVisiveis(secao: Secao, acesso: Acesso): AbaDaSecao[] {
 
 /** A aba do caminho atual. A mais específica vence: /vendas/conversas não é o Kanban. */
 export function abaAtual(caminho: string, abas: AbaDaSecao[]): AbaDaSecao | null {
-  return (
-    abas
-      .filter((aba) => casa(caminho, aba.href))
-      .sort((a, b) => b.href.length - a.href.length)[0] ?? null
+  const candidatas = abas.flatMap((aba) =>
+    [aba.href, ...(aba.tambem ?? [])].filter((href) => casa(caminho, href)).map((href) => ({ aba, tamanho: href.length })),
   );
+  return candidatas.sort((a, b) => b.tamanho - a.tamanho)[0]?.aba ?? null;
 }
 
 /** A seção em que o caminho mora, ou null fora delas (notificações, por exemplo). */
