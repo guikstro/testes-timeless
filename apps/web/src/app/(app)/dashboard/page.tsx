@@ -8,8 +8,8 @@ import { formataDia } from "@/lib/periodo";
 import { periodoGlobal, type PeriodoGlobal } from "@/lib/periodo-global";
 import { parametrosDoPeriodo, periodoNaFrase } from "@/lib/periodo-global-calculo";
 import { SeletorDePeriodo } from "@/components/seletor-de-periodo";
-import { InicioSimples } from "./inicio/inicio-simples";
-import { fraseDoTopo, oQueFunciona, oQueTrocar, type NumerosDoPeriodo } from "@/lib/inicio/leitura-simples";
+import { FraseDoInicio, InicioSimples } from "./inicio/inicio-simples";
+import { fraseDoTopo, fraseSemMedicao, oQueFunciona, oQueTrocar, type NumerosDoPeriodo } from "@/lib/inicio/leitura-simples";
 import type { Metricas } from "@/lib/metricas";
 import { CampanhasPorResultado } from "../anuncios/campanhas-por-resultado";
 import { campanhasParaOInicio } from "../anuncios/leitura";
@@ -224,10 +224,6 @@ export default async function DashboardPage({
             ) : null}
           </div>
         </header>
-        {/* Os blocos de quem personalizou o Início vêm antes do Resumo. */}
-        <div className="mt-6">
-          <MeuPainel periodo={periodo} editavel={false} />
-        </div>
         {medicao === "medido" ? (
           <InicioSimples
             frase={fraseDoTopo(numerosDoTopo(overview.metricas), overview.metricasAnteriores ? numerosDoTopo(overview.metricasAnteriores) : null, periodoNaFrase(periodo))}
@@ -250,6 +246,10 @@ export default async function DashboardPage({
             mesmo desenho de Campanhas, sem explicar a conexão: quem conectou
             sabe o que conectou.
           */
+          <>
+          <div className="mx-auto max-w-3xl">
+            <FraseDoInicio frase={fraseSemMedicao(overview.metricas, periodoNaFrase(periodo))} />
+          </div>
           <div className="mt-8">
             {busca ? (
               <>
@@ -269,7 +269,16 @@ export default async function DashboardPage({
               <p className="py-10 text-center text-destaque text-ink-mute">Nenhum gasto em anúncios neste período.</p>
             )}
           </div>
+          </>
         )}
+        {/*
+          Os blocos de quem personalizou o Início vêm depois da frase e dos
+          cartões: antes deles, a tela abria em gráficos soltos, sem dizer o
+          que aconteceu.
+        */}
+        <div className="mx-auto mt-10 max-w-6xl">
+          <MeuPainel periodo={periodo} editavel={false} />
+        </div>
       </div>
     );
   }

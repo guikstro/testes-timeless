@@ -1,4 +1,4 @@
-import { fraseDoTopo, maiorPerda, oQueFunciona, oQueTrocar, type CampanhaDoInicio } from "./leitura-simples";
+import { fraseDoTopo, fraseSemMedicao, maiorPerda, oQueFunciona, oQueTrocar, type CampanhaDoInicio } from "./leitura-simples";
 
 const campanha = (parcial: Partial<CampanhaDoInicio>): CampanhaDoInicio => ({
   externalId: parcial.nome ?? "x",
@@ -72,5 +72,19 @@ describe("maiorPerda", () => {
   it("marca o passo que mais perde gente", () => {
     expect(maiorPerda([{ valor: 410 }, { valor: 21 }, { valor: 8 }, { valor: 2 }])).toBe(1);
     expect(maiorPerda([{ valor: null }, { valor: 20 }, { valor: 2 }, { valor: 1 }])).toBe(2);
+  });
+});
+
+describe("frase sem o WhatsApp medindo", () => {
+  it("diz quanto foi investido e o que a Meta contou", () => {
+    const frase = fraseSemMedicao({ investidoCentavos: 92_500, conversasSegundoAMeta: 14, cliquesNoAnuncio: 300 }, "nos últimos 30 dias");
+    expect(`${frase.antes}${frase.destaque}${frase.depois}`.replace(/\s/g, " ")).toBe("Você investiu R$ 925 em anúncios nos últimos 30 dias.");
+    expect(frase.apoio).toBe("Segundo a Meta, 14 conversas começaram pelos anúncios.");
+  });
+
+  it("sem gasto, diz isso e mais nada", () => {
+    const frase = fraseSemMedicao({ investidoCentavos: 0, conversasSegundoAMeta: null, cliquesNoAnuncio: null }, "hoje");
+    expect(`${frase.antes}${frase.destaque}${frase.depois}`).toBe("Nenhum gasto em anúncios hoje.");
+    expect(frase.apoio).toBeNull();
   });
 });

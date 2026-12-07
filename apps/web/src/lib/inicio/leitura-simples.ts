@@ -67,6 +67,26 @@ export function fraseDoTopo(atual: NumerosDoPeriodo, anterior: NumerosDoPeriodo 
   return { ...frase, apoio };
 }
 
+/**
+ * A frase do topo sem o WhatsApp medindo: não há cliente para contar, mas o
+ * dinheiro dos anúncios continua indo. A frase diz quanto foi e o que as
+ * próprias plataformas contaram, em vez de abrir direto numa tabela.
+ */
+export function fraseSemMedicao(
+  numeros: { investidoCentavos: number; conversasSegundoAMeta: number | null; cliquesNoAnuncio: number | null },
+  periodoNaFrase: string,
+): FraseDoTopo {
+  if (numeros.investidoCentavos <= 0) {
+    return { antes: "Nenhum gasto em anúncios ", destaque: "", depois: `${periodoNaFrase}.`, apoio: null };
+  }
+  const apoio = numeros.conversasSegundoAMeta
+    ? `Segundo a Meta, ${contagem(numeros.conversasSegundoAMeta, "conversa começou", "conversas começaram")} pelos anúncios.`
+    : numeros.cliquesNoAnuncio
+      ? `${contagem(numeros.cliquesNoAnuncio, "pessoa clicou", "pessoas clicaram")} nos anúncios.`
+      : null;
+  return { antes: "Você investiu ", destaque: reais(numeros.investidoCentavos), depois: ` em anúncios ${periodoNaFrase}.`, apoio };
+}
+
 function comparaClientes(agora: number, antes: number | null): string {
   if (antes === null) return "";
   const diferenca = agora - antes;
