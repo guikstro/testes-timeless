@@ -51,14 +51,7 @@ export function InicioSimples({
     <div className="mx-auto max-w-3xl">
       <FaixaDeSaude frescor={frescor} />
 
-      <section className="pt-6 sm:pt-10">
-        <h1 className="font-display text-3xl font-semibold leading-tight tracking-tight text-ink sm:text-4xl">
-          {frase.antes}
-          {frase.destaque ? <span className="text-accent">{frase.destaque}</span> : null}
-          {frase.depois}
-        </h1>
-        {frase.apoio ? <p className="mt-3 text-lg text-ink-soft">{frase.apoio}</p> : null}
-      </section>
+      <FraseDoInicio frase={frase} />
 
       {funciona || trocar ? (
         <section className="mt-8 space-y-3" aria-label="Seus anúncios">
@@ -87,6 +80,20 @@ export function InicioSimples({
         </div>
       </details>
     </div>
+  );
+}
+
+/** A frase grande do Início. Vem sempre primeiro, com ou sem medição. */
+export function FraseDoInicio({ frase }: { frase: FraseDoTopo }) {
+  return (
+    <section className="pt-6 sm:pt-10">
+      <h1 className="font-display text-3xl font-semibold leading-tight tracking-tight text-ink sm:text-4xl">
+        {frase.antes}
+        {frase.destaque ? <span className="text-accent">{frase.destaque}</span> : null}
+        {frase.depois}
+      </h1>
+      {frase.apoio ? <p className="mt-3 text-lg text-ink-soft">{frase.apoio}</p> : null}
+    </section>
   );
 }
 
