@@ -27,10 +27,13 @@ export function NotificationsView({
   pagina,
   tipo,
   naoLidas,
+  avisos,
 }: {
   pagina: PaginaDeNotificacoes;
   tipo: TipoDeNotificacao | null;
   naoLidas: boolean;
+  /** Bloco dos avisos por e-mail e WhatsApp, logo abaixo do título. */
+  avisos?: React.ReactNode;
 }) {
   const { marcarComoLida, marcarTodasComoLidas } = useNotificacoes();
   const [linhas, setLinhas] = useState<Notificacao[]>(pagina.notificacoes);
@@ -108,6 +111,8 @@ export function NotificationsView({
   return (
     <div className="mx-auto max-w-3xl">
       <h1 className="mb-6 font-display text-2xl font-semibold tracking-tight text-ink">Notificações</h1>
+
+      {avisos}
 
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <GrupoDePilulas

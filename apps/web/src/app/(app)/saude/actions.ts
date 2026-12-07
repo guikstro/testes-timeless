@@ -13,3 +13,24 @@ export async function marcarResolvido(id: string): Promise<{ erro?: string }> {
   revalidatePath("/saude");
   return {};
 }
+
+export async function definirNumeroDosAvisos(organizationId: string | null): Promise<{ erro?: string }> {
+  try {
+    await apiFetch("/admin/avisos", { method: "PUT", body: JSON.stringify({ organizationId }) });
+  } catch (error) {
+    if (error instanceof ApiRequestError) return { erro: error.body.message };
+    return { erro: "Não foi possível salvar." };
+  }
+  revalidatePath("/saude");
+  return {};
+}
+
+export async function testarNumeroDosAvisos(telefone: string): Promise<{ erro?: string }> {
+  try {
+    await apiFetch("/admin/avisos/teste", { method: "POST", body: JSON.stringify({ telefone }) });
+  } catch (error) {
+    if (error instanceof ApiRequestError) return { erro: error.body.message };
+    return { erro: "Não foi possível enviar o teste." };
+  }
+  return {};
+}
