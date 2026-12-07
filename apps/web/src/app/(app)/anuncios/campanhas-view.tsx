@@ -57,9 +57,12 @@ export function CampanhasView({
   perfilDoNegocio = null,
   vocabulario,
   verba,
+  leitura,
 }: {
   /** Saldo, dias restantes e o combinado do mês, na mesma tela das campanhas (Anúncios). */
   verba?: ReactNode;
+  /** "Está funcionando" e "Precisa trocar", os mesmos cartões do Início, antes da verba. */
+  leitura?: ReactNode;
   dados: DesempenhoDeCampanhas;
   medicao: Medicao;
   desdeDoWhatsApp: string | null;
@@ -150,6 +153,8 @@ export function CampanhasView({
         comparacao={comparacao}
         className="mb-5"
       />
+
+      {leitura ? <section className="mb-8 space-y-3" aria-label="O que os anúncios dizem">{leitura}</section> : null}
 
       {verba ? <div className="mb-8 space-y-6">{verba}</div> : null}
 

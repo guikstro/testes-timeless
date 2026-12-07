@@ -13,6 +13,7 @@ import { fraseDoTopo, oQueFunciona, oQueTrocar, type CampanhaDoInicio, type Nume
 import type { Metricas } from "@/lib/metricas";
 import type { CampanhaComparada } from "../anuncios/tipos";
 import { CampanhasPorResultado } from "../anuncios/campanhas-por-resultado";
+import { campanhasParaOInicio } from "../anuncios/leitura";
 import { buscaCampanhas, BuscaDeCampanhas, montaLinhas } from "../anuncios/dados-por-resultado";
 import { AbaFunil } from "./aba-funil";
 import { AbaOrigem } from "./aba-origem";
@@ -519,25 +520,3 @@ function numerosDoTopo(m: Metricas): NumerosDoPeriodo {
   };
 }
 
-/** As campanhas com atividade no período, no formato dos cartões do Início. */
-function campanhasParaOInicio(campanhas: CampanhaComparada[]): CampanhaDoInicio[] {
-  return campanhas
-    .filter((c) => c.atual)
-    .map((c) => {
-      const a = c.atual!;
-      const antes = c.anterior;
-      const clientesAntes = antes ? (antes.clientes ?? antes.vendas) : 0;
-      return {
-        externalId: c.externalId,
-        nome: c.nome,
-        plataforma: c.plataforma,
-        gastoCentavos: a.gastoCentavos,
-        cliques: a.cliques,
-        conversas: Math.max(a.leads, a.conversasNaPlataforma ?? 0),
-        qualificados: a.qualificados,
-        clientes: a.clientes ?? a.vendas,
-        custoPorClienteAntesCentavos:
-          antes && clientesAntes > 0 && antes.gastoCentavos > 0 ? Math.round(antes.gastoCentavos / clientesAntes) : null,
-      };
-    });
-}

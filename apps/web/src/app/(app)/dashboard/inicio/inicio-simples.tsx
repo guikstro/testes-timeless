@@ -107,7 +107,7 @@ const ESTILO = {
   },
 } as const;
 
-function CartaoDoAnuncio({
+export function CartaoDoAnuncio({
   tipo,
   cartao,
   anuncios,
@@ -115,7 +115,8 @@ function CartaoDoAnuncio({
 }: {
   tipo: keyof typeof ESTILO;
   cartao: Cartao;
-  anuncios: string;
+  /** Link para a tela de anúncios. Sem ele (na própria tela de Anúncios), o botão sai. */
+  anuncios?: string;
   aberto?: boolean;
 }) {
   const estilo = ESTILO[tipo];
@@ -167,9 +168,11 @@ function CartaoDoAnuncio({
           ) : null}
         </p>
         <div className="mt-4 flex flex-wrap gap-2">
-          <Link href={anuncios} className="focus-ring rounded-xl bg-ink px-4 py-2 text-apoio font-medium text-canvas hover:opacity-90">
-            {tipo === "funciona" ? "Ver o anúncio" : "Rever o anúncio"}
-          </Link>
+          {anuncios ? (
+            <Link href={anuncios} className="focus-ring rounded-xl bg-ink px-4 py-2 text-apoio font-medium text-canvas hover:opacity-90">
+              {tipo === "funciona" ? "Ver o anúncio" : "Rever o anúncio"}
+            </Link>
+          ) : null}
           <Link href="/vendas/conversas" className="focus-ring rounded-xl border border-line bg-panel px-4 py-2 text-apoio font-medium text-ink hover:border-ink-mute">
             Ver as conversas
           </Link>
