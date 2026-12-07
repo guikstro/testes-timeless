@@ -11,8 +11,18 @@ interface Leitura {
  * com os avisos de regra e a IA completa quando responder. A leitura é
  * guardada pelo dia na API, então só a primeira visita do dia espera.
  */
-export async function OQueFazerComIa({ regras, de, ate }: { regras: Recomendacao[]; de: string; ate: string }) {
-  if (regras.length >= 3) return <OQueFazer itens={regras} />;
+export async function OQueFazerComIa({
+  regras,
+  de,
+  ate,
+  titulo,
+}: {
+  regras: Recomendacao[];
+  de: string;
+  ate: string;
+  titulo?: string;
+}) {
+  if (regras.length >= 3) return <OQueFazer itens={regras} titulo={titulo} />;
   const leitura = await apiFetch<Leitura>(`/ia/leitura-do-inicio?${new URLSearchParams({ de, ate })}`).catch(() => null);
-  return <OQueFazer itens={juntaComIa(regras, leitura?.itens ?? [])} />;
+  return <OQueFazer itens={juntaComIa(regras, leitura?.itens ?? [])} titulo={titulo} />;
 }

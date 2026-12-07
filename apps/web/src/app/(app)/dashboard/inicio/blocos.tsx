@@ -116,11 +116,11 @@ export function Dinheiro({
 }
 
 /** Até três avisos, cada um com o caminho para resolver. */
-export function OQueFazer({ itens }: { itens: Recomendacao[] }) {
+export function OQueFazer({ itens, titulo = "O que fazer" }: { itens: Recomendacao[]; titulo?: string }) {
   if (itens.length === 0) return null;
   return (
     <section>
-      <h2 className="font-display text-lg font-semibold tracking-tight text-ink">O que fazer</h2>
+      <h2 className="font-display text-lg font-semibold tracking-tight text-ink">{titulo}</h2>
       <ul className="mt-3 divide-y divide-line overflow-hidden rounded-2xl border border-line bg-panel">
         {itens.map((r) => (
           <li key={r.chave} className="flex items-center gap-4 px-5 py-3.5">
