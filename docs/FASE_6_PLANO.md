@@ -108,7 +108,7 @@ Cada parte tem plano, OK e "pode subir" separados, como nas fases anteriores.
   acompanhamento (exceção à regra "Meta fora do escopo", só para isso).
 - **Começo:** pelo desenho do Início (6C), com duas versões para ele escolher.
 
-## 7. Plano da 6A: avisos por cliente (07/12/2026, para aprovação)
+## 7. Plano da 6A: avisos por cliente (aprovado e feito em 07/12/2026, branch `fase-6-avisos`)
 
 ### O que o cliente vê
 Em **Ajustes > Notificações**, um bloco "Avisos fora do painel":
@@ -150,3 +150,9 @@ Em **Ajustes > Notificações**, um bloco "Avisos fora do painel":
 2. Uma conta Gmail da Timeless com verificação em duas etapas e uma senha de
    app, colada por ele no Render.
 3. Nenhum aviso sai para cliente antes de ele cadastrar as pessoas e mandar o teste.
+
+### Como ficou (07/12/2026)
+
+- Cliente: Ajustes > Notificações, bloco "Avisos fora do painel" logo abaixo do título.
+- Equipe Timeless: Saúde, bloco "Número dos avisos" (o site de Admin separado está desligado; tudo da plataforma fica no painel principal).
+- Teste local: e-mail registrado no log (sem SMTP); WhatsApp responde que o número da Timeless não está conectado.
