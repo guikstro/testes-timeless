@@ -6,7 +6,7 @@
  * atravessando essa fronteira o Next troca todo export por uma referência de
  * cliente, e `Object.keys(PAPEL)` devolvia as chaves erradas ou estourava.
  */
-export type Papel = "OWNER" | "ADMIN" | "MEMBER";
+export type Papel = "OWNER" | "ADMIN" | "MEMBER" | "CLIENTE";
 
 export const PAPEL: Record<Papel, { rotulo: string; tom: "success" | "info" | "neutral"; explica: string }> = {
   OWNER: {
@@ -23,5 +23,10 @@ export const PAPEL: Record<Papel, { rotulo: string; tom: "success" | "info" | "n
     rotulo: "Membro",
     tom: "neutral",
     explica: "Usa só as áreas liberadas para ele, sem mexer na equipe, nos anúncios ou na auditoria.",
+  },
+  CLIENTE: {
+    rotulo: "Cliente",
+    tom: "neutral",
+    explica: "Só acompanha o trabalho da Timeless, sem mudar nada.",
   },
 };

@@ -16,7 +16,7 @@ const inicial: ConviteState = {};
  */
 export function AdicionarPessoa({ clientes }: { clientes: { id: string; name: string }[] }) {
   const [state, formAction, pending] = useActionState(convida, inicial);
-  const [acesso, setAcesso] = useState<"timeless" | "cliente">("cliente");
+  const [acesso, setAcesso] = useState<"timeless" | "cliente" | "acompanha">("cliente");
 
   return (
     <div>
@@ -32,17 +32,39 @@ export function AdicionarPessoa({ clientes }: { clientes: { id: string; name: st
           <legend className="mb-1 text-corpo font-medium text-ink-soft">Acesso</legend>
           <div className="flex flex-wrap gap-4 text-corpo text-ink">
             <label className="flex items-center gap-2">
-              <input type="radio" name="acesso" value="cliente" checked={acesso === "cliente"} onChange={() => setAcesso("cliente")} />
+              <input
+                type="radio"
+                name="acesso"
+                value="cliente"
+                checked={acesso === "cliente"}
+                onChange={() => setAcesso("cliente")}
+              />
               Um cliente, em áreas escolhidas
             </label>
             <label className="flex items-center gap-2">
-              <input type="radio" name="acesso" value="timeless" checked={acesso === "timeless"} onChange={() => setAcesso("timeless")} />
+              <input
+                type="radio"
+                name="acesso"
+                value="acompanha"
+                checked={acesso === "acompanha"}
+                onChange={() => setAcesso("acompanha")}
+              />
+              Um cliente, só para acompanhar
+            </label>
+            <label className="flex items-center gap-2">
+              <input
+                type="radio"
+                name="acesso"
+                value="timeless"
+                checked={acesso === "timeless"}
+                onChange={() => setAcesso("timeless")}
+              />
               Equipe Timeless (acesso a tudo)
             </label>
           </div>
         </fieldset>
 
-        {acesso === "cliente" ? (
+        {acesso !== "timeless" ? (
           <>
             <div>
               <label htmlFor="organizationId" className="mb-1 block text-corpo font-medium text-ink-soft">
@@ -59,17 +81,23 @@ export function AdicionarPessoa({ clientes }: { clientes: { id: string; name: st
                 ))}
               </Select>
             </div>
-            <fieldset>
-              <legend className="mb-1 text-corpo font-medium text-ink-soft">O que a pessoa pode usar</legend>
-              <div className="grid grid-cols-2 gap-2 text-corpo text-ink sm:grid-cols-3">
-                {AREAS.map((area) => (
-                  <label key={area.chave} className="flex items-center gap-2">
-                    <input type="checkbox" name="areas" value={area.chave} />
-                    {area.rotulo}
-                  </label>
-                ))}
-              </div>
-            </fieldset>
+            {acesso === "acompanha" ? (
+              <p className="text-apoio text-ink-mute">
+                A pessoa vê Início, Vendas confirmadas, Anúncios e Acompanhamento, sem mudar nada.
+              </p>
+            ) : (
+              <fieldset>
+                <legend className="mb-1 text-corpo font-medium text-ink-soft">O que a pessoa pode usar</legend>
+                <div className="grid grid-cols-2 gap-2 text-corpo text-ink sm:grid-cols-3">
+                  {AREAS.map((area) => (
+                    <label key={area.chave} className="flex items-center gap-2">
+                      <input type="checkbox" name="areas" value={area.chave} />
+                      {area.rotulo}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            )}
           </>
         ) : (
           <p className="text-apoio text-ink-mute">A pessoa vê todos os clientes e pode convidar outras pessoas.</p>
@@ -85,7 +113,11 @@ export function AdicionarPessoa({ clientes }: { clientes: { id: string; name: st
         <div className="mt-5 rounded-md border border-line bg-panel-soft p-3" aria-live="polite">
           <p className="text-corpo text-ink-soft">
             Envie este link para {state.convite.email}. Vale até{" "}
-            {new Date(state.convite.expiraEm).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })} e uma vez só.
+            {new Date(state.convite.expiraEm).toLocaleString("pt-BR", {
+              dateStyle: "short",
+              timeStyle: "short",
+            })}{" "}
+            e uma vez só.
           </p>
           <div className="mt-2 flex items-center gap-2">
             <Input readOnly value={state.convite.url} aria-label="Link do convite" className="text-apoio" />

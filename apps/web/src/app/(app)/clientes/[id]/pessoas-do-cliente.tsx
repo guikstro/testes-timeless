@@ -10,7 +10,7 @@ export interface PessoaDoCliente {
   userId: string;
   nome: string;
   email: string;
-  papel: "OWNER" | "ADMIN" | "MEMBER";
+  papel: "OWNER" | "ADMIN" | "MEMBER" | "CLIENTE";
   areas: string[];
 }
 
@@ -42,7 +42,11 @@ export function PessoasDoCliente({ organizationId, pessoas }: { organizationId: 
                 <p className="font-medium text-ink">{pessoa.nome}</p>
                 <p className="text-apoio text-ink-mute">{pessoa.email}</p>
                 <p className="mt-1 text-apoio text-ink-soft">
-                  {pessoa.papel === "MEMBER" ? pessoa.areas.map(rotuloDaArea).join(", ") || "Nenhuma área" : "Acesso a tudo"}
+                  {pessoa.papel === "CLIENTE"
+                    ? "Só acompanha"
+                    : pessoa.papel === "MEMBER"
+                      ? pessoa.areas.map(rotuloDaArea).join(", ") || "Nenhuma área"
+                      : "Acesso a tudo"}
                 </p>
               </div>
               <Button type="button" variant="danger" size="sm" onClick={() => remover(pessoa)} disabled={pending}>

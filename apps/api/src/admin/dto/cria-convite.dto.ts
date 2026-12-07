@@ -1,4 +1,4 @@
-import { ArrayMinSize, IsArray, IsEmail, IsIn, IsUUID, ValidateIf } from "class-validator";
+import { ArrayMinSize, IsArray, IsEmail, IsIn, IsOptional, IsUUID, ValidateIf } from "class-validator";
 import { Transform } from "class-transformer";
 import { AREAS, Area } from "../../common/decorators/areas.decorator";
 
@@ -15,7 +15,12 @@ export class CriaConviteDto {
   @IsUUID(undefined, { message: "Escolha o cliente." })
   organizationId?: string;
 
-  @ValidateIf((dto: CriaConviteDto) => dto.acesso === "cliente")
+  /** Para um cliente: `MEMBER` usa as áreas escolhidas; `CLIENTE` só acompanha o trabalho. */
+  @IsOptional()
+  @IsIn(["MEMBER", "CLIENTE"])
+  papel?: "MEMBER" | "CLIENTE";
+
+  @ValidateIf((dto: CriaConviteDto) => dto.acesso === "cliente" && dto.papel !== "CLIENTE")
   @IsArray()
   @ArrayMinSize(1, { message: "Escolha ao menos uma área." })
   @IsIn(AREAS, { each: true })

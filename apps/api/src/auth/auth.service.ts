@@ -31,7 +31,7 @@ import {
 } from "../common/email/mensagens";
 import { AuditoriaService } from "../auditoria/auditoria.service";
 import { AuthenticatedUser, JwtPayload } from "./jwt-payload.interface";
-import { capacidadesDe } from "../common/permissoes/capacidades";
+import { TELAS_DO_CLIENTE, capacidadesDe } from "../common/permissoes/capacidades";
 import { VERSAO_DOS_TERMOS } from "./versao-dos-termos";
 
 const ACCESS_TOKEN_TTL = "1h";
@@ -900,7 +900,10 @@ export class AuthService implements OnModuleDestroy {
       organization,
       role: user.role,
       impersonating: user.impersonating,
-      areas: user.areas ?? null,
+      // O papel Cliente não trabalha por áreas, mas o site precisa saber o que
+      // mostrar: só Início, Vendas confirmadas, Anúncios e Acompanhamento.
+      areas: user.role === "CLIENTE" ? [...TELAS_DO_CLIENTE] : (user.areas ?? null),
+      soAcompanha: user.role === "CLIENTE",
       // O site esconde o que a pessoa não pode fazer a partir desta lista, em
       // vez de repetir as regras de papel do lado dele.
       capacidades: [...capacidadesDe(user)].sort(),

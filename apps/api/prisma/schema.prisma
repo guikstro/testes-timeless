@@ -15,6 +15,8 @@ enum MembershipRole {
   OWNER
   ADMIN
   MEMBER
+  /// O cliente da Timeless: só acompanha o trabalho, sem mudar nada (Fase 6D).
+  CLIENTE
 }
 
 /**
@@ -215,6 +217,7 @@ model Organization {
   webhookDoCrm         WebhookDoCrm?
   destinatariosDeAviso DestinatarioDeAviso[]
   avisosEnviados       AvisoEnviado[]
+  registrosDeAcompanhamento RegistroDeAcompanhamento[]
   iaRespostas          IaRespostaGuardada[]
   /**
    * Estas duas guardavam `organization_id` como coluna solta, sem chave
@@ -2353,4 +2356,32 @@ model ConfiguracaoDaPlataforma {
   updatedAt            DateTime @updatedAt @map("updated_at")
 
   @@map("configuracao_da_plataforma")
+}
+
+/**
+ * O que a equipe Timeless fez para o cliente, na área Acompanhamento (Fase 6D).
+ * `tipo`: NOTA (o que fizemos esta semana), ENTREGA (site) ou POST (Instagram).
+ * `trilha`: TRAFEGO, SITE ou INSTAGRAM.
+ * `situacao`: PRONTO, ANDAMENTO, AGUARDANDO_CLIENTE, AGENDADO ou NO_AR.
+ * Só a equipe escreve; o cliente lê.
+ */
+model RegistroDeAcompanhamento {
+  id             String    @id @default(uuid())
+  organizationId String    @map("organization_id")
+  trilha         String
+  tipo           String
+  titulo         String?
+  texto          String
+  situacao       String?
+  link           String?
+  data           DateTime  @db.Date
+  autorId        String?   @map("autor_id")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+  deletedAt      DateTime? @map("deleted_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, data])
+  @@map("registros_de_acompanhamento")
 }

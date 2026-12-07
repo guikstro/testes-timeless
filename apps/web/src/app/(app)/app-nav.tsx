@@ -169,6 +169,7 @@ const ICONE_DA_SECAO: Record<Secao["chave"], string> = {
   inicio: "/dashboard",
   vendas: "/leads",
   anuncios: "/campanhas",
+  acompanhamento: "/relatorio",
   conteudo: "/dashboard/meu-painel",
   ajustes: "/settings",
 };
@@ -250,6 +251,7 @@ export function AppNav({
   areas = null,
   foco = "LEADS",
   metaEmUso = false,
+  soAcompanha = false,
 }: {
   organizationName: string;
   logoUrl?: string | null;
@@ -261,6 +263,7 @@ export function AppNav({
   /** O foco do cliente: presença local tira do menu o que é de lead. */
   foco?: Foco;
   metaEmUso?: boolean;
+  soAcompanha?: boolean;
 }) {
   const [pinned, setPinned] = useState(false);
   const pathname = usePathname();
@@ -295,7 +298,7 @@ export function AppNav({
     ? ITENS_DA_TIMELESS.filter((item) => item.href !== "/equipe" || socio)
     : SECOES.flatMap((secao): NavItem[] => {
         // A seção leva à primeira aba que a pessoa pode abrir; sem nenhuma, some.
-        const abas = abasVisiveis(secao, { areas, foco, impersonating, metaEmUso });
+        const abas = abasVisiveis(secao, { areas, foco, impersonating, metaEmUso, soAcompanha });
         if (abas.length === 0) return [];
         const icone = NAV_ITEMS.find((item) => item.href === ICONE_DA_SECAO[secao.chave])!.icon;
         return [{ href: abas[0].href, label: secao.rotulo, icon: icone, secao: secao.chave }];

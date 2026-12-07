@@ -14,7 +14,8 @@ export type Capacidade =
   | "owner.manage"
   | "audit.read"
   | "ad.manage"
-  | "budget.manage";
+  | "budget.manage"
+  | "acompanhamento.manage";
 
 export function pode(sessao: { capacidades?: readonly string[] }, capacidade: Capacidade): boolean {
   return sessao.capacidades?.includes(capacidade) ?? false;

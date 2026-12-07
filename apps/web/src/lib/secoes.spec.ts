@@ -3,9 +3,21 @@ import { SECOES, abaAtual, abasVisiveis, secaoDoCaminho } from "./secoes";
 const secao = (chave: string) => SECOES.find((s) => s.chave === chave)!;
 const dono = { areas: null, foco: "LEADS" as const, impersonating: false };
 
-describe("as 5 áreas do menu", () => {
-  it("são Início, Vendas, Anúncios, Conteúdo e Ajustes", () => {
-    expect(SECOES.map((s) => s.rotulo)).toEqual(["Início", "Vendas", "Anúncios", "Conteúdo", "Ajustes"]);
+describe("as áreas do menu", () => {
+  it("são Início, Vendas, Anúncios, Acompanhamento, Conteúdo e Ajustes", () => {
+    expect(SECOES.map((s) => s.rotulo)).toEqual(["Início", "Vendas", "Anúncios", "Acompanhamento", "Conteúdo", "Ajustes"]);
+  });
+
+  it("o cliente que só acompanha vê as vendas confirmadas e não vê Ajustes", () => {
+    const cliente = {
+      areas: ["dashboard", "campanhas", "vendas", "acompanhamento"],
+      foco: "LEADS" as const,
+      impersonating: false,
+      soAcompanha: true,
+    };
+    expect(abasVisiveis(secao("vendas"), cliente).map((a) => a.rotulo)).toEqual(["Vendas"]);
+    expect(abasVisiveis(secao("acompanhamento"), cliente).map((a) => a.rotulo)).toEqual(["Acompanhamento"]);
+    expect(abasVisiveis(secao("ajustes"), cliente)).toEqual([]);
   });
 
   it("põe cada tela na área certa", () => {
