@@ -147,7 +147,7 @@ O repositório é `github.com/guikstro/testes-timeless`, com login GitHub `guiks
 - **Render:** a API, em 5 a 10 minutos. Só republica quando muda `apps/api/**`, `packages/**` ou os arquivos de pacote (`buildFilter` no `render.yaml`).
 - **Migrations:** o Render aplica as pendentes antes de subir (`npm run start:render`, `apps/api/scripts/migra-no-render.mjs`). Ou seja, **um push com migration altera o banco de produção**. Isso exige o OK do Guilherme, dito com essas palavras.
 
-Hoje `origin/deploy-gratuito` = `7e1ccf4` (Fase 6A: avisos, áudios e transcrição).
+Hoje `origin/deploy-gratuito` traz a Fase 6 inteira; confira o commit em `/health/versao`.
 
 ### Passo a passo para publicar uma fase (só depois do "pode subir")
 
