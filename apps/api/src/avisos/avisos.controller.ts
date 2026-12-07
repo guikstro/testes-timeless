@@ -86,6 +86,15 @@ class NumeroDosAvisosDto {
   organizationId?: string | null;
 }
 
+class LiberacaoDto {
+  @IsString()
+  @MaxLength(60)
+  organizationId!: string;
+
+  @IsBoolean()
+  liberado!: boolean;
+}
+
 class TesteDoNumeroDto {
   @IsString()
   @MaxLength(30)
@@ -96,7 +105,10 @@ class TesteDoNumeroDto {
 @Controller("admin/avisos")
 @UseGuards(JwtAuthGuard, PlatformAdminGuard)
 export class AdminAvisosController {
-  constructor(private readonly avisos: AvisosService) {}
+  constructor(
+    private readonly avisos: AvisosService,
+    private readonly auditoria: AuditoriaService,
+  ) {}
 
   @Get()
   numero() {
@@ -106,6 +118,18 @@ export class AdminAvisosController {
   @Put()
   define(@Body() dto: NumeroDosAvisosDto) {
     return this.avisos.defineNumeroDosAvisos(dto.organizationId || null);
+  }
+
+  @Put("liberacao")
+  async libera(@CurrentUser() user: AuthenticatedUser, @Body() dto: LiberacaoDto) {
+    const resultado = await this.avisos.liberaWhatsapp(dto.organizationId, dto.liberado);
+    await this.auditoria.registra(autorDe(user), {
+      acao: "ORGANIZATION_UPDATED",
+      entidade: "Organization",
+      entidadeId: dto.organizationId,
+      depois: { avisosWhatsappLiberado: dto.liberado },
+    });
+    return resultado;
   }
 
   @Post("teste")

@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/input";
-import { definirNumeroDosAvisos, testarNumeroDosAvisos } from "./actions";
+import { definirNumeroDosAvisos, liberarWhatsappDosAvisos, testarNumeroDosAvisos } from "./actions";
 
 export interface ContaParaAvisos {
   id: string;
@@ -99,6 +99,65 @@ export function NumeroDosAvisos({
       {mensagem ? (
         <p role="status" className={`text-apoio lg:col-span-2 ${mensagem.erro ? "text-danger" : "text-success"}`}>
           {mensagem.texto}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+export interface ClienteDosAvisos {
+  id: string;
+  nome: string;
+  liberado: boolean;
+}
+
+/**
+ * Quais clientes recebem avisos pelo WhatsApp da Timeless. Quem não está
+ * liberado continua recebendo por e-mail.
+ */
+export function LiberacaoDosAvisos({ clientes }: { clientes: ClienteDosAvisos[] }) {
+  const [estado, setEstado] = useState<Record<string, boolean>>(() =>
+    Object.fromEntries(clientes.map((cliente) => [cliente.id, cliente.liberado])),
+  );
+  const [pendente, inicia] = useTransition();
+  const [erro, setErro] = useState<string | null>(null);
+
+  return (
+    <div className="mt-6 border-t border-line pt-4">
+      <p className="text-corpo font-medium text-ink-soft">Clientes que recebem avisos pelo WhatsApp</p>
+      <p className="mt-0.5 text-apoio text-ink-mute">Quem estiver desligado recebe só por e-mail.</p>
+      <ul className="mt-3 divide-y divide-line/60">
+        {clientes.map((cliente) => (
+          <li key={cliente.id} className="flex items-center justify-between gap-3 py-2">
+            <span className="text-corpo text-ink">{cliente.nome}</span>
+            <label className="flex items-center gap-2 text-apoio text-ink-soft">
+              <input
+                type="checkbox"
+                checked={estado[cliente.id] ?? false}
+                disabled={pendente}
+                aria-label={`Liberar avisos por WhatsApp para ${cliente.nome}`}
+                className="accent-[rgb(var(--accent))]"
+                onChange={(evento) => {
+                  const liberado = evento.target.checked;
+                  setErro(null);
+                  setEstado((atual) => ({ ...atual, [cliente.id]: liberado }));
+                  inicia(async () => {
+                    const r = await liberarWhatsappDosAvisos(cliente.id, liberado);
+                    if (r.erro) {
+                      setErro(r.erro);
+                      setEstado((atual) => ({ ...atual, [cliente.id]: !liberado }));
+                    }
+                  });
+                }}
+              />
+              {estado[cliente.id] ? "Liberado" : "Só e-mail"}
+            </label>
+          </li>
+        ))}
+      </ul>
+      {erro ? (
+        <p role="status" className="mt-2 text-apoio text-danger">
+          {erro}
         </p>
       ) : null}
     </div>

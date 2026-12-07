@@ -55,3 +55,50 @@ describe("avisos", () => {
     expect(telefoneLegivel("5585999990000")).toBe("(85) 99999-0000");
   });
 });
+
+import { AvisosService } from "./avisos.service";
+
+describe("liberação do WhatsApp dos avisos", () => {
+  function servico(liberado: boolean) {
+    const criados: { canal: string }[] = [];
+    const prisma = {
+      destinatarioDeAviso: {
+        findMany: jest.fn().mockResolvedValue([{ id: "d1", email: "a@b.com.br", whatsapp: "5585999990000", ativo: true }]),
+      },
+      organization: {
+        findUnique: jest.fn().mockResolvedValue({ name: "Cliente", timezone: "America/Fortaleza", avisosWhatsappLiberado: liberado }),
+      },
+      avisoEnviado: {
+        count: jest.fn().mockResolvedValue(0),
+        create: jest.fn().mockImplementation(({ data }) => {
+          criados.push({ canal: data.canal });
+          return { id: `a${criados.length}` };
+        }),
+        findMany: jest.fn().mockResolvedValue([]),
+      },
+    };
+    const service = new AvisosService(prisma as never, {} as never, {} as never, {} as never);
+    return { service, criados, prisma };
+  }
+  const entrada = { organizationId: "o1", tipo: "venda" as const, leadId: null, ultimaMensagem: null, unico: "x" };
+
+  it("sem liberação, só o e-mail entra na fila", async () => {
+    const { service, criados } = servico(false);
+    await (service as unknown as { agenda: (e: typeof entrada) => Promise<void> }).agenda(entrada);
+    expect(criados.map((c) => c.canal)).toEqual(["EMAIL"]);
+  });
+
+  it("com liberação, e-mail e WhatsApp entram", async () => {
+    const { service, criados } = servico(true);
+    await (service as unknown as { agenda: (e: typeof entrada) => Promise<void> }).agenda(entrada);
+    expect(criados.map((c) => c.canal)).toEqual(["EMAIL", "WHATSAPP"]);
+  });
+
+  it("sem liberação, o cliente não cadastra WhatsApp novo", async () => {
+    const { service, prisma } = servico(false);
+    prisma.destinatarioDeAviso.findMany.mockResolvedValue([]);
+    await expect(
+      service.salva("o1", [{ nome: "Ana", whatsapp: "(85) 99999-0000", eventos: ["venda"] }]),
+    ).rejects.toThrow("ainda não foi liberado");
+  });
+});

@@ -29,6 +29,7 @@ export interface SituacaoDosAvisos {
     destinatario: { nome: string } | null;
   }[];
   whatsappPronto: boolean;
+  whatsappLiberado: boolean;
   emailPronto: boolean;
   limite: number;
 }

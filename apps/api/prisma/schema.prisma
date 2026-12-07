@@ -176,6 +176,11 @@ model Organization {
    * advocacia é conversa sob sigilo. O padrão é o tráfego pago.
    */
   origemDosLeads OrigemDosLeads @default(TRAFEGO_PAGO) @map("origem_dos_leads")
+  /**
+   * A Timeless libera, cliente a cliente, os avisos pelo WhatsApp dela.
+   * Sem liberação, os avisos saem só por e-mail.
+   */
+  avisosWhatsappLiberado Boolean @default(false) @map("avisos_whatsapp_liberado")
   createdAt      DateTime       @default(now()) @map("created_at")
   updatedAt      DateTime       @updatedAt @map("updated_at")
   deletedAt      DateTime?      @map("deleted_at")
