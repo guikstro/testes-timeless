@@ -1,6 +1,8 @@
 /* eslint-disable @next/next/no-img-element -- capas e foto vêm de endereços assinados da Meta, que mudam a cada leitura. */
 import Link from "next/link";
 import { apiFetch } from "@/lib/api-client";
+import { fraseDoConteudo } from "@/lib/inicio/frase-do-conteudo";
+import { FraseDoInicio } from "../dashboard/inicio/inicio-simples";
 import { periodoContadoAteHoje } from "@/lib/periodo-global";
 import { SeletorDePeriodo } from "@/components/seletor-de-periodo";
 import { OPCOES_DO_PERIODO } from "@/lib/periodo-global-calculo";
@@ -122,6 +124,16 @@ export default async function InstagramPage({ searchParams }: { searchParams: Pr
           {perfil.erro}
         </p>
       ) : null}
+
+      <div className="-mt-4 max-w-3xl">
+        <FraseDoInicio
+          frase={fraseDoConteudo(
+            totais,
+            [...dados.publicacoes].sort((a, b) => b.conversas - a.conversas)[0] ?? null,
+            periodo.chave === "hoje" ? "hoje" : `nos últimos ${dias} dias`,
+          )}
+        />
+      </div>
 
       <section aria-label="Números do período" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         <Numero rotulo="Visualizações" valor={compacto(totais.visualizacoes)} />

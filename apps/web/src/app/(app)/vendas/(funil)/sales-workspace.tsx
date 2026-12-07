@@ -371,17 +371,19 @@ export function SalesWorkspace({
             <div className="space-y-4">
               {summary.currencies.map((c) => (
                 <div key={c.currency}>
-                  <p className="font-display text-4xl font-semibold tabular-nums tracking-tight text-ink">
-                    {money(c.revenueCents, c.currency)}
+                  {/* Uma frase, no mesmo desenho do Início: o valor em destaque dentro dela. */}
+                  <p className="max-w-3xl font-display text-3xl font-semibold leading-tight tracking-tight text-ink sm:text-4xl">
+                    Você vendeu <span className="tabular-nums text-accent">{money(c.revenueCents, c.currency)}</span>{" "}
+                    {rotuloDoPeriodo(from, to)}, em {c.confirmedSales} {c.confirmedSales === 1 ? "venda" : "vendas"}.
                   </p>
-                  <p className="mt-1.5 text-corpo text-ink-soft">
-                    {c.confirmedSales} {c.confirmedSales === 1 ? "venda confirmada" : "vendas confirmadas"}{" "}
-                    {rotuloDoPeriodo(from, to)}
-                    {c.averageTicketCents !== null ? `, ticket médio de ${money(c.averageTicketCents, c.currency)}` : ""}.
-                    {c.unknownValues > 0
-                      ? ` ${c.unknownValues} ${c.unknownValues === 1 ? "venda está sem valor" : "vendas estão sem valor"}.`
-                      : ""}
-                  </p>
+                  {c.averageTicketCents !== null || c.unknownValues > 0 ? (
+                    <p className="mt-3 text-lg text-ink-soft">
+                      {c.averageTicketCents !== null ? `Cada venda saiu, em média, por ${money(c.averageTicketCents, c.currency)}.` : ""}
+                      {c.unknownValues > 0
+                        ? ` ${c.unknownValues} ${c.unknownValues === 1 ? "venda está sem valor" : "vendas estão sem valor"}.`
+                        : ""}
+                    </p>
+                  ) : null}
                 </div>
               ))}
             </div>
