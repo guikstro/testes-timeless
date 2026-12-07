@@ -1,6 +1,9 @@
 import { apiFetch } from "@/lib/api-client";
 import { PaginaDeNotificacoes, TipoDeNotificacao } from "@/lib/notifications/tipos";
 import { NotificationsView } from "./notifications-view";
+import { sessaoAtual } from "@/lib/sessao";
+import { AvisosForaDoPainel } from "./avisos-fora-do-painel";
+import type { SituacaoDosAvisos } from "./acoes-dos-avisos";
 
 export const metadata = { title: "Notificações" };
 
@@ -30,9 +33,20 @@ export default async function NotificationsPage({
   if (tipo) busca.set("tipo", tipo);
   if (naoLidas) busca.set("naoLidas", "true");
 
-  const pagina = await apiFetch<PaginaDeNotificacoes>(
-    `/notifications${busca.toString() ? `?${busca.toString()}` : ""}`,
-  );
+  const [pagina, avisos, { capacidades }] = await Promise.all([
+    apiFetch<PaginaDeNotificacoes>(`/notifications${busca.toString() ? `?${busca.toString()}` : ""}`),
+    apiFetch<SituacaoDosAvisos>("/avisos").catch(() => null),
+    sessaoAtual(),
+  ]);
 
-  return <NotificationsView pagina={pagina} tipo={tipo} naoLidas={naoLidas} />;
+  return (
+    <NotificationsView
+      pagina={pagina}
+      tipo={tipo}
+      naoLidas={naoLidas}
+      avisos={
+        avisos ? <AvisosForaDoPainel inicial={avisos} podeMudar={capacidades.includes("settings.manage")} /> : null
+      }
+    />
+  );
 }

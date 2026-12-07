@@ -1,3 +1,4 @@
+import { MidiasDaConversaService } from "./midias-da-conversa.service";
 import { Module } from "@nestjs/common";
 import { WhatsAppConnectionsController } from "./whatsapp-connections.controller";
 import { WhatsAppConnectionsService } from "./whatsapp-connections.service";
@@ -15,7 +16,7 @@ import { NotificationsModule } from "../../notifications/notifications.module";
 @Module({
   imports: [NotificationsModule],
   controllers: [WhatsAppConnectionsController, LinkPublicoController],
-  providers: [WhatsAppConnectionsService, MotorWhatsApp, LinkDeConexaoService, RecuperaHistoricoService, FotosDoContatoService],
-  exports: [WhatsAppConnectionsService, MotorWhatsApp, LinkDeConexaoService, RecuperaHistoricoService, FotosDoContatoService],
+  providers: [WhatsAppConnectionsService, MotorWhatsApp, MidiasDaConversaService, LinkDeConexaoService, RecuperaHistoricoService, FotosDoContatoService],
+  exports: [WhatsAppConnectionsService, MotorWhatsApp, MidiasDaConversaService, LinkDeConexaoService, RecuperaHistoricoService, FotosDoContatoService],
 })
 export class WhatsAppConnectionsModule {}

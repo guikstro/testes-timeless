@@ -8,6 +8,38 @@ import { EmptyState } from "@/components/ui/state";
 import { tempoRelativo, dataCompleta } from "@/lib/relative-time";
 import { AtualizaSozinho } from "./atualiza-sozinho";
 import { ResolverErro } from "./resolver-erro";
+import { ContaParaAvisos, NumeroDosAvisos } from "./numero-dos-avisos";
+
+interface SituacaoDoNumero {
+  organizacao: {
+    id: string;
+    name: string;
+    whatsappConnection: { status: string; displayPhoneNumber: string | null } | null;
+  } | null;
+  conectado: boolean;
+}
+
+interface ContaDaLista {
+  id: string;
+  name: string;
+  whatsappConnection: { provider: string; status: string } | null;
+}
+
+/** As contas com WhatsApp pelo QR Code, as únicas que podem enviar os avisos. */
+async function numeroDosAvisos(): Promise<{ situacao: SituacaoDoNumero; contas: ContaParaAvisos[] } | null> {
+  try {
+    const [situacao, lista] = await Promise.all([
+      apiFetch<SituacaoDoNumero>("/admin/avisos"),
+      apiFetch<{ items: ContaDaLista[] }>("/admin/organizations?limit=100&offset=0"),
+    ]);
+    const contas = lista.items
+      .filter((conta) => conta.whatsappConnection?.provider === "EVOLUTION" || conta.id === situacao.organizacao?.id)
+      .map((conta) => ({ id: conta.id, nome: conta.name, conectado: conta.whatsappConnection?.status === "CONNECTED" }));
+    return { situacao, contas };
+  } catch {
+    return null;
+  }
+}
 
 export const metadata = { title: "Saúde da plataforma" };
 
@@ -82,8 +114,13 @@ const NOME_DA_FILA: Record<string, string> = {
 export default async function SaudePage() {
   let saude: Saude;
   let erros: ErroDaPlataforma[];
+  let numero: Awaited<ReturnType<typeof numeroDosAvisos>>;
   try {
-    [saude, erros] = await Promise.all([apiFetch<Saude>("/admin/saude"), apiFetch<ErroDaPlataforma[]>("/admin/erros")]);
+    [saude, erros, numero] = await Promise.all([
+      apiFetch<Saude>("/admin/saude"),
+      apiFetch<ErroDaPlataforma[]>("/admin/erros"),
+      numeroDosAvisos(),
+    ]);
   } catch (error) {
     if (error instanceof ApiRequestError && error.status === 403) {
       return (
@@ -135,6 +172,32 @@ export default async function SaudePage() {
           }
         />
       </div>
+
+      {numero ? (
+        <Card className="p-6">
+          <CardHeader
+            title="Número dos avisos"
+            description={
+              numero.situacao.organizacao
+                ? numero.situacao.conectado
+                  ? `Os avisos por WhatsApp saem pela conta ${numero.situacao.organizacao.name}${
+                      numero.situacao.organizacao.whatsappConnection?.displayPhoneNumber
+                        ? `, ${numero.situacao.organizacao.whatsappConnection.displayPhoneNumber}`
+                        : ""
+                    }.`
+                  : `A conta ${numero.situacao.organizacao.name} está escolhida, mas o WhatsApp dela não está conectado. Os avisos saem só por e-mail.`
+                : "Conecte o número da Timeless numa conta pelo QR Code e escolha essa conta aqui. Até lá, os avisos saem só por e-mail."
+            }
+            action={<Badge tone={numero.situacao.conectado ? "success" : "warning"}>{numero.situacao.conectado ? "Conectado" : "Sem WhatsApp"}</Badge>}
+            className="mb-4"
+          />
+          <NumeroDosAvisos
+            contas={numero.contas}
+            atual={numero.situacao.organizacao?.id ?? null}
+            conectado={numero.situacao.conectado}
+          />
+        </Card>
+      ) : null}
 
       <Card className="p-6">
         <CardHeader

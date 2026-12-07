@@ -1,11 +1,22 @@
-import { Injectable, Logger, OnApplicationBootstrap, OnApplicationShutdown } from "@nestjs/common";
+import { Injectable, Logger, OnApplicationBootstrap, OnApplicationShutdown, Optional } from "@nestjs/common";
 import { EventEmitter } from "events";
 import type { ConnectionState, WASocket } from "baileys";
 import * as QRCode from "qrcode";
 import { PrismaService } from "../../common/prisma/prisma.service";
 import { EncryptionService } from "../../common/encryption/encryption.service";
 import { apagaSessaoDoBanco, carregaSessaoDoBanco, instanciasComSessao } from "./sessao-no-banco";
-import { EstadoDaConexao, EventoDoMotor, eventoDeConexao, eventoDeMensagem, ehRecente, mensagensDoHistorico } from "./evento-do-motor";
+import {
+  EstadoDaConexao,
+  EventoDoMotor,
+  MidiaGuardada,
+  audioDaMensagem,
+  eventoDeConexao,
+  eventoDeMensagem,
+  ehRecente,
+  mensagensDoHistorico,
+} from "./evento-do-motor";
+import { MidiasDaConversaService, TAMANHO_MAXIMO_DA_MIDIA } from "./midias-da-conversa.service";
+import type { WAMessage } from "baileys";
 
 /** Códigos de `DisconnectReason` do Baileys usados aqui. */
 const DESCONECTADO_PELO_CELULAR = 401;
@@ -62,10 +73,13 @@ export class MotorWhatsApp implements OnApplicationBootstrap, OnApplicationShutd
   private readonly tentativas = new Map<string, number>();
   private readonly religando = new Map<string, NodeJS.Timeout>();
   private vigilancia: NodeJS.Timeout | null = null;
+  /** Por número, a fila das mensagens: o áudio baixando não deixa a seguinte passar na frente. */
+  private readonly filas = new Map<string, Promise<void>>();
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly cifra: EncryptionService,
+    @Optional() private readonly midias?: MidiasDaConversaService,
   ) {}
 
   /**
@@ -183,7 +197,10 @@ export class MotorWhatsApp implements OnApplicationBootstrap, OnApplicationShutd
       const agora = Date.now();
       for (const mensagem of messages) {
         if (type !== "notify" && !(type === "append" && ehRecente(mensagem, agora))) continue;
-        this.emite(eventoDeMensagem(instanceName, mensagem));
+        this.repassa(instanceName, mensagem, (alvo) => baileys.downloadMediaMessage(alvo, "buffer", {}, {
+          logger: LOG_SILENCIOSO as never,
+          reuploadRequest: socket.updateMediaMessage,
+        }) as Promise<Buffer>);
       }
     });
     // O histórico que o celular manda: ao parear, e quando o sistema pede
@@ -350,6 +367,51 @@ export class MotorWhatsApp implements OnApplicationBootstrap, OnApplicationShutd
       // Outra cópia da API abriu a mesma sessão (publicação em andamento):
       // espera ela terminar em vez de disputar e derrubar as duas.
       this.religaDepois(instanceName, `queda ${codigo ?? "sem código"}`, erro, codigo === SUBSTITUIDA ? 30_000 : 0);
+    }
+  }
+
+  /**
+   * Passa a mensagem adiante; se for áudio, baixa e guarda antes, para a
+   * conversa poder tocá-lo. Falhar ao baixar nunca segura a mensagem: ela
+   * segue como "[Áudio]", como antes.
+   */
+  private repassa(instanceName: string, mensagem: WAMessage, baixa: (alvo: WAMessage) => Promise<Buffer>): void {
+    const anterior = this.filas.get(instanceName) ?? Promise.resolve();
+    const proxima = anterior.then(async () => {
+      const midia = await this.guardaAudio(instanceName, mensagem, baixa);
+      this.emite(eventoDeMensagem(instanceName, mensagem, midia ? { midia } : {}));
+    });
+    this.filas.set(instanceName, proxima.catch(() => undefined));
+  }
+
+  private async guardaAudio(
+    instanceName: string,
+    mensagem: WAMessage,
+    baixa: (alvo: WAMessage) => Promise<Buffer>,
+  ): Promise<MidiaGuardada | null> {
+    const audio = audioDaMensagem(mensagem.message);
+    if (!audio || !this.midias) return null;
+    if (Number(audio.fileLength ?? 0) > TAMANHO_MAXIMO_DA_MIDIA) return null;
+    let limite: NodeJS.Timeout | undefined;
+    try {
+      const bytes = await Promise.race([
+        baixa(mensagem),
+        new Promise<never>((_, rejeita) => {
+          limite = setTimeout(() => rejeita(new Error("tempo esgotado")), 20_000);
+        }),
+      ]);
+      const nome = await this.midias.guardar(bytes, audio.mimetype);
+      const segundos = Number(audio.seconds);
+      return {
+        nome,
+        tipo: (audio.mimetype ?? "audio/ogg").split(";")[0].trim(),
+        ...(Number.isFinite(segundos) && segundos > 0 ? { segundos } : {}),
+      };
+    } catch (erro) {
+      this.logger.warn(JSON.stringify({ event: "audio_nao_baixado", instanceName, error: String(erro).slice(0, 160) }));
+      return null;
+    } finally {
+      if (limite) clearTimeout(limite);
     }
   }
 

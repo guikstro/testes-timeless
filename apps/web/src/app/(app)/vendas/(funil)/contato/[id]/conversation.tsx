@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { dataCompleta, tempoRelativo } from "@/lib/relative-time";
+import { AudioDaMensagem, AudioSemArquivo } from "@/components/contato/audio-da-mensagem";
 
 interface Message {
   id: string;
@@ -11,7 +12,13 @@ interface Message {
   timestamp: string;
   outboundStatus: "PENDING" | "SENT" | "FAILED" | null;
   sendError: string | null;
+  midiaNome?: string | null;
+  midiaSegundos?: number | null;
+  transcricao?: string | null;
 }
+
+/** O texto guardado de um áudio começa com o rótulo; o resto é a legenda, se houver. */
+const ROTULO_DO_AUDIO = "[Áudio]";
 
 /**
  * Lista de mensagens, ancorada no fim.
@@ -56,9 +63,27 @@ export function Conversation({ messages }: { messages: Message[] }) {
                     : "rounded-bl-md bg-panel-soft text-ink ring-1 ring-inset ring-line/60"
               }`}
             >
-              <p className="whitespace-pre-wrap break-words">
-                {message.text ?? "Mensagem não textual"}
-              </p>
+              {message.text?.startsWith(ROTULO_DO_AUDIO) ? (
+                <>
+                  {message.midiaNome ? (
+                    <AudioDaMensagem messageId={message.id} segundos={message.midiaSegundos ?? null} nossa={nossa && !falhou} />
+                  ) : (
+                    <AudioSemArquivo />
+                  )}
+                  {message.transcricao && message.transcricao !== "(sem fala)" ? (
+                    <p className="mt-1.5 whitespace-pre-wrap break-words text-apoio italic opacity-90">
+                      {message.transcricao}
+                    </p>
+                  ) : null}
+                  {message.text.slice(ROTULO_DO_AUDIO.length).trim() ? (
+                    <p className="mt-1 whitespace-pre-wrap break-words">{message.text.slice(ROTULO_DO_AUDIO.length).trim()}</p>
+                  ) : null}
+                </>
+              ) : (
+                <p className="whitespace-pre-wrap break-words">
+                  {message.text ?? "Mensagem não textual"}
+                </p>
+              )}
               {/*
                 O carimbo de hora não usa opacidade sobre o acento: texto de
                 onze pixels a oitenta por cento cai abaixo do contraste mínimo,

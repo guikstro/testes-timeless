@@ -37,6 +37,7 @@ import { OrigemDaRequisicaoMiddleware } from "./auditoria/contexto-da-requisicao
 import { GoogleConversionsModule } from "./integrations/google/google-conversions.module";
 import { PerfilDaEmpresaModule } from "./integrations/perfil-da-empresa/perfil-da-empresa.module";
 import { WorkerModule } from "./worker/worker.module";
+import { AvisosModule } from "./avisos/avisos.module";
 import { SalesModule } from "./sales/sales.module";
 import { CrmModule } from "./integrations/crm/crm.module";
 import { LeituraDasConversasModule } from "./leitura-das-conversas/leitura-das-conversas.module";
@@ -86,6 +87,7 @@ import { ObservabilidadeModule } from "./observabilidade/observabilidade.module"
     PerfilDaEmpresaModule,
     TelemetriaModule,
     WorkerModule,
+    AvisosModule,
     SalesModule,
     ObservabilidadeModule,
   ],

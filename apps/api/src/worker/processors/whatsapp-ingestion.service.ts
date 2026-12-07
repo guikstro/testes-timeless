@@ -28,6 +28,12 @@ export function textoGuardado(job: WhatsAppInboundMessageJob): string | undefine
   return job.text ? `${rotulo} ${job.text}` : rotulo;
 }
 
+/** As colunas do áudio guardado, quando a mensagem traz um. */
+export function camposDaMidia(job: WhatsAppInboundMessageJob): { midiaNome?: string; midiaTipo?: string; midiaSegundos?: number } {
+  if (!job.midia) return {};
+  return { midiaNome: job.midia.nome, midiaTipo: job.midia.tipo, ...(job.midia.segundos ? { midiaSegundos: job.midia.segundos } : {}) };
+}
+
 function recorta(texto: string | undefined): string | undefined {
   if (!texto) return undefined;
   const limpo = texto.replace(/\s+/g, " ").trim();
@@ -279,6 +285,7 @@ export class WhatsAppIngestionService {
           source: "WHATSAPP_DEVICE",
           type: job.type === "text" ? "TEXT" : "OTHER",
           text: textoGuardado(job),
+          ...camposDaMidia(job),
           timestamp: occurredAt,
         },
       });
@@ -668,6 +675,7 @@ export class WhatsAppIngestionService {
           direction: "INBOUND",
           type: job.type === "text" ? "TEXT" : "OTHER",
           text: textoGuardado(job),
+          ...camposDaMidia(job),
           timestamp: occurredAt,
         },
       });

@@ -1,4 +1,4 @@
-import { leiturasValidas, proximaEtapa, textoDaConversa } from "./leitura";
+import { leiturasValidas, proximaEtapa, textoDaConversa, transcricoesValidas } from "./leitura";
 
 describe("leitura das conversas", () => {
   const ids = new Set(["a", "b"]);
@@ -46,5 +46,27 @@ describe("leitura das conversas", () => {
     expect(texto).not.toContain("mensagem 0 ");
     expect(texto).toMatch(/EQUIPE .*mensagem 49/);
     expect(texto.length).toBeLessThan(2600);
+  });
+});
+
+describe("áudios na leitura", () => {
+  const em = new Date("2026-12-07T10:00:00Z");
+  it("usa a transcrição no lugar do rótulo e marca o áudio por ouvir", () => {
+    const texto = textoDaConversa({
+      id: "a",
+      nome: "Ana",
+      etapa: "NEW",
+      mensagens: [
+        { id: "m1", direcao: "INBOUND", texto: "[Áudio]", em, transcricao: "quero saber o preço" },
+        { id: "m2", direcao: "INBOUND", texto: "[Áudio]", em, audioPendente: true },
+      ],
+    });
+    expect(texto).toContain("[Áudio] quero saber o preço");
+    expect(texto).toContain("[Áudio audio=m2]");
+  });
+
+  it("aceita só transcrições de áudios anexados", () => {
+    const json = JSON.stringify({ leituras: [], transcricoes: [{ audio: "m2", texto: " oi,  tudo bem " }, { audio: "x", texto: "intruso" }] });
+    expect(transcricoesValidas(json, new Set(["m2"]))).toEqual([{ audio: "m2", texto: "oi, tudo bem" }]);
   });
 });

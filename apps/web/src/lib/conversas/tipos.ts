@@ -83,6 +83,11 @@ export interface MensagemDaFicha {
   timestamp: string;
   outboundStatus: "PENDING" | "SENT" | "FAILED" | null;
   sendError: string | null;
+  /** Presente quando o áudio foi guardado; toca por `/api/midia/:id`. */
+  midiaNome?: string | null;
+  midiaSegundos?: number | null;
+  /** O que foi dito no áudio, escrito pela IA. */
+  transcricao?: string | null;
 }
 
 /**

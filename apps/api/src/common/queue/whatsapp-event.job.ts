@@ -55,4 +55,6 @@ export interface WhatsAppInboundMessageJob {
   lid?: string;
   /** Veio do histórico pedido ao celular: só completa conversas que já existem, sem avisos. */
   historico?: boolean;
+  /** O áudio já guardado pelo motor (bucket `midias`), para a conversa tocar. */
+  midia?: { nome: string; tipo: string; segundos?: number };
 }

@@ -97,6 +97,13 @@ export class NotificationsService implements OnModuleDestroy {
    * ainda aparece no sino quando a pessoa abrir a tela. Ao contrário, um
    * aviso publicado e não gravado some para sempre de quem estava offline.
    */
+  private readonly ouvintes: ((evento: NotificationEvent) => Promise<void>)[] = [];
+
+  /** Quem mais quer saber de cada aviso (ex.: os avisos por e-mail e WhatsApp do cliente). */
+  aoNotificar(ouvinte: (evento: NotificationEvent) => Promise<void>): void {
+    this.ouvintes.push(ouvinte);
+  }
+
   async notificar(evento: Omit<NotificationEvent, "timestamp"> & { timestamp?: string }): Promise<void> {
     const completo: NotificationEvent = { ...evento, timestamp: evento.timestamp ?? new Date().toISOString() };
 
@@ -122,6 +129,13 @@ export class NotificationsService implements OnModuleDestroy {
       this.logger.error(JSON.stringify({ event: "webhook_do_crm_erro", error: erro.message })),
     );
     void this.avisoPorEmail(completo);
+    // Avisos fora do painel (Fase 6A): o módulo deles se inscreve aqui, para
+    // não haver importação circular com o WhatsApp.
+    for (const ouvinte of this.ouvintes) {
+      void ouvinte(completo).catch((erro: Error) =>
+        this.logger.error(JSON.stringify({ event: "ouvinte_do_aviso_erro", error: erro.message })),
+      );
+    }
 
     if (this.push && TIPOS_COM_PUSH.has(completo.type)) {
       await this.push.enviarParaOrganizacao(

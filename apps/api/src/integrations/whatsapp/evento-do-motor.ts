@@ -20,7 +20,7 @@ export function eventoDeConexao(instanceName: string, state: EstadoDaConexao): E
 export function eventoDeMensagem(
   instanceName: string,
   mensagem: WAMessage,
-  opcoes: { historico?: boolean } = {},
+  opcoes: { historico?: boolean; midia?: MidiaGuardada } = {},
 ): EventoDoMotor {
   return {
     event: "messages.upsert",
@@ -28,6 +28,7 @@ export function eventoDeMensagem(
     data: {
       ...mensagem,
       ...(opcoes.historico ? { historico: true } : {}),
+      ...(opcoes.midia ? { midia: opcoes.midia } : {}),
       // `lid` guarda o identificador original quando o contato é LID: o
       // telefone sai no `remoteJid`, mas a resposta que a equipe dá pelo
       // celular só traz o LID, e é por ele que ela encontra o lead.
@@ -119,4 +120,30 @@ function segundos(timestamp: WAMessage["messageTimestamp"]): number {
 function contextoDoAnuncio(mensagem: WAMessage): unknown {
   const partes = Object.values(mensagem.message ?? {}) as Array<{ contextInfo?: unknown } | null>;
   return partes.find((parte) => parte && typeof parte === "object" && parte.contextInfo)?.contextInfo;
+}
+
+/** O áudio já guardado no armazenamento, que segue junto da mensagem até a ingestão. */
+export interface MidiaGuardada {
+  nome: string;
+  tipo: string;
+  segundos?: number;
+}
+
+const ENVELOPES_DO_AUDIO = ["ephemeralMessage", "viewOnceMessage", "viewOnceMessageV2", "viewOnceMessageV2Extension"];
+
+/**
+ * A parte de áudio da mensagem (nota de voz ou arquivo de áudio), já fora dos
+ * envelopes de mensagem temporária e de visualização única. `null` quando não é áudio.
+ */
+export function audioDaMensagem(
+  conteudo: unknown,
+): { mimetype?: string | null; seconds?: number | null; fileLength?: unknown } | null {
+  let atual = conteudo as Record<string, unknown> | null | undefined;
+  for (let i = 0; i < 4 && atual; i++) {
+    const chave = ENVELOPES_DO_AUDIO.find((nome) => typeof atual?.[nome] === "object" && atual?.[nome] !== null);
+    if (!chave) break;
+    atual = (atual[chave] as { message?: Record<string, unknown> }).message;
+  }
+  const audio = atual?.audioMessage;
+  return audio && typeof audio === "object" ? (audio as { mimetype?: string | null; seconds?: number | null; fileLength?: unknown }) : null;
 }
