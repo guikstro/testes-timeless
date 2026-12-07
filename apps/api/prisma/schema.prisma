@@ -782,6 +782,10 @@ model Message {
   timestamp      DateTime
   outboundStatus OutboundStatus?  @map("outbound_status")
   sendError      String?          @map("send_error")
+  /// Arquivo do áudio no armazenamento (bucket privado `midias`). Só áudio, por ora.
+  midiaNome      String?          @map("midia_nome")
+  midiaTipo      String?          @map("midia_tipo")
+  midiaSegundos  Int?             @map("midia_segundos")
   createdAt      DateTime         @default(now()) @map("created_at")
 
   conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)

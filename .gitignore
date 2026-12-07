@@ -13,3 +13,6 @@ apps/api/prisma/dev.db
 
 # Segredos de produção
 deploy/.env.prod
+
+# Arquivos gravados pela API sem Supabase (máquina local): logos, fotos e áudios.
+apps/api/uploads/

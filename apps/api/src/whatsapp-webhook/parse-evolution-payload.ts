@@ -10,6 +10,7 @@ interface RawEvolutionPayload {
   instance?: string;
   data?: {
     historico?: boolean;
+    midia?: { nome?: unknown; tipo?: unknown; segundos?: unknown };
     key?: { remoteJid?: string; remoteJidAlt?: string; lid?: string; fromMe?: boolean; id?: string };
     pushName?: string;
     messageTimestamp?: number | string;
@@ -151,6 +152,7 @@ export function parseEvolutionPayload(payload: unknown): ParsedEvolution {
   if (!Number.isFinite(timestampSeconds) || timestampSeconds <= 0) return null;
 
   const ctwaClid = data?.contextInfo?.ctwaClid;
+  const midia = midiaValida(data?.midia, mediaKind);
 
   return {
     kind: "message",
@@ -167,6 +169,7 @@ export function parseEvolutionPayload(payload: unknown): ParsedEvolution {
       ...(fromMe ? { fromMe: true } : {}),
       ...(lid ? { lid } : {}),
       ...(data?.historico === true ? { historico: true } : {}),
+      ...(midia ? { midia } : {}),
       referral: ctwaClid && !fromMe
         ? {
             ctwaClid,
@@ -177,4 +180,16 @@ export function parseEvolutionPayload(payload: unknown): ParsedEvolution {
         : undefined,
     },
   };
+}
+
+/** Só o que o motor guardou: nome no formato sorteado e áudio. Qualquer outra coisa é descartada. */
+function midiaValida(
+  midia: { nome?: unknown; tipo?: unknown; segundos?: unknown } | undefined,
+  mediaKind: MediaKind | undefined,
+): { nome: string; tipo: string; segundos?: number } | undefined {
+  if (mediaKind !== "audio" || !midia) return undefined;
+  if (typeof midia.nome !== "string" || !/^[a-f0-9]{32}\.(ogg|mp3|m4a|aac|amr|webm)$/.test(midia.nome)) return undefined;
+  const tipo = typeof midia.tipo === "string" && midia.tipo.startsWith("audio/") ? midia.tipo : "audio/ogg";
+  const segundos = Number(midia.segundos);
+  return { nome: midia.nome, tipo, ...(Number.isFinite(segundos) && segundos > 0 ? { segundos: Math.round(segundos) } : {}) };
 }
