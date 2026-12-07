@@ -6,6 +6,7 @@ import { sessaoAtual } from "@/lib/sessao";
 import { COR_DA_MARCA, LogoCrm, LogoGoogleAds, LogoMeta, LogoWhatsApp } from "./logos";
 import { Cartao, Tom } from "./integration-card";
 import { fraseDasConexoes } from "./frase-das-conexoes";
+import { conexoesEmBreve } from "./em-breve";
 
 export const metadata = { title: "Conexões" };
 
@@ -159,6 +160,26 @@ export default async function IntegrationsPage() {
           <span className="shrink-0 text-corpo font-medium text-accent">Configurar</span>
         </Link>
       ) : null}
+
+      {/*
+        O que ainda não dá para ligar. Lista simples, sem cartão nem botão:
+        nada aqui é clicável, e um cartão igual aos de cima prometeria uma
+        conexão que não existe.
+      */}
+      <section aria-labelledby="em-breve" className="mt-12 border-t border-line/60 pt-6">
+        <h2 id="em-breve" className="font-display text-destaque font-semibold tracking-tight text-ink">
+          Em breve
+        </h2>
+        <p className="mt-1 text-apoio text-ink-mute">Conexões que a Timeless está preparando. Nada para configurar por enquanto.</p>
+        <dl className="mt-5 grid grid-cols-1 gap-x-10 gap-y-4 sm:grid-cols-2">
+          {conexoesEmBreve(comLeads).map((c) => (
+            <div key={c.nome}>
+              <dt className="text-corpo font-medium text-ink-soft">{c.nome}</dt>
+              <dd className="mt-0.5 text-apoio text-ink-mute">{c.oQueFaz}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
     </div>
   );
 }
