@@ -5,6 +5,7 @@ import { tempoRelativo } from "@/lib/relative-time";
 import { sessaoAtual } from "@/lib/sessao";
 import { COR_DA_MARCA, LogoCrm, LogoGoogleAds, LogoMeta, LogoWhatsApp } from "./logos";
 import { Cartao, Tom } from "./integration-card";
+import { fraseDasConexoes } from "./frase-das-conexoes";
 
 export const metadata = { title: "Conexões" };
 
@@ -67,9 +68,27 @@ export default async function IntegrationsPage() {
     />
   );
 
+  // A frase do topo, no padrão do Início: o que pede atenção vem primeiro.
+  const resumo = fraseDasConexoes([
+    ...(comLeads ? [{ nome: "WhatsApp", tom: estadoDoWhatsApp(whatsapp).tom }] : []),
+    { nome: "Meta Ads", tom: estadoDoMeta(meta).tom },
+    { nome: "Google Ads", tom: estadoDoGoogle(campanhasDoGoogle).tom },
+    ...(comLeads ? [{ nome: "CRM", tom: estadoDoCrm(crm).tom }] : []),
+  ]);
+
   return (
     <div className="mx-auto max-w-5xl">
-      <h1 className="mb-6 font-display text-2xl font-semibold tracking-tight text-ink">Conexões</h1>
+      <h1 className="font-display text-2xl font-semibold tracking-tight text-ink">Conexões</h1>
+      <section className="mb-8 mt-4 max-w-3xl">
+        <p
+          className={`font-display text-3xl font-semibold leading-tight tracking-tight sm:text-4xl ${
+            resumo.alerta ? "text-danger" : "text-ink"
+          }`}
+        >
+          {resumo.frase}
+        </p>
+        {resumo.apoio ? <p className="mt-3 text-lg text-ink-soft">{resumo.apoio}</p> : null}
+      </section>
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
         {comLeads ? (
