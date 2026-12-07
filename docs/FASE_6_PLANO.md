@@ -107,3 +107,46 @@ Cada parte tem plano, OK e "pode subir" separados, como nas fases anteriores.
 - **Instagram:** liberar a integração com a Meta para as métricas do
   acompanhamento (exceção à regra "Meta fora do escopo", só para isso).
 - **Começo:** pelo desenho do Início (6C), com duas versões para ele escolher.
+
+## 7. Plano da 6A: avisos por cliente (07/12/2026, para aprovação)
+
+### O que o cliente vê
+Em **Ajustes > Notificações**, um bloco "Avisos fora do painel":
+- **Quem recebe:** até 5 pessoas, cada uma com nome, e-mail e/ou WhatsApp, e um
+  botão "Enviar teste" ao lado.
+- **Quando avisar** (cada pessoa escolhe):
+  - Contato novo, com nome, telefone, de onde veio (campanha, anúncio, termo) e o link da conversa.
+  - Contato esperando resposta há mais de X minutos (15, 30, 60; padrão 30).
+  - Reunião marcada.
+  - Venda provável vista pela IA (para confirmar) e venda confirmada.
+  - WhatsApp do cliente desconectado.
+- **Horário de silêncio** para o WhatsApp (padrão 22h às 7h): o que chegar
+  nesse horário vai num resumo às 7h. O e-mail sai na hora.
+- **Sem enxurrada:** um aviso por contato e por tipo; mais de 5 contatos novos
+  em 10 minutos viram um aviso só, com a lista.
+
+### Como sai
+- **WhatsApp:** pelo número da Timeless, numa conexão só para avisos, ligada
+  em Admin pela equipe (QR Code, igual ao do cliente). Nenhuma conexão de
+  cliente é usada nem mexida. Mensagem curta, sem emoji, por exemplo:
+  "Timeless | Quezado: novo contato, Maria Souza (85) 9xxxx, veio do anúncio
+  Divórcio Fortaleza. Abrir: <link>".
+- **E-mail:** pelo SMTP que já existe no código (`EMAIL_TRANSPORTE=smtp`).
+  Custo zero com uma conta Gmail da Timeless e senha de app (até 500 por dia),
+  sem precisar de domínio. Com domínio próprio, dá para trocar pelo Resend depois.
+- Cada envio fica registrado (enviado, falhou, tentou de novo) e aparece na tela,
+  como no CRM.
+
+### Técnica
+- Tabelas novas `destinatarios_de_aviso` e `avisos_enviados` (migration com `down.sql`).
+- O aviso de "esperando resposta" ganha uma verificação a cada 5 minutos.
+- Os avisos de hoje para a lista única `AVISO_EMAIL_PARA` continuam para a equipe Timeless.
+- Variáveis novas no `.env.example`: `AVISOS_WHATSAPP_INSTANCIA` (nome da conexão de avisos).
+
+### O que depende do Guilherme
+1. Um número de WhatsApp da Timeless só para avisos (um chip à parte é o mais
+   seguro: se o WhatsApp restringir o número por envio automático, não afeta o
+   número principal). A conexão é feita por ele, lendo o QR Code no Admin.
+2. Uma conta Gmail da Timeless com verificação em duas etapas e uma senha de
+   app, colada por ele no Render.
+3. Nenhum aviso sai para cliente antes de ele cadastrar as pessoas e mandar o teste.
