@@ -110,7 +110,7 @@ export class WebhookDoCrmService {
     await this.envia(webhook.id, webhook.url, this.cifra.decrypt(webhook.segredoCifrado), { evento, enviadoEm: new Date().toISOString(), contato });
   }
 
-  private async contato(organizationId: string, leadId: string, mensagem: string | null): Promise<ContatoParaOCrm | null> {
+  async contato(organizationId: string, leadId: string, mensagem: string | null): Promise<ContatoParaOCrm | null> {
     const lead = await this.prisma.lead.findFirst({
       where: { id: leadId, organizationId },
       include: { attribution: { include: { trackingClick: true } } },

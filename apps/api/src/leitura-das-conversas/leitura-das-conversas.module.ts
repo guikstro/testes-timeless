@@ -1,3 +1,4 @@
+import { AvisosModule } from "../avisos/avisos.module";
 import { WhatsAppConnectionsModule } from "../integrations/whatsapp/whatsapp-connections.module";
 import { Module } from "@nestjs/common";
 import { IaModule } from "../ia/ia.module";
@@ -9,7 +10,7 @@ import { LeituraDasConversasService } from "./leitura-das-conversas.service";
 
 /** A IA lendo as conversas para o Kanban (Fase 6C, no lugar da 5B). */
 @Module({
-  imports: [IaModule, SalesModule, ConversionEventsModule, NotificationsModule, WhatsAppConnectionsModule],
+  imports: [IaModule, SalesModule, ConversionEventsModule, NotificationsModule, WhatsAppConnectionsModule, AvisosModule],
   controllers: [LeituraDasConversasController],
   providers: [LeituraDasConversasService],
 })

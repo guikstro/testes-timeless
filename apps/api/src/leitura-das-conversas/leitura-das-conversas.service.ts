@@ -7,6 +7,7 @@ import { SalesService } from "../sales/sales.service";
 import { ConversionEventsService } from "../integrations/meta/conversion-events.service";
 import { NotificationsService } from "../notifications/notifications.service";
 import { MidiasDaConversaService } from "../integrations/whatsapp/midias-da-conversa.service";
+import { AvisosService } from "../avisos/avisos.service";
 import { ANUNCIO_POR_ESTAGIO } from "../notifications/notification-event";
 import {
   ConversaParaLer,
@@ -59,6 +60,7 @@ export class LeituraDasConversasService implements OnApplicationBootstrap, OnApp
     private readonly conversoes: ConversionEventsService,
     private readonly avisos: NotificationsService,
     @Optional() private readonly midias?: MidiasDaConversaService,
+    @Optional() private readonly avisosDeFora?: AvisosService,
   ) {}
 
   onApplicationBootstrap(): void {
@@ -355,6 +357,7 @@ export class LeituraDasConversasService implements OnApplicationBootstrap, OnApp
       occurredAt: lidaAte,
       payload: { reason: `Leitura da IA: ${leitura.resumo}`, ia: true },
     });
+    void this.avisosDeFora?.vendaProvavel(organizationId, leadId).catch(() => undefined);
     return true;
   }
 }

@@ -208,6 +208,8 @@ model Organization {
   iaUsos               IaUso[]
   leiturasDaConversa   LeituraDaConversa[]
   webhookDoCrm         WebhookDoCrm?
+  destinatariosDeAviso DestinatarioDeAviso[]
+  avisosEnviados       AvisoEnviado[]
   iaRespostas          IaRespostaGuardada[]
   /**
    * Estas duas guardavam `organization_id` como coluna solta, sem chave
@@ -2284,4 +2286,66 @@ model WebhookDoCrm {
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@map("webhooks_do_crm")
+}
+
+/// Quem recebe os avisos fora do painel (e-mail e WhatsApp), por cliente. Fase 6A.
+model DestinatarioDeAviso {
+  id             String   @id @default(uuid())
+  organizationId String   @map("organization_id")
+  nome           String
+  email          String?
+  /// Só dígitos, com DDI (ex.: 5585999990000).
+  whatsapp       String?
+  /// contato_novo, esperando, reuniao, venda_provavel, venda, whatsapp_caiu
+  eventos        String[]
+  /// Minutos sem resposta para o aviso "esperando".
+  esperaMinutos  Int      @default(30) @map("espera_minutos")
+  ativo          Boolean  @default(true)
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  organization Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  avisos       AvisoEnviado[]
+
+  @@index([organizationId])
+  @@map("destinatarios_de_aviso")
+}
+
+/// Cada aviso que saiu, falhou ou espera a hora (silêncio da noite, agrupamento).
+model AvisoEnviado {
+  id             String    @id @default(uuid())
+  organizationId String    @map("organization_id")
+  destinatarioId String?   @map("destinatario_id")
+  /// EMAIL ou WHATSAPP
+  canal          String
+  tipo           String
+  leadId         String?   @map("lead_id")
+  /// Uma por aviso: impede o mesmo aviso duas vezes.
+  chave          String    @unique
+  /// PENDENTE, ENVIADO, FALHOU, AGRUPADO
+  situacao       String
+  texto          String
+  assunto        String?
+  erro           String?
+  tentativas     Int       @default(0)
+  enviarEm       DateTime  @default(now()) @map("enviar_em")
+  enviadoEm      DateTime? @map("enviado_em")
+  createdAt      DateTime  @default(now()) @map("created_at")
+
+  organization Organization         @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  destinatario DestinatarioDeAviso? @relation(fields: [destinatarioId], references: [id], onDelete: SetNull)
+
+  @@index([situacao, enviarEm])
+  @@index([organizationId, createdAt])
+  @@map("avisos_enviados")
+}
+
+/// Ajustes da plataforma inteira, numa linha só (id = 1).
+model ConfiguracaoDaPlataforma {
+  id                   Int      @id @default(1)
+  /// A organização cujo WhatsApp conectado envia os avisos (o número da Timeless).
+  avisosOrganizationId String?  @map("avisos_organization_id")
+  updatedAt            DateTime @updatedAt @map("updated_at")
+
+  @@map("configuracao_da_plataforma")
 }

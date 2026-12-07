@@ -16,6 +16,7 @@ const SEM_CAPACIDADE_DE_PROPOSITO: Record<string, string> = {
   SessoesController: "as sessões de quem está logado",
   NotificationsController: "as notificações de quem está logado",
   AdminController: "administração da plataforma, conferida pelo PlatformAdminGuard",
+  AdminAvisosController: "número dos avisos de toda a plataforma, conferido pelo PlatformAdminGuard",
   SaudeDaPlataformaController: "saúde da plataforma, conferida pelo PlatformAdminGuard",
   PerfilDaEmpresaController: "Perfil da Empresa no Google, só da equipe, conferido pelo PlatformAdminGuard",
 };
