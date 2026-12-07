@@ -23,10 +23,13 @@ Backend/API (NestJS)
         Processing          CAPI             Engine
 ```
 
-Este documento descreve tanto o que **já está implementado** (Fase 1) quanto
-o que está **planejado** para as fases seguintes, deixando explícito qual é
-qual — nada abaixo descreve comportamento que ainda não existe como se já
-existisse.
+Este documento descreve o que **já está implementado** e deixa explícito o
+que ainda não existe. Atualizado em 07/12/2026, ao fim da reestruturação do
+painel (fases 1 a 6, ver [`reestruturacao/PASSAGEM.md`](reestruturacao/PASSAGEM.md)).
+
+Em produção: painel na Vercel, API e worker no Render, Postgres e Storage no
+Supabase. A Meta (Conversions API e sincronização de anúncios) continua fora
+do escopo deste repositório.
 
 ## Implementado (Fase 1 — Fundação)
 
@@ -63,22 +66,59 @@ existisse.
   `worker` (ainda sem processors registrados) e o frontend — os quatro
   descritos no escopo mínimo de ambiente de desenvolvimento.
 
-## Planejado (fases seguintes)
+## Implementado depois da fundação
 
-- **Fase 2 — Tracking**: `TrackingLink`, redirecionamento com registro de
-  `TrackingClick`, captura de UTMs/`fbclid`/`ctwa_clid`/IDs de campanha.
-- **Fase 3 — WhatsApp**: abstração `WhatsAppProvider` (Cloud API oficial
-  e/ou QR Code, com riscos documentados), ingestão idempotente de eventos via
-  fila, normalização de telefone, criação/atualização de `Lead`.
-- **Fase 4 — Atribuição**: `AttributionEngine` isolado, com regras de
-  precedência auditáveis (documentadas em `docs/ATTRIBUTION.md` quando
-  implementado).
-- **Fase 5 — Qualificação e venda**: classificador de mensagens
-  (`ConversationClassifier`), detecção de venda, ajustes manuais auditados.
-- **Fases 6-7 — Meta Ads e Conversions API**: sincronização de
-  campanhas/conjuntos/anúncios/investimento e envio idempotente de eventos
-  (Lead/QualifiedLead/Purchase) com `event_id`, retry e deduplicação.
-- **Fase 8+ — Analytics, Leads, Links, Webhooks, exportação, hardening.**
+Módulos da API em `apps/api/src/`, agrupados pelo que fazem:
+
+- **Rastreamento e atribuição**: `tracking-links` e `tracking` (links com
+  registro de clique, UTMs, `fbclid`, `gclid`, `ctwa_clid`), `attribution`
+  (regras de precedência, ver [`ATTRIBUTION.md`](ATTRIBUTION.md)),
+  `campaigns` e `budgets` (investimento por campanha).
+- **WhatsApp**: `integrations/whatsapp` conecta por QR Code (Baileys) com a
+  sessão guardada no banco; `whatsapp-webhook` recebe eventos de forma
+  idempotente; o `worker` processa a fila. Fotos (3 dias) e áudios ficam no
+  bucket `midias` do Supabase. Nenhuma rotina desconecta o número de um
+  cliente.
+- **Contatos e vendas**: `leads`, `conversations` (Kanban e gaveta da
+  conversa), `sales` (vendas confirmadas e vendas "a confirmar" sugeridas
+  pela IA), `classification` (regras de etapa) e o webhook de saída para
+  o CRM do cliente, assinado com HMAC.
+- **Camada única de métricas**: `metricas` (detalhes na seção abaixo). As
+  telas antigas de `analytics` devolvem o mesmo pacote.
+- **IA (Gemini)**: `ia` (chat, análises e cota por organização, modelo em
+  `GEMINI_MODELO`), `assistente` (busca e resumo do painel) e
+  `leitura-das-conversas`, que lê as conversas a cada `IA_LEITURA_A_CADA_MIN`
+  minutos, transcreve até 6 áudios por leitura e move cards só para a frente
+  com certeza mínima de 0,75. A IA nunca marca um contato como cliente: a
+  venda sugerida entra como "a confirmar".
+- **Avisos**: `avisos` e `notifications` enviam por e-mail (SMTP) e pelo
+  WhatsApp de uma conta escolhida pela equipe Timeless na Saúde. Até 5
+  pessoas por cliente, espera de 15, 30 ou 60 minutos e silêncio das 22h às
+  7h com resumo de manhã.
+- **Acesso do cliente**: o papel `CLIENTE` (em `MembershipRole`) só lê. O
+  módulo `acompanhamento` mostra as trilhas Tráfego, Site e Instagram.
+  `presenca-local` atende negócios sem WhatsApp medido.
+- **Operação da Timeless**: `admin` (lista de clientes, visita à conta,
+  operadores com `PlatformRole` SUPPORT ou ADMIN e segundo fator),
+  `auditoria`, `observabilidade`, `telemetria` e `health`
+  (`/health/versao` informa o commit publicado).
+
+### Visita à conta do cliente e troca de cliente
+
+`PlatformAdminGuard` recusa sessões de visita, então uma visita nunca chama
+rotas de administração com o token do cliente. Ao entrar como um cliente, o
+painel guarda o refresh token da Timeless no cookie `httpOnly`
+`admin_refresh_token`. "Trocar de cliente" (`/api/auth/clientes-da-visita` e
+`/api/auth/trocar-cliente`) e "Sair do cliente" reabrem a sessão da Timeless
+com esse cookie, fazem a chamada de administração e encerram a sessão de
+visita anterior, que fica registrada como `IMPERSONATION_ENDED` na auditoria.
+
+### Google Ads
+
+O acesso à API existe (OAuth do projeto `timeless-painel`, variáveis
+`GOOGLE_ADS_*` no `.env.example` e no Render), mas nenhum código usa ainda.
+Pausar e ativar campanha foi adiado; falta vincular as contas dos clientes à
+conta administradora.
 
 ## Decisões técnicas registradas
 
@@ -123,11 +163,15 @@ existisse.
 
 ## Pendências conhecidas
 
-- Segundo fator na entrada — hoje a conta é protegida só por senha. Com o
-  envio de e-mail funcionando, um código por e-mail já seria viável.
+- Segundo fator só é exigido dos operadores da Timeless; contas de clientes
+  entram com senha.
 - Credenciais Meta (App ID/secret, token de sistema, ad account, pixel) e
-  WhatsApp (Cloud API token, phone number id, verify token) — já existem
-  como variáveis em `.env.example`, mas nenhuma integração ainda as consome.
+  WhatsApp Cloud API existem em `.env.example`, mas a integração com a Meta
+  está fora do escopo e nada as consome.
+- Google Ads: código de pausar e ativar campanha ainda não escrito (ver
+  acima).
+- Duas suítes da API dependem de um Redis local (`redis-throttler.storage`
+  e `notifications.integration`) e travam quando ele não está no ar.
 
 ## Envio de e-mail
 
