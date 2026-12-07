@@ -18,9 +18,14 @@ const ORDEM: Record<LeadStatus, number> = { NEW: 0, IN_PROGRESS: 1, QUALIFIED: 2
 export const CERTEZA_PARA_MOVER = 0.75;
 
 export interface MensagemParaLer {
+  id?: string;
   direcao: "INBOUND" | "OUTBOUND";
   texto: string | null;
   em: Date;
+  /** Já transcrito numa leitura anterior. */
+  transcricao?: string | null;
+  /** Áudio guardado e ainda sem transcrição: vai anexado ao pedido. */
+  audioPendente?: boolean;
 }
 
 export interface ConversaParaLer {
@@ -63,6 +68,15 @@ export const ESQUEMA_DA_LEITURA_DAS_CONVERSAS = {
         required: ["id", "resumo", "temperatura", "etapa", "certeza", "vendaProvavel"],
       },
     },
+    transcricoes: {
+      type: "array",
+      description: "Uma por áudio anexado, com o que foi dito, palavra por palavra.",
+      items: {
+        type: "object",
+        properties: { audio: { type: "string" }, texto: { type: "string" } },
+        required: ["audio", "texto"],
+      },
+    },
   },
   required: ["leituras"],
 };
@@ -76,6 +90,8 @@ export function instrucaoDaLeitura(negocio: string | null): string {
     "MEETING_SCHEDULED (horário, consulta ou visita combinados), WON (pagou ou fechou). " +
     "Mensagens marcadas EQUIPE são do negócio; CONTATO, da pessoa. Uma promessa da equipe não prova venda. " +
     "Português do Brasil, frases curtas, sem emoji, sem exclamação. Não invente nada que não esteja na conversa. " +
+    "Áudios marcados [Áudio audio=ID] vêm anexados depois das conversas: transcreva cada um em transcricoes, " +
+    "com o que a pessoa disse, e use o conteúdo deles na leitura. Áudio sem fala vira texto vazio. " +
     REGRA_DE_PLURAL
   );
 }
@@ -88,13 +104,37 @@ export function textoDaConversa(conversa: ConversaParaLer): string {
   const linhas: string[] = [];
   let tamanho = 0;
   for (const m of [...conversa.mensagens].slice(-MAX_MENSAGENS).reverse()) {
-    const texto = (m.texto ?? "[mídia]").replace(/\s+/g, " ").trim().slice(0, 400);
+    const texto = textoDaMensagem(m).replace(/\s+/g, " ").trim().slice(0, 400);
     const linha = `${m.direcao === "OUTBOUND" ? "EQUIPE" : "CONTATO"} ${m.em.toISOString().slice(0, 16).replace("T", " ")}: ${texto}`;
     if (tamanho + linha.length > MAX_CARACTERES) break;
     linhas.unshift(linha);
     tamanho += linha.length;
   }
   return `### Conversa id=${conversa.id} nome=${conversa.nome ?? "sem nome"} etapa atual=${conversa.etapa}\n${linhas.join("\n")}`;
+}
+
+/** A transcrição entra no lugar do rótulo; o áudio por transcrever leva o id para a IA ligar ao anexo. */
+function textoDaMensagem(m: MensagemParaLer): string {
+  if (m.transcricao) return `[Áudio] ${m.transcricao}`;
+  if (m.audioPendente && m.id) return `[Áudio audio=${m.id}]`;
+  return m.texto ?? "[mídia]";
+}
+
+/** As transcrições devolvidas pela IA, só dos áudios que foram anexados. */
+export function transcricoesValidas(texto: string, ids: Set<string>): { audio: string; texto: string }[] {
+  let lido: { transcricoes?: unknown };
+  try {
+    lido = JSON.parse(texto) as { transcricoes?: unknown };
+  } catch {
+    return [];
+  }
+  if (!Array.isArray(lido.transcricoes)) return [];
+  const saida = new Map<string, string>();
+  for (const bruto of lido.transcricoes as { audio?: unknown; texto?: unknown }[]) {
+    if (typeof bruto?.audio !== "string" || !ids.has(bruto.audio) || typeof bruto.texto !== "string") continue;
+    saida.set(bruto.audio, bruto.texto.replace(/\s+/g, " ").trim().slice(0, 4000));
+  }
+  return [...saida].map(([audio, t]) => ({ audio, texto: t }));
 }
 
 const limpa = (texto: unknown, max: number): string | null => {

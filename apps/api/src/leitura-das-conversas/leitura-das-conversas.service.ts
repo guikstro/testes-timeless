@@ -1,4 +1,4 @@
-import { HttpStatus, Injectable, Logger, OnApplicationBootstrap, OnApplicationShutdown } from "@nestjs/common";
+import { HttpStatus, Injectable, Logger, OnApplicationBootstrap, OnApplicationShutdown, Optional } from "@nestjs/common";
 import { LeadStatus, Prisma } from "@prisma/client";
 import { PrismaService } from "../common/prisma/prisma.service";
 import { AppException } from "../common/exceptions/app-exception";
@@ -6,6 +6,7 @@ import { IaIndisponivel, IaService } from "../ia/ia.service";
 import { SalesService } from "../sales/sales.service";
 import { ConversionEventsService } from "../integrations/meta/conversion-events.service";
 import { NotificationsService } from "../notifications/notifications.service";
+import { MidiasDaConversaService } from "../integrations/whatsapp/midias-da-conversa.service";
 import { ANUNCIO_POR_ESTAGIO } from "../notifications/notification-event";
 import {
   ConversaParaLer,
@@ -13,12 +14,19 @@ import {
   instrucaoDaLeitura,
   LeituraDaIa,
   leiturasValidas,
+  MensagemParaLer,
   proximaEtapa,
   textoDaConversa,
+  transcricoesValidas,
 } from "./leitura";
+import type { Part } from "@google/genai";
 
 /** Conversas por pedido ao Gemini: uma chamada lê várias, para a cota grátis render. */
 const POR_PEDIDO = 8;
+/** Áudios ouvidos por pedido: o anexo vai junto da leitura, e áudio demais estoura o tempo do pedido. */
+const AUDIOS_POR_PEDIDO = 6;
+/** Áudio mais longo que isso fica para ouvir no WhatsApp. */
+const MAX_SEGUNDOS_DO_AUDIO = 240;
 /** Só conversas com atividade recente entram na leitura automática. */
 const JANELA_DA_AGENDA_DIAS = 7;
 
@@ -50,6 +58,7 @@ export class LeituraDasConversasService implements OnApplicationBootstrap, OnApp
     private readonly sales: SalesService,
     private readonly conversoes: ConversionEventsService,
     private readonly avisos: NotificationsService,
+    @Optional() private readonly midias?: MidiasDaConversaService,
   ) {}
 
   onApplicationBootstrap(): void {
@@ -151,7 +160,13 @@ export class LeituraDasConversasService implements OnApplicationBootstrap, OnApp
         name: true,
         status: true,
         conversations: {
-          select: { messages: { orderBy: { timestamp: "desc" }, take: 30, select: { direction: true, text: true, timestamp: true } } },
+          select: {
+            messages: {
+              orderBy: { timestamp: "desc" },
+              take: 30,
+              select: { id: true, direction: true, text: true, timestamp: true, midiaNome: true, midiaTipo: true, midiaSegundos: true, transcricao: true },
+            },
+          },
         },
       },
     });
@@ -163,7 +178,15 @@ export class LeituraDasConversasService implements OnApplicationBootstrap, OnApp
         mensagens: lead.conversations
           .flatMap((c) => c.messages)
           .sort((a, b) => a.timestamp.getTime() - b.timestamp.getTime())
-          .map((m) => ({ direcao: m.direction, texto: m.text, em: m.timestamp })),
+          .map((m) => ({
+            id: m.id,
+            direcao: m.direction,
+            texto: m.text,
+            em: m.timestamp,
+            transcricao: m.transcricao,
+            audioPendente: Boolean(m.midiaNome) && !m.transcricao && (m.midiaSegundos ?? 0) <= MAX_SEGUNDOS_DO_AUDIO,
+            midia: m.midiaNome ? { nome: m.midiaNome, tipo: m.midiaTipo ?? "audio/ogg" } : null,
+          })),
       }))
       .filter((c) => c.mensagens.length > 0);
   }
@@ -175,13 +198,19 @@ export class LeituraDasConversasService implements OnApplicationBootstrap, OnApp
     });
     const negocio = [perfil?.tipoDeNegocio, perfil?.oferta].filter(Boolean).join(", ") || null;
 
+    const audios = await this.audiosParaOuvir(conversas);
+    const partes: Part[] = [{ text: conversas.map(textoDaConversa).join("\n\n") }];
+    for (const audio of audios) {
+      partes.push({ text: `Áudio audio=${audio.id}:` }, { inlineData: { mimeType: audio.tipo, data: audio.base64 } });
+    }
+
     let texto: string;
     try {
       const resposta = await this.ia.gera(organizationId, "kanban", {
         sistema: instrucaoDaLeitura(negocio),
-        conteudos: [{ role: "user", parts: [{ text: conversas.map(textoDaConversa).join("\n\n") }] }],
+        conteudos: [{ role: "user", parts: partes }],
         esquema: ESQUEMA_DA_LEITURA_DAS_CONVERSAS,
-        maxTokens: 220 * conversas.length + 200,
+        maxTokens: 220 * conversas.length + 200 + 350 * audios.length,
         temperatura: 0.1,
       });
       texto = resposta.texto;
@@ -190,6 +219,7 @@ export class LeituraDasConversasService implements OnApplicationBootstrap, OnApp
       throw erro;
     }
 
+    await this.guardaTranscricoes(texto, audios);
     const porId = new Map(conversas.map((c) => [c.id, c]));
     const leituras = leiturasValidas(texto, new Set(porId.keys()));
     const resultado: ResultadoDaLeitura = { lidas: 0, movidas: 0, vendas: 0 };
@@ -205,6 +235,33 @@ export class LeituraDasConversasService implements OnApplicationBootstrap, OnApp
       }
     }
     return resultado;
+  }
+
+  /**
+   * Os áudios ainda sem transcrição, os mais novos primeiro, até o limite por
+   * pedido: vão no mesmo pedido da leitura, sem gastar cota a mais.
+   */
+  private async audiosParaOuvir(conversas: ConversaParaLer[]): Promise<{ id: string; tipo: string; base64: string }[]> {
+    if (!this.midias) return [];
+    const candidatos = conversas
+      .flatMap((c) => c.mensagens as (MensagemParaLer & { midia?: { nome: string; tipo: string } | null })[])
+      .filter((m) => m.audioPendente && m.id && m.midia)
+      .sort((a, b) => b.em.getTime() - a.em.getTime())
+      .slice(0, AUDIOS_POR_PEDIDO);
+    const lidos = await Promise.all(
+      candidatos.map(async (m) => {
+        const arquivo = await this.midias!.ler(m.midia!.nome).catch(() => null);
+        return arquivo ? { id: m.id!, tipo: m.midia!.tipo, base64: arquivo.bytes.toString("base64") } : null;
+      }),
+    );
+    return lidos.filter((a): a is { id: string; tipo: string; base64: string } => a !== null);
+  }
+
+  private async guardaTranscricoes(texto: string, audios: { id: string }[]): Promise<void> {
+    if (!audios.length) return;
+    for (const { audio, texto: dito } of transcricoesValidas(texto, new Set(audios.map((a) => a.id)))) {
+      await this.prisma.message.update({ where: { id: audio }, data: { transcricao: dito || "(sem fala)" } }).catch(() => undefined);
+    }
   }
 
   private async aplica(organizationId: string, conversa: ConversaParaLer, leitura: LeituraDaIa): Promise<{ moveu: boolean; venda: boolean }> {

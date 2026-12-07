@@ -14,6 +14,7 @@ interface Message {
   sendError: string | null;
   midiaNome?: string | null;
   midiaSegundos?: number | null;
+  transcricao?: string | null;
 }
 
 /** O texto guardado de um áudio começa com o rótulo; o resto é a legenda, se houver. */
@@ -69,6 +70,11 @@ export function Conversation({ messages }: { messages: Message[] }) {
                   ) : (
                     <AudioSemArquivo />
                   )}
+                  {message.transcricao && message.transcricao !== "(sem fala)" ? (
+                    <p className="mt-1.5 whitespace-pre-wrap break-words text-apoio italic opacity-90">
+                      {message.transcricao}
+                    </p>
+                  ) : null}
                   {message.text.slice(ROTULO_DO_AUDIO.length).trim() ? (
                     <p className="mt-1 whitespace-pre-wrap break-words">{message.text.slice(ROTULO_DO_AUDIO.length).trim()}</p>
                   ) : null}

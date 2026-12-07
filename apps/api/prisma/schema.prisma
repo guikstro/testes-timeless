@@ -786,6 +786,8 @@ model Message {
   midiaNome      String?          @map("midia_nome")
   midiaTipo      String?          @map("midia_tipo")
   midiaSegundos  Int?             @map("midia_segundos")
+  /// O que foi dito no áudio, escrito pela IA na leitura da conversa.
+  transcricao    String?          @map("transcricao")
   createdAt      DateTime         @default(now()) @map("created_at")
 
   conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
