@@ -21,7 +21,7 @@ Documentos que andam junto:
 | Fase | Situação |
 |---|---|
 | **1. Números confiáveis** | **Publicada** em 02/12/2026 às 11h03: `fase-1-numeros` entrou na `deploy-gratuito` (`ac0aeec`), e a produção confirma esse commit em `/health/versao`. Faltam os prints de antes e depois (seção 5). |
-| 2. Navegação (13 abas → 5 áreas) | **Publicada** em 02/12/2026 às 11h38 (`deploy-gratuito` = `00cf71a`, confirmado em `/health/versao`). Plano e decisões em [`../FASE_2_PLANO.md`](../FASE_2_PLANO.md) (seção 7). Pendentes: o seletor de clientes (mexe numa regra de segurança da API) e o painel lateral da conversa. Sem migration. |
+| 2. Navegação (13 abas → 5 áreas) | **Publicada** em 02/12/2026 às 11h38 (`deploy-gratuito` = `00cf71a`, confirmado em `/health/versao`). Plano e decisões em [`../FASE_2_PLANO.md`](../FASE_2_PLANO.md) (seção 7). Sem migration. As duas pendências foram resolvidas depois: o painel lateral da conversa na Fase 6, e o seletor de clientes ("Trocar de cliente" durante a visita) em 07/12/2026, sem mudar a regra de segurança da API (ver `FASE_2_PLANO.md`). |
 | 3. Textos (UX writing) | **Publicada** em 02/12/2026 às 12h06 (`deploy-gratuito` = `8ad4c01`). Só o painel (Vercel) mudou: sem migration, a API não republicou. Inclui a hero do Início com 3 linhas. Feito e pendências na seção 6 de [`../FASE_3_PLANO.md`](../FASE_3_PLANO.md). |
 | 4. Design premium e marca do cliente | Não começou. Precisa de plano e de OK. |
 | 5. IA (Gemini) | 5A publicada em 02/12/2026 (`e556765`) e ligada no mesmo dia: chave grátis no Render, modelo `gemini-3.5-flash-lite` (o alias `-latest` dava 404), concordância de número (`340c412`). 5B (leitura de conversas) a seguir. Plano: `docs/FASE_5_PLANO.md`. |
