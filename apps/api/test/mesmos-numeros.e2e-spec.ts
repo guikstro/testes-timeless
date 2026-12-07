@@ -54,7 +54,7 @@ describe("Os mesmos números em todas as telas (e2e)", () => {
     });
   }
 
-  async function venda(leadId: string, valor: number, dia: string, status: "CONFIRMED" | "PROBABLE" = "CONFIRMED") {
+  async function venda(leadId: string, valor: number, dia: string, status: "CONFIRMED" | "PROBABLE" = "CONFIRMED", semData = false) {
     await prisma.sale.create({
       data: {
         organizationId: orgId,
@@ -64,7 +64,8 @@ describe("Os mesmos números em todas as telas (e2e)", () => {
         classifierType: "MANUAL",
         confirmationSource: status === "CONFIRMED" ? "MANUAL" : undefined,
         detectedAt: em(dia),
-        occurredAt: em(dia),
+        // Sem a data da venda, vale a da confirmação (`dataDaVenda`).
+        occurredAt: semData ? null : em(dia),
         confirmedAt: status === "CONFIRMED" ? em(dia) : null,
       } as Prisma.SaleUncheckedCreateInput,
     });
@@ -157,19 +158,20 @@ describe("Os mesmos números em todas as telas (e2e)", () => {
     // 4 e 5: link.
     await doLink({ firstContactAt: em("2026-10-14"), status: "QUALIFIED", qualifiedAt: em("2026-10-15") }, "2026-10-14");
     const fechouLink = await doLink({ firstContactAt: em("2026-10-16"), status: "WON", meetingScheduledAt: em("2026-10-17"), wonAt: em("2026-10-18") }, "2026-10-16");
-    await venda(fechouLink.id, 50000, "2026-10-18");
+    await venda(fechouLink.id, 50000, "2026-10-18", "CONFIRMED", true);
     // 6: direto. 8: direto com venda a confirmar.
     await contato({ firstContactAt: em("2026-10-21"), origem: "ORGANICO_DIRETO" });
     const aConfirmar = await contato({ firstContactAt: em("2026-10-22"), origem: "ORGANICO_DIRETO", status: "IN_PROGRESS" });
     await venda(aConfirmar.id, 70000, "2026-10-23", "PROBABLE");
-    // 7: não é lead.
-    await contato({
+    // 7: não é lead. A venda dele não conta em lugar nenhum.
+    const naoELead = await contato({
       firstContactAt: em("2026-10-24"),
       origem: "ORGANICO_DIRETO",
       foraDasMetricas: true,
       motivoForaDasMetricas: "NAO_E_LEAD",
       foraDasMetricasEm: em("2026-10-24"),
     });
+    await venda(naoELead.id, 40000, "2026-10-25");
     // Fora do período.
     await doAnuncio({ firstContactAt: em("2026-09-15") });
   });

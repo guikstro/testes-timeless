@@ -29,6 +29,19 @@ function lead(over: Partial<LeadAtribuido> = {}): LeadAtribuido {
 const dia = (iso: string) => new Date(`${iso}T00:00:00.000Z`);
 
 describe("agregaDesempenhoPorCampanha", () => {
+  it("conta como qualificado quem pulou direto para reunião ou venda", () => {
+    const { campanhas } = agregaDesempenhoPorCampanha(
+      [campanha()],
+      [
+        lead({ meetingScheduledAt: dia("2026-09-10") }),
+        lead({ wonAt: dia("2026-09-12") }),
+        lead({ qualifiedAt: dia("2026-09-11"), meetingScheduledAt: dia("2026-09-13") }),
+        lead(),
+      ],
+    );
+    expect(campanhas[0].qualificados).toBe(3);
+  });
+
   it("conta como cliente quem marcou reunião ou comprou, uma vez só", () => {
     const { campanhas } = agregaDesempenhoPorCampanha(
       [campanha()],

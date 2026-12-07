@@ -355,7 +355,9 @@ export function agregaDesempenhoPorCampanha(
       doDia.leads += 1;
       if (lead.wonAt) doDia.vendas += 1;
     }
-    if (lead.qualifiedAt) linha.qualificados += 1;
+    // Quem pulou direto para reunião ou venda passou pela qualificação, mesmo
+    // sem a data dela: conta aqui como conta no funil (`ESTAGIOS_QUALIFICADOS`).
+    if (lead.qualifiedAt || lead.meetingScheduledAt || lead.wonAt) linha.qualificados += 1;
     if (lead.wonAt || lead.meetingScheduledAt) linha.clientes += 1;
     if (lead.wonAt) {
       linha.vendas += 1;
