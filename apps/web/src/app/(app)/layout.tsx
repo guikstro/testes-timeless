@@ -66,6 +66,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           areas={session.areas}
           foco={session.organization.foco}
           metaEmUso={Boolean(session.metaEmUso)}
+          soAcompanha={Boolean(session.soAcompanha)}
         />
         <main className="min-w-0 flex-1 pb-20 md:pb-0">
           {/*
@@ -97,7 +98,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             acesso={
               areaDaTimeless
                 ? null
-                : { areas: session.areas, foco: session.organization.foco, impersonating: session.impersonating, metaEmUso: Boolean(session.metaEmUso) }
+                : { areas: session.areas, foco: session.organization.foco, impersonating: session.impersonating, metaEmUso: Boolean(session.metaEmUso), soAcompanha: Boolean(session.soAcompanha) }
             }
           >
             {children}

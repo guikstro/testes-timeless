@@ -34,3 +34,14 @@ export async function testarNumeroDosAvisos(telefone: string): Promise<{ erro?: 
   }
   return {};
 }
+
+export async function liberarWhatsappDosAvisos(organizationId: string, liberado: boolean): Promise<{ erro?: string }> {
+  try {
+    await apiFetch("/admin/avisos/liberacao", { method: "PUT", body: JSON.stringify({ organizationId, liberado }) });
+  } catch (error) {
+    if (error instanceof ApiRequestError) return { erro: error.body.message };
+    return { erro: "Não foi possível salvar." };
+  }
+  revalidatePath("/saude");
+  return {};
+}

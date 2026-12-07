@@ -156,3 +156,31 @@ Em **Ajustes > Notificações**, um bloco "Avisos fora do painel":
 - Cliente: Ajustes > Notificações, bloco "Avisos fora do painel" logo abaixo do título.
 - Equipe Timeless: Saúde, bloco "Número dos avisos" (o site de Admin separado está desligado; tudo da plataforma fica no painel principal).
 - Teste local: e-mail registrado no log (sem SMTP); WhatsApp responde que o número da Timeless não está conectado.
+
+## 8. 6D: acesso do cliente (aprovado e feito em 07/12/2026, branch `fase-6-avisos`)
+
+Mockup aprovado: `docs/fase-6/acompanhamento.html`.
+
+### Como ficou
+
+- **Papel "Cliente"** (`MembershipRole.CLIENTE`): só leitura. Vê Início, Vendas
+  (só a lista de vendas confirmadas), Anúncios e Acompanhamento. Sem Ajustes,
+  Kanban e Conversas. As capacidades ficam em `SO_ACOMPANHA`
+  (`apps/api/src/common/permissoes/capacidades.ts`); o menu vem de
+  `TELAS_DO_CLIENTE` e de `soAcompanha` na sessão.
+- **Convite:** Equipe > Adicionar pessoa > "Um cliente, só para acompanhar"
+  (sem áreas; a API recebe `papel: "CLIENTE"`).
+- **Quem escreve:** só a equipe Timeless dentro do cliente (impersonação). A
+  capacidade `acompanhamento.manage` não vem de papel nenhum: é dada só a quem
+  está com `impersonating`. Dono e administrador do cliente só leem.
+- **Tela `/acompanhamento`:** período 7, 30 ou 90 dias; frase do topo (o que a
+  equipe fez e quantos contatos os anúncios trouxeram, sem falar de zero); aviso
+  "Aguardando você" com tudo que está esperando o cliente, de qualquer data;
+  "O que fizemos" com as notas; trilhas Tráfego (números do período e a origem
+  que mais trouxe), Site (entregas com situação) e Instagram (números da
+  integração, quando conectada, e os posts registrados).
+- **Registros** (`registros_de_acompanhamento`): nota (qualquer trilha), entrega
+  (Site) e post (Instagram); situações Pronto, Em andamento, Aguardando você,
+  Agendado e No ar. Remoção é lógica (`deleted_at`).
+- Migration `20261208110000_acompanhamento_do_cliente`, com `down.sql` (volta
+  quem é Cliente para Membro sem áreas e recria o enum sem CLIENTE).

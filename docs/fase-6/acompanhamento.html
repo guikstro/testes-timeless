@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Acompanhamento: o que a Timeless fez para o cliente</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --canvas: 247 247 245; --panel: 255 255 255; --panel-soft: 241 241 238; --line: 225 225 220;
+    --ink: 18 19 21; --ink-soft: 72 75 80; --ink-mute: 110 113 119;
+    --accent: 0 125 94; --brand-soft: 232 242 238; --brand-ink: 0 95 71;
+    --warning: 146 64 14; --warning-soft: 255 251 235;
+    --info: 30 64 175; --info-soft: 239 243 255;
+    --nav: 30 32 36; --nav-line: 52 55 61; --nav-ink: 240 241 243; --nav-ink-mute: 156 160 167;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --canvas: 16 17 19; --panel: 24 25 28; --panel-soft: 32 34 38; --line: 48 51 56;
+      --ink: 238 239 241; --ink-soft: 196 199 204; --ink-mute: 148 152 160;
+      --brand-soft: 20 48 40; --brand-ink: 110 214 176;
+      --warning: 245 190 100; --warning-soft: 56 42 18;
+      --info: 150 180 255; --info-soft: 28 36 64;
+      --nav: 12 13 15; --nav-line: 40 43 48;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Instrument Sans", system-ui, sans-serif; background: rgb(var(--canvas)); color: rgb(var(--ink)); font-size: 15px; line-height: 1.5; }
+  a { color: inherit; }
+  .display { font-family: "Bricolage Grotesque", sans-serif; letter-spacing: -0.02em; }
+  .num { font-variant-numeric: tabular-nums; }
+  .mute { color: rgb(var(--ink-mute)); }
+  .soft { color: rgb(var(--ink-soft)); }
+
+  .app { display: grid; grid-template-columns: 216px 1fr; min-height: 100vh; }
+  nav { background: rgb(var(--nav)); color: rgb(var(--nav-ink)); padding: 18px 12px; }
+  nav .marca { font-weight: 600; padding: 4px 10px 18px; }
+  nav a { display: block; padding: 8px 10px; border-radius: 8px; color: rgb(var(--nav-ink-mute)); text-decoration: none; }
+  nav a.ativo { background: rgb(var(--nav-line)); color: rgb(var(--nav-ink)); }
+  main { padding: 32px 40px 56px; max-width: 1000px; }
+
+  .topo { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 24px; }
+  .topo h2 { font-size: 15px; font-weight: 500; }
+  .periodo { display: flex; gap: 4px; background: rgb(var(--panel)); border: 1px solid rgb(var(--line)); border-radius: 999px; padding: 3px; font-size: 13px; }
+  .periodo span { padding: 4px 12px; border-radius: 999px; color: rgb(var(--ink-mute)); }
+  .periodo span.on { background: rgb(var(--ink)); color: rgb(var(--panel)); }
+
+  .resposta h1 { font-size: 32px; line-height: 1.2; font-weight: 600; max-width: 780px; }
+  .resposta h1 em { font-style: normal; color: rgb(var(--brand-ink)); }
+  .resposta p { margin-top: 10px; font-size: 16px; max-width: 700px; }
+
+  /* Aguardando você */
+  .aguardando { margin-top: 24px; background: rgb(var(--warning-soft)); border-radius: 14px; padding: 14px 18px; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+  .aguardando b { color: rgb(var(--warning)); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+  .aguardando span { flex: 1; min-width: 220px; }
+
+  /* Nota da semana */
+  .semana { margin-top: 28px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .nota-da-semana { background: rgb(var(--panel)); border: 1px solid rgb(var(--line)); border-radius: 16px; padding: 18px; }
+  .nota-da-semana .trilha { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: rgb(var(--brand-ink)); }
+  .nota-da-semana p { margin-top: 8px; }
+  .nota-da-semana .quem { margin-top: 12px; font-size: 12px; color: rgb(var(--ink-mute)); }
+
+  /* Trilhas */
+  .abas { margin-top: 36px; display: flex; gap: 4px; border-bottom: 1px solid rgb(var(--line)); }
+  .abas span { padding: 10px 14px; font-weight: 500; color: rgb(var(--ink-mute)); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+  .abas span.on { color: rgb(var(--ink)); border-color: rgb(var(--ink)); }
+  section.trilha-bloco { margin-top: 22px; }
+  section.trilha-bloco h3 { font-size: 20px; font-weight: 600; }
+  section.trilha-bloco > p { margin-top: 4px; }
+
+  .numeros { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 16px; }
+  .numero { background: rgb(var(--panel)); border: 1px solid rgb(var(--line)); border-radius: 14px; padding: 14px 16px; }
+  .numero span { font-size: 13px; color: rgb(var(--ink-mute)); }
+  .numero b { display: block; font-size: 24px; font-weight: 600; margin-top: 2px; }
+  .numero small { font-size: 12px; color: rgb(var(--brand-ink)); }
+
+  .linha-do-tempo { margin-top: 16px; background: rgb(var(--panel)); border: 1px solid rgb(var(--line)); border-radius: 16px; }
+  .item { display: grid; grid-template-columns: 74px 1fr auto; gap: 16px; align-items: start; padding: 14px 18px; border-bottom: 1px solid rgb(var(--line)); }
+  .item:last-child { border: 0; }
+  .item .data { font-size: 13px; color: rgb(var(--ink-mute)); padding-top: 2px; }
+  .item b { font-weight: 500; }
+  .item p { font-size: 14px; color: rgb(var(--ink-soft)); margin-top: 2px; }
+  .item a { font-size: 13px; color: rgb(var(--ink-mute)); }
+  .chip { font-size: 12px; font-weight: 500; padding: 3px 10px; border-radius: 999px; white-space: nowrap; }
+  .chip.pronto { background: rgb(var(--brand-soft)); color: rgb(var(--brand-ink)); }
+  .chip.andamento { background: rgb(var(--info-soft)); color: rgb(var(--info)); }
+  .chip.voce { background: rgb(var(--warning-soft)); color: rgb(var(--warning)); }
+  .chip.agendado { background: rgb(var(--panel-soft)); color: rgb(var(--ink-soft)); }
+
+  .melhor { margin-top: 12px; font-size: 14px; }
+  .nota { margin-top: 40px; font-size: 12px; color: rgb(var(--ink-mute)); max-width: 760px; }
+
+  @media (max-width: 760px) {
+    .app { grid-template-columns: 1fr; }
+    nav { display: flex; gap: 4px; overflow-x: auto; padding: 10px; }
+    nav .marca { display: none; }
+    nav a { white-space: nowrap; }
+    main { padding: 20px 16px 40px; }
+    .resposta h1 { font-size: 25px; }
+    .semana { grid-template-columns: 1fr; }
+    .numeros { grid-template-columns: repeat(2, 1fr); }
+    .item { grid-template-columns: 1fr; gap: 6px; }
+    .abas { overflow-x: auto; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <nav aria-label="Menu">
+    <div class="marca">Cliente exemplo</div>
+    <a>Início</a><a>Vendas</a><a>Anúncios</a><a class="ativo">Acompanhamento</a>
+  </nav>
+  <main>
+    <div class="topo">
+      <h2 class="soft">Semana de 1 a 7 de dezembro</h2>
+      <div class="periodo"><span class="on">Esta semana</span><span>Este mês</span><span>3 meses</span></div>
+    </div>
+
+    <!-- 1. A semana em uma frase -->
+    <section class="resposta">
+      <h1 class="display">Esta semana a Timeless publicou <em>3 posts</em>, entregou <em>2 ajustes no site</em> e os anúncios trouxeram <em>14 contatos</em>.</h1>
+      <p class="soft">4 desses contatos viraram clientes. O post de quinta foi o que mais alcançou pessoas no mês.</p>
+    </section>
+
+    <!-- 2. O que depende do cliente, quando houver -->
+    <div class="aguardando" role="status">
+      <b>Aguardando você</b>
+      <span>Aprovar o texto da nova página de serviços. Enviado na quarta, 03/12.</span>
+      <a href="#">Ver o texto</a>
+    </div>
+
+    <!-- 3. O que fizemos esta semana, escrito pela equipe -->
+    <section class="semana" aria-label="O que fizemos esta semana">
+      <article class="nota-da-semana">
+        <div class="trilha">Tráfego</div>
+        <p>Pausamos o anúncio "Promoção antiga", que gastava sem trazer contato, e passamos a verba para "Atendimento rápido", o que mais trouxe clientes.</p>
+        <div class="quem">Equipe Timeless, sexta 05/12</div>
+      </article>
+      <article class="nota-da-semana">
+        <div class="trilha">Site</div>
+        <p>O botão de WhatsApp agora aparece no topo do celular. A página de serviços nova está pronta e espera a sua aprovação.</p>
+        <div class="quem">Equipe Timeless, quinta 04/12</div>
+      </article>
+      <article class="nota-da-semana">
+        <div class="trilha">Instagram</div>
+        <p>Três posts no ar e dois agendados para a semana que vem. O vídeo de bastidores teve o maior alcance do mês.</p>
+        <div class="quem">Equipe Timeless, sexta 05/12</div>
+      </article>
+    </section>
+
+    <!-- 4. Cada trilha em detalhe -->
+    <div class="abas" role="tablist">
+      <span class="on" role="tab">Tráfego</span><span role="tab">Site</span><span role="tab">Instagram</span>
+    </div>
+
+    <section class="trilha-bloco" aria-label="Tráfego">
+      <h3 class="display">Tráfego</h3>
+      <p class="mute">Números medidos pelo painel, a partir dos anúncios e das conversas no WhatsApp.</p>
+      <div class="numeros num">
+        <div class="numero"><span>Investido</span><b>R$ 820</b><small>dentro da verba</small></div>
+        <div class="numero"><span>Contatos</span><b>14</b><small>3 a mais que na semana anterior</small></div>
+        <div class="numero"><span>Clientes</span><b>4</b><small>1 a mais</small></div>
+        <div class="numero"><span>Custo por cliente</span><b>R$ 205</b><small>mais barato</small></div>
+      </div>
+      <p class="melhor soft">O anúncio que mais trouxe clientes foi "Atendimento rápido", no Instagram: 3 dos 4.</p>
+    </section>
+
+    <section class="trilha-bloco" aria-label="Site">
+      <h3 class="display">Site</h3>
+      <p class="mute">Entregas e alterações registradas pela equipe.</p>
+      <div class="linha-do-tempo">
+        <div class="item">
+          <span class="data num">04/12</span>
+          <div><b>Botão de WhatsApp fixo no celular</b><p>Aparece no topo de todas as páginas, para quem chega pelo anúncio falar mais rápido.</p><a href="#">Ver no site</a></div>
+          <span class="chip pronto">Pronto</span>
+        </div>
+        <div class="item">
+          <span class="data num">03/12</span>
+          <div><b>Página de serviços nova</b><p>Texto e fotos prontos. Vai ao ar depois da sua aprovação.</p><a href="#">Ver a prévia</a></div>
+          <span class="chip voce">Aguardando você</span>
+        </div>
+        <div class="item">
+          <span class="data num">02/12</span>
+          <div><b>Velocidade da página inicial</b><p>Imagens otimizadas. A página abre em menos de 2 segundos no celular.</p></div>
+          <span class="chip andamento">Em andamento</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="trilha-bloco" aria-label="Instagram">
+      <h3 class="display">Instagram</h3>
+      <p class="mute">Números puxados do Instagram conectado. Os posts são registrados pela equipe.</p>
+      <div class="numeros num">
+        <div class="numero"><span>Seguidores</span><b>2.418</b><small>38 novos na semana</small></div>
+        <div class="numero"><span>Alcance</span><b>9.760</b><small>pessoas diferentes</small></div>
+        <div class="numero"><span>Posts no ar</span><b>3</b><small>2 agendados</small></div>
+        <div class="numero"><span>Conversas pelo Instagram</span><b>5</b><small>vindas dos posts</small></div>
+      </div>
+      <div class="linha-do-tempo">
+        <div class="item">
+          <span class="data num">05/12</span>
+          <div><b>Vídeo de bastidores</b><p>Alcançou 4.120 pessoas, o melhor do mês.</p><a href="#">Ver o post</a></div>
+          <span class="chip pronto">No ar</span>
+        </div>
+        <div class="item">
+          <span class="data num">03/12</span>
+          <div><b>Carrossel com perguntas frequentes</b><p>Alcançou 2.300 pessoas e trouxe 3 conversas.</p><a href="#">Ver o post</a></div>
+          <span class="chip pronto">No ar</span>
+        </div>
+        <div class="item">
+          <span class="data num">09/12</span>
+          <div><b>Depoimento de cliente</b><p>Agendado para terça, às 18h.</p></div>
+          <span class="chip agendado">Agendado</span>
+        </div>
+      </div>
+    </section>
+
+    <p class="nota">Modelo para aprovação, com números ilustrativos. Quem tem o papel "Cliente" vê esta área, o Início, Vendas e Anúncios, sem poder mudar nada. Só a equipe Timeless escreve as notas da semana e registra as entregas. Na tela real, as três trilhas ficam em abas; aqui aparecem uma embaixo da outra para você ver todas.</p>
+  </main>
+</div>
+</body>
+</html>

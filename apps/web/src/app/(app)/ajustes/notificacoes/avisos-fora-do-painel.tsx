@@ -73,8 +73,17 @@ export function AvisosForaDoPainel({ inicial, podeMudar }: { inicial: SituacaoDo
         </p>
         <div className="mt-2 flex flex-wrap gap-2 text-rotulo">
           <Situacao ok={situacao.emailPronto} sim="E-mail pronto" nao="E-mail ainda não ligado pela Timeless" />
-          <Situacao ok={situacao.whatsappPronto} sim="WhatsApp da Timeless conectado" nao="WhatsApp da Timeless ainda não conectado" />
+          {situacao.whatsappLiberado ? (
+            <Situacao ok={situacao.whatsappPronto} sim="WhatsApp da Timeless conectado" nao="WhatsApp da Timeless ainda não conectado" />
+          ) : (
+            <Situacao ok={false} sim="" nao="WhatsApp ainda não liberado pela Timeless" />
+          )}
         </div>
+        {!situacao.whatsappLiberado ? (
+          <p className="mt-2 max-w-2xl text-apoio text-ink-mute">
+            O WhatsApp dos avisos ainda não foi liberado pela Timeless para esta conta. Por enquanto, os avisos saem por e-mail.
+          </p>
+        ) : null}
       </div>
 
       {pessoas.length === 0 ? (
@@ -89,7 +98,14 @@ export function AvisosForaDoPainel({ inicial, podeMudar }: { inicial: SituacaoDo
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <Campo rotulo="Nome" valor={pessoa.nome} aoMudar={(v) => altera(i, { nome: v })} desabilitado={!podeMudar} placeholder="Ex.: Dr. Quezado" />
                 <Campo rotulo="E-mail" valor={pessoa.email ?? ""} aoMudar={(v) => altera(i, { email: v })} desabilitado={!podeMudar} placeholder="nome@empresa.com.br" tipo="email" />
-                <Campo rotulo="WhatsApp" valor={pessoa.whatsapp ?? ""} aoMudar={(v) => altera(i, { whatsapp: v })} desabilitado={!podeMudar} placeholder="(85) 99999-0000" tipo="tel" />
+                <Campo
+                  rotulo="WhatsApp"
+                  valor={pessoa.whatsapp ?? ""}
+                  aoMudar={(v) => altera(i, { whatsapp: v })}
+                  desabilitado={!podeMudar || !situacao.whatsappLiberado}
+                  placeholder={situacao.whatsappLiberado ? "(85) 99999-0000" : "Não liberado"}
+                  tipo="tel"
+                />
               </div>
 
               <fieldset className="mt-3">
@@ -255,7 +271,7 @@ function Campo({
         disabled={desabilitado}
         placeholder={placeholder}
         onChange={(e) => aoMudar(e.target.value)}
-        className="focus-ring mt-1 w-full rounded-xl border border-line bg-panel px-3 py-2 text-apoio text-ink placeholder:text-ink-mute"
+        className="focus-ring mt-1 w-full rounded-xl border border-line bg-panel px-3 py-2 text-apoio text-ink placeholder:text-ink-mute disabled:cursor-not-allowed disabled:opacity-60"
       />
     </label>
   );

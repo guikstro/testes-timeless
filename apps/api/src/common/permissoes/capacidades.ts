@@ -43,11 +43,35 @@ export const CAPACIDADES = {
   "support_access.read": "Ver quando o suporte entrou na conta",
   "audit.read": "Ler a auditoria",
   "billing.manage": "Cuidar do plano e da cobrança",
+  "acompanhamento.read": "Ver o acompanhamento do trabalho da Timeless",
+  "acompanhamento.manage": "Registrar notas, entregas e posts no acompanhamento (só a equipe Timeless)",
 } as const;
 
 export type Capacidade = keyof typeof CAPACIDADES;
 
-const TODAS = Object.keys(CAPACIDADES) as Capacidade[];
+/**
+ * Escrever no acompanhamento é da equipe Timeless, dentro da conta do
+ * cliente. Nenhum papel do cliente tem isso, nem o dono.
+ */
+const SO_DA_EQUIPE: readonly Capacidade[] = ["acompanhamento.manage"];
+
+const TODAS = (Object.keys(CAPACIDADES) as Capacidade[]).filter((c) => !SO_DA_EQUIPE.includes(c));
+
+/**
+ * O cliente da Timeless acompanha o trabalho: vê números, contatos e o que
+ * foi feito, e não muda nada (Fase 6D).
+ */
+const SO_ACOMPANHA: readonly Capacidade[] = [
+  "analytics.read",
+  "spend.read",
+  "campaign.read",
+  "lead.read",
+  "conversation.read",
+  "budget.read",
+  "ad.read",
+  "adaccount.read",
+  "acompanhamento.read",
+];
 
 /**
  * O que cada área do menu libera para quem trabalha por áreas. A área é a
@@ -71,6 +95,7 @@ export const AREAS_CONCEDEM: Record<Area, readonly Capacidade[]> = {
   ],
   relatorio: ["analytics.read", "spend.read"],
   configuracoes: ["settings.read", "settings.manage", "member.read", "support_access.read"],
+  acompanhamento: ["acompanhamento.read"],
 };
 
 interface DefinicaoDoPapel {
@@ -80,6 +105,12 @@ interface DefinicaoDoPapel {
   pelasAreas: boolean;
 }
 
+/**
+ * O que o site mostra para o papel Cliente. "vendas" é só a lista de vendas,
+ * sem Kanban nem conversa: lá dentro tudo é para mexer.
+ */
+export const TELAS_DO_CLIENTE = ["dashboard", "campanhas", "vendas", "acompanhamento"] as const;
+
 /** O que cada papel pode. Papel novo entra aqui. */
 export const PAPEIS: Record<MembershipRole, DefinicaoDoPapel> = {
   OWNER: { fixas: TODAS, pelasAreas: false },
@@ -88,12 +119,15 @@ export const PAPEIS: Record<MembershipRole, DefinicaoDoPapel> = {
   // Só o que as áreas dele liberam. Fora delas: mexer na equipe, pausar
   // anúncio, gerar chave, ler a auditoria. Isso é de quem responde pela conta.
   MEMBER: { fixas: [], pelasAreas: true },
+  CLIENTE: { fixas: SO_ACOMPANHA, pelasAreas: false },
 };
 
 /** Quem pergunta: o papel na conta e, para quem trabalha por áreas, as áreas. */
 export interface Quem {
   role: MembershipRole;
   areas?: readonly string[] | null;
+  /** Operador da Timeless dentro da conta do cliente. */
+  impersonating?: boolean;
 }
 
 export function capacidadesDe(quem: Quem): Set<Capacidade> {
@@ -104,6 +138,7 @@ export function capacidadesDe(quem: Quem): Set<Capacidade> {
       for (const capacidade of AREAS_CONCEDEM[area as Area] ?? []) todas.add(capacidade);
     }
   }
+  if (quem.impersonating === true) for (const capacidade of SO_DA_EQUIPE) todas.add(capacidade);
   return todas;
 }
 
@@ -121,6 +156,7 @@ const RECUSAS: Partial<Record<Capacidade, { code: string; message: string }>> = 
   "member.manage": { code: "FORBIDDEN", message: "Apenas donos e administradores gerenciam a equipe." },
   "owner.manage": { code: "OWNER_REQUIRED", message: "Só um dono pode promover, rebaixar ou remover outro dono." },
   "audit.read": { code: "AUDITORIA_RESTRITA", message: "Só o dono e os administradores leem a auditoria da conta." },
+  "acompanhamento.manage": { code: "SO_A_EQUIPE", message: "Só a equipe Timeless registra o acompanhamento." },
 };
 
 /** Recusa com o motivo certo: faltou a área, que dá para pedir, ou o papel não permite. */

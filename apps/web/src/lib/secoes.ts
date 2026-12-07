@@ -18,7 +18,7 @@ export interface AbaDaSecao {
 }
 
 export interface Secao {
-  chave: "inicio" | "vendas" | "anuncios" | "conteudo" | "ajustes";
+  chave: "inicio" | "vendas" | "anuncios" | "acompanhamento" | "conteudo" | "ajustes";
   rotulo: string;
   abas: AbaDaSecao[];
 }
@@ -58,6 +58,12 @@ export const SECOES: Secao[] = [
     ],
   },
   {
+    // Fase 6D: o que a Timeless fez, para o cliente acompanhar.
+    chave: "acompanhamento",
+    rotulo: "Acompanhamento",
+    abas: [{ href: "/acompanhamento", rotulo: "Acompanhamento" }],
+  },
+  {
     chave: "conteudo",
     rotulo: "Conteúdo",
     abas: [{ href: "/conteudo", rotulo: "Instagram" }],
@@ -79,6 +85,8 @@ export interface Acesso {
   impersonating: boolean;
   /** A aba Instagram depende da Meta: sem ela em uso, a aba sai do menu. */
   metaEmUso?: boolean;
+  /** Papel Cliente: só acompanha, sem Ajustes. */
+  soAcompanha?: boolean;
 }
 
 const casa = (caminho: string, href: string) => caminho === href || caminho.startsWith(`${href}/`);
@@ -90,7 +98,8 @@ export function abasVisiveis(secao: Secao, acesso: Acesso): AbaDaSecao[] {
       podeVer(acesso.areas, aba.href) &&
       focoMostra(acesso.foco, aba.href) &&
       (!aba.soDaEquipe || acesso.impersonating) &&
-      (aba.href !== "/conteudo" || Boolean(acesso.metaEmUso)),
+      (aba.href !== "/conteudo" || Boolean(acesso.metaEmUso)) &&
+      !(acesso.soAcompanha && aba.href.startsWith("/ajustes")),
   );
 }
 

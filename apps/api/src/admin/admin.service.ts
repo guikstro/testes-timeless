@@ -363,8 +363,8 @@ export class AdminService {
     const convite = await this.convites.cria({
       organizationId,
       email: dto.email,
-      papel: paraCliente ? "MEMBER" : "ADMIN",
-      areas: paraCliente ? dto.areas! : [],
+      papel: paraCliente ? (dto.papel === "CLIENTE" ? "CLIENTE" : "MEMBER") : "ADMIN",
+      areas: paraCliente && dto.papel !== "CLIENTE" ? dto.areas! : [],
       operador: !paraCliente,
     });
     await this.auditoria.registra(
@@ -373,7 +373,11 @@ export class AdminService {
         acao: "INVITE_CREATED",
         entidade: "Convite",
         entidadeId: organizationId,
-        depois: { convidado: dto.email, acesso: paraCliente ? "cliente" : "equipe Timeless", areas: dto.areas ?? "todas" },
+        depois: {
+          convidado: dto.email,
+          acesso: paraCliente ? (dto.papel === "CLIENTE" ? "cliente que acompanha" : "cliente") : "equipe Timeless",
+          areas: dto.papel === "CLIENTE" ? "acompanhamento" : (dto.areas ?? "todas"),
+        },
       },
     );
     return convite;

@@ -16,6 +16,8 @@ export interface SessaoAtual {
   impersonating: boolean;
   /** Meta conectada e sincronizando. Sem ela, nada da Meta nas telas de resultado. */
   metaEmUso?: boolean;
+  /** Papel Cliente: só acompanha o trabalho. */
+  soAcompanha?: boolean;
   /** `null` é sem limite. */
   areas: string[] | null;
   /** O que a pessoa pode fazer, decidido pela API. Ver `lib/permissoes.ts`. */

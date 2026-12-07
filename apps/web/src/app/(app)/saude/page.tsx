@@ -8,7 +8,7 @@ import { EmptyState } from "@/components/ui/state";
 import { tempoRelativo, dataCompleta } from "@/lib/relative-time";
 import { AtualizaSozinho } from "./atualiza-sozinho";
 import { ResolverErro } from "./resolver-erro";
-import { ContaParaAvisos, NumeroDosAvisos } from "./numero-dos-avisos";
+import { ClienteDosAvisos, ContaParaAvisos, LiberacaoDosAvisos, NumeroDosAvisos } from "./numero-dos-avisos";
 
 interface SituacaoDoNumero {
   organizacao: {
@@ -17,6 +17,7 @@ interface SituacaoDoNumero {
     whatsappConnection: { status: string; displayPhoneNumber: string | null } | null;
   } | null;
   conectado: boolean;
+  clientes: ClienteDosAvisos[];
 }
 
 interface ContaDaLista {
@@ -196,6 +197,7 @@ export default async function SaudePage() {
             atual={numero.situacao.organizacao?.id ?? null}
             conectado={numero.situacao.conectado}
           />
+          <LiberacaoDosAvisos clientes={numero.situacao.clientes ?? []} />
         </Card>
       ) : null}
 

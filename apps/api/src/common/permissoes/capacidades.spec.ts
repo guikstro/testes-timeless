@@ -35,6 +35,9 @@ const ANTES: Record<Capacidade, { areas: Area[] | "todas"; soGestao: boolean }> 
   // Estas duas não existiam como rota; nascem só para o dono.
   "owner.manage": { areas: "todas", soGestao: true },
   "billing.manage": { areas: "todas", soGestao: true },
+  // Fase 6D: ler o acompanhamento é uma área; escrever é só da equipe Timeless.
+  "acompanhamento.read": { areas: ["acompanhamento"], soGestao: false },
+  "acompanhamento.manage": { areas: "todas", soGestao: true },
 };
 
 describe("capacidades", () => {
@@ -42,13 +45,28 @@ describe("capacidades", () => {
     expect(Object.keys(ANTES).sort()).toEqual(Object.keys(CAPACIDADES).sort());
   });
 
-  it("o dono pode tudo", () => {
-    expect(capacidadesDe({ role: "OWNER" }).size).toBe(Object.keys(CAPACIDADES).length);
+  it("o dono pode tudo, menos escrever no acompanhamento, que é da equipe Timeless", () => {
+    const naoPode = Object.keys(CAPACIDADES).filter((c) => !pode({ role: "OWNER" }, c as Capacidade));
+    expect(naoPode).toEqual(["acompanhamento.manage"]);
   });
 
-  it("o administrador pode tudo, menos mexer em donos e na cobrança", () => {
+  it("o administrador pode tudo, menos mexer em donos, na cobrança e escrever no acompanhamento", () => {
     const naoPode = Object.keys(CAPACIDADES).filter((c) => !pode({ role: "ADMIN" }, c as Capacidade));
-    expect(naoPode.sort()).toEqual(["billing.manage", "owner.manage"]);
+    expect(naoPode.sort()).toEqual(["acompanhamento.manage", "billing.manage", "owner.manage"]);
+  });
+
+  it("a equipe Timeless dentro do cliente escreve no acompanhamento", () => {
+    expect(pode({ role: "OWNER", impersonating: true }, "acompanhamento.manage")).toBe(true);
+  });
+
+  it("o cliente só acompanha: lê números e contatos, não muda nada", () => {
+    const cliente = capacidadesDe({ role: "CLIENTE" });
+    expect(cliente.has("acompanhamento.read")).toBe(true);
+    expect(cliente.has("analytics.read")).toBe(true);
+    expect(cliente.has("lead.read")).toBe(true);
+    for (const muda of ["lead.manage", "conversation.reply", "budget.manage", "ad.manage", "settings.read", "member.read", "acompanhamento.manage"] as Capacidade[]) {
+      expect(`${muda}: ${cliente.has(muda)}`).toBe(`${muda}: false`);
+    }
   });
 
   describe("quem trabalha por áreas tem, área por área, o mesmo acesso de antes", () => {

@@ -18,6 +18,7 @@ export const AREAS = [
   { chave: "links", rotulo: "Links", href: "/anuncios/links" },
   { chave: "integracoes", rotulo: "Conexões", href: "/ajustes/conexoes" },
   { chave: "relatorio", rotulo: "Relatório", href: "/relatorio" },
+  { chave: "acompanhamento", rotulo: "Acompanhamento", href: "/acompanhamento" },
   { chave: "configuracoes", rotulo: "Ajustes", href: "/ajustes" },
 ] as const;
 
@@ -31,6 +32,9 @@ export type Area = (typeof AREAS)[number]["chave"];
 export function areasDoCaminho(caminho: string): string[] {
   const c = caminhoAtual(caminho);
   if (dentroDe(c, "/vendas/conversas")) return ["conversas"];
+  // A lista de vendas é o que o papel Cliente vê de Vendas ("vendas" só existe para ele).
+  if (dentroDe(c, "/vendas/confirmadas") || dentroDe(c, "/vendas/a-confirmar")) return ["leads", "vendas"];
+  if (dentroDe(c, "/acompanhamento")) return ["acompanhamento"];
   if (dentroDe(c, "/vendas")) return ["leads"];
   if (dentroDe(c, "/anuncios/verba")) return ["verba"];
   if (dentroDe(c, "/anuncios/links")) return ["links"];

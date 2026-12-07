@@ -28,6 +28,9 @@ const TIQUE_MS = 60 * 1000;
 const MAX_TENTATIVAS = 3;
 type Canal = "EMAIL" | "WHATSAPP";
 
+const NAO_LIBERADO = "WhatsApp dos avisos não liberado pela Timeless para este cliente";
+const NAO_LIBERADO_PARA_O_CLIENTE = "O WhatsApp dos avisos ainda não foi liberado pela Timeless para esta conta. Os avisos saem por e-mail.";
+
 export interface DestinatarioInformado {
   nome: string;
   email?: string | null;
@@ -114,7 +117,7 @@ export class AvisosService implements OnApplicationBootstrap, OnApplicationShutd
 
     const organizacao = await this.prisma.organization.findUnique({
       where: { id: entrada.organizationId },
-      select: { name: true, timezone: true },
+      select: { name: true, timezone: true, avisosWhatsappLiberado: true },
     });
     if (!organizacao) return;
     const contato = entrada.leadId ? await this.contato(entrada.organizationId, entrada.leadId, entrada.ultimaMensagem) : null;
@@ -137,6 +140,8 @@ export class AvisosService implements OnApplicationBootstrap, OnApplicationShutd
       ];
       for (const [canal, endereco] of canais) {
         if (!endereco) continue;
+        // Sem a liberação da Timeless, o WhatsApp fica de fora; o e-mail segue.
+        if (canal === "WHATSAPP" && !organizacao.avisosWhatsappLiberado) continue;
         let enviarEm = agora;
         if (canal === "WHATSAPP" && emSilencio(agora, organizacao.timezone)) enviarEm = fimDoSilencio(agora, organizacao.timezone);
         if (enviarEm === agora && entrada.tipo === "contato_novo") {
@@ -263,7 +268,7 @@ export class AvisosService implements OnApplicationBootstrap, OnApplicationShutd
     const avisos = await this.prisma.avisoEnviado.findMany({
       where: { id: { in: ids }, situacao: "PENDENTE" },
       orderBy: { createdAt: "asc" },
-      include: { destinatario: true, organization: { select: { name: true } } },
+      include: { destinatario: true, organization: { select: { name: true, avisosWhatsappLiberado: true } } },
     });
     if (!avisos.length) return;
     const primeiro = avisos[0];
@@ -277,6 +282,7 @@ export class AvisosService implements OnApplicationBootstrap, OnApplicationShutd
 
     try {
       if (!destinatario?.ativo || !endereco) throw new Error("destinatário removido ou sem endereço");
+      if (canal === "WHATSAPP" && !primeiro.organization.avisosWhatsappLiberado) throw new Error(NAO_LIBERADO);
       await this.envia(canal, endereco, mensagem.assunto, mensagem.texto);
       await this.prisma.avisoEnviado.updateMany({
         where: { id: { in: avisos.map((a) => a.id) } },
@@ -285,7 +291,7 @@ export class AvisosService implements OnApplicationBootstrap, OnApplicationShutd
     } catch (erro) {
       const motivo = String(erro instanceof Error ? erro.message : erro).slice(0, 240);
       for (const aviso of avisos) {
-        const desiste = aviso.tentativas + 1 >= MAX_TENTATIVAS || !destinatario?.ativo;
+        const desiste = aviso.tentativas + 1 >= MAX_TENTATIVAS || !destinatario?.ativo || motivo === NAO_LIBERADO;
         await this.prisma.avisoEnviado.update({
           where: { id: aviso.id },
           data: {
@@ -346,7 +352,7 @@ export class AvisosService implements OnApplicationBootstrap, OnApplicationShutd
   // ---------------------------------------------------------------- tela do cliente
 
   async situacao(organizationId: string) {
-    const [destinatarios, historico, instancia] = await Promise.all([
+    const [destinatarios, historico, instancia, organizacao] = await Promise.all([
       this.prisma.destinatarioDeAviso.findMany({ where: { organizationId }, orderBy: { createdAt: "asc" } }),
       this.prisma.avisoEnviado.findMany({
         where: { organizationId },
@@ -355,11 +361,13 @@ export class AvisosService implements OnApplicationBootstrap, OnApplicationShutd
         select: { id: true, canal: true, tipo: true, situacao: true, erro: true, createdAt: true, enviadoEm: true, enviarEm: true, destinatario: { select: { nome: true } } },
       }),
       this.instanciaDosAvisos(),
+      this.prisma.organization.findUnique({ where: { id: organizationId }, select: { avisosWhatsappLiberado: true } }),
     ]);
     return {
       destinatarios,
       historico,
       whatsappPronto: Boolean(instancia),
+      whatsappLiberado: Boolean(organizacao?.avisosWhatsappLiberado),
       emailPronto: (process.env.EMAIL_TRANSPORTE ?? "").trim().toLowerCase() === "smtp",
       limite: MAX_DESTINATARIOS,
     };
@@ -383,6 +391,19 @@ export class AvisosService implements OnApplicationBootstrap, OnApplicationShutd
       return { nome, email, whatsapp, eventos, esperaMinutos, ativo: item.ativo ?? true };
     });
 
+    // Sem liberação, ninguém ganha um WhatsApp novo; os já cadastrados ficam, parados.
+    const organizacao = await this.prisma.organization.findUnique({ where: { id: organizationId }, select: { avisosWhatsappLiberado: true } });
+    if (!organizacao?.avisosWhatsappLiberado) {
+      const atuais = new Set(
+        (await this.prisma.destinatarioDeAviso.findMany({ where: { organizationId }, select: { whatsapp: true } }))
+          .map((d) => d.whatsapp)
+          .filter(Boolean),
+      );
+      if (limpos.some((d) => d.whatsapp && !atuais.has(d.whatsapp))) {
+        throw new AppException("FORBIDDEN", NAO_LIBERADO_PARA_O_CLIENTE, HttpStatus.FORBIDDEN);
+      }
+    }
+
     await this.prisma.$transaction([
       this.prisma.destinatarioDeAviso.deleteMany({ where: { organizationId } }),
       ...limpos.map((d) => this.prisma.destinatarioDeAviso.create({ data: { organizationId, ...d } })),
@@ -394,13 +415,20 @@ export class AvisosService implements OnApplicationBootstrap, OnApplicationShutd
   async testa(organizationId: string, destinatarioId: string) {
     const destinatario = await this.prisma.destinatarioDeAviso.findFirst({ where: { id: destinatarioId, organizationId } });
     if (!destinatario) throw new AppException("NOT_FOUND", "Pessoa não encontrada.", HttpStatus.NOT_FOUND);
-    const organizacao = await this.prisma.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { name: true } });
+    const organizacao = await this.prisma.organization.findUniqueOrThrow({
+      where: { id: organizationId },
+      select: { name: true, avisosWhatsappLiberado: true },
+    });
     const texto =
       `Timeless | ${organizacao.name}: aviso de teste para ${destinatario.nome}.\n` +
       "É assim que os avisos de contato novo, espera, reunião e venda vão chegar.";
     const resultado: { canal: Canal; ok: boolean; erro?: string }[] = [];
     for (const [canal, endereco] of [["EMAIL", destinatario.email], ["WHATSAPP", destinatario.whatsapp]] as [Canal, string | null][]) {
       if (!endereco) continue;
+      if (canal === "WHATSAPP" && !organizacao.avisosWhatsappLiberado) {
+        resultado.push({ canal, ok: false, erro: NAO_LIBERADO });
+        continue;
+      }
       try {
         await this.envia(canal, endereco, `${organizacao.name}: aviso de teste`, texto);
         resultado.push({ canal, ok: true });
@@ -434,7 +462,19 @@ export class AvisosService implements OnApplicationBootstrap, OnApplicationShutd
           select: { id: true, name: true, whatsappConnection: { select: { status: true, displayPhoneNumber: true, provider: true } } },
         })
       : null;
-    return { organizacao, conectado: Boolean(await this.instanciaDosAvisos()) };
+    const [conectado, clientes] = await Promise.all([
+      this.instanciaDosAvisos(),
+      this.prisma.organization.findMany({
+        where: { deletedAt: null, demonstracao: false },
+        orderBy: { name: "asc" },
+        select: { id: true, name: true, avisosWhatsappLiberado: true },
+      }),
+    ]);
+    return {
+      organizacao,
+      conectado: Boolean(conectado),
+      clientes: clientes.map((c) => ({ id: c.id, nome: c.name, liberado: c.avisosWhatsappLiberado })),
+    };
   }
 
   async defineNumeroDosAvisos(organizationId: string | null) {
@@ -447,6 +487,21 @@ export class AvisosService implements OnApplicationBootstrap, OnApplicationShutd
       create: { id: 1, avisosOrganizationId: organizationId },
       update: { avisosOrganizationId: organizationId },
     });
+    return this.numeroDosAvisos();
+  }
+
+  /** Libera ou bloqueia os avisos por WhatsApp de um cliente. */
+  async liberaWhatsapp(organizationId: string, liberado: boolean) {
+    const existe = await this.prisma.organization.findUnique({ where: { id: organizationId }, select: { id: true } });
+    if (!existe) throw new AppException("NOT_FOUND", "Organização não encontrada.", HttpStatus.NOT_FOUND);
+    await this.prisma.organization.update({ where: { id: organizationId }, data: { avisosWhatsappLiberado: liberado } });
+    if (!liberado) {
+      // O que estava na fila por WhatsApp não sai mais.
+      await this.prisma.avisoEnviado.updateMany({
+        where: { organizationId, canal: "WHATSAPP", situacao: "PENDENTE" },
+        data: { situacao: "FALHOU", erro: NAO_LIBERADO },
+      });
+    }
     return this.numeroDosAvisos();
   }
 
