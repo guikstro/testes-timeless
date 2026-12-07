@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Início: duas versões para escolher</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --canvas: 247 247 245; --panel: 255 255 255; --panel-soft: 241 241 238; --line: 225 225 220;
+    --ink: 18 19 21; --ink-soft: 72 75 80; --ink-mute: 110 113 119;
+    --accent: 0 125 94; --brand-soft: 232 242 238; --brand-ink: 0 95 71;
+    --danger: 220 38 38; --warning: 120 53 15; --warning-soft: 255 251 235; --warning-line: 252 211 77;
+    --nav: 30 32 36; --nav-line: 52 55 61; --nav-ink: 240 241 243; --nav-ink-mute: 156 160 167;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { font-family: "Instrument Sans", system-ui, sans-serif; background: rgb(var(--panel-soft)); color: rgb(var(--ink)); font-size: 14px; }
+  .display { font-family: "Bricolage Grotesque", sans-serif; letter-spacing: -0.02em; }
+  .num { font-variant-numeric: tabular-nums; }
+  .mute { color: rgb(var(--ink-mute)); }
+  .soft { color: rgb(var(--ink-soft)); }
+
+  .escolha { position: sticky; top: 0; z-index: 5; display: flex; gap: 8px; align-items: center; padding: 12px 20px; background: rgb(var(--panel)); border-bottom: 1px solid rgb(var(--line)); }
+  .escolha b { margin-right: 8px; }
+  .escolha button { font: inherit; padding: 6px 14px; border-radius: 999px; border: 1px solid rgb(var(--line)); background: rgb(var(--panel)); cursor: pointer; color: rgb(var(--ink-soft)); }
+  .escolha button[aria-pressed="true"] { background: rgb(var(--ink)); color: rgb(var(--panel)); border-color: rgb(var(--ink)); }
+  .escolha .nota { margin-left: auto; font-size: 12px; }
+
+  .app { display: grid; grid-template-columns: 216px 1fr; min-height: calc(100vh - 53px); }
+  nav { background: rgb(var(--nav)); color: rgb(var(--nav-ink)); padding: 18px 12px; }
+  nav .marca { font-weight: 600; padding: 4px 10px 18px; }
+  nav a { display: block; padding: 8px 10px; border-radius: 8px; color: rgb(var(--nav-ink-mute)); text-decoration: none; }
+  nav a.ativo { background: rgb(var(--nav-line)); color: rgb(var(--nav-ink)); }
+  main { background: rgb(var(--canvas)); padding: 28px 36px 48px; }
+  .topo { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 22px; }
+  .periodo { display: flex; gap: 4px; background: rgb(var(--panel)); border: 1px solid rgb(var(--line)); border-radius: 999px; padding: 3px; }
+  .periodo span { padding: 4px 12px; border-radius: 999px; font-size: 13px; color: rgb(var(--ink-mute)); }
+  .periodo span.on { background: rgb(var(--ink)); color: rgb(var(--panel)); }
+
+  .card { background: rgb(var(--panel)); border: 1px solid rgb(var(--line)); border-radius: 16px; padding: 20px; }
+  .card h2 { font-size: 17px; font-weight: 600; margin-bottom: 4px; }
+  .grade-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grade-3-1 { display: grid; grid-template-columns: 1.6fr 1fr; gap: 16px; }
+  .espaco { height: 16px; }
+
+  /* Versão A: o caminho */
+  .caminho { display: grid; grid-template-columns: repeat(4, 1fr); align-items: stretch; }
+  .etapa { position: relative; padding: 6px 18px 4px; }
+  .etapa + .etapa { border-left: 1px solid rgb(var(--line)); }
+  .etapa .rot { font-size: 13px; color: rgb(var(--ink-mute)); }
+  .etapa .val { font-size: 40px; font-weight: 600; line-height: 1.1; margin-top: 4px; }
+  .etapa .cmp { font-size: 12px; margin-top: 4px; }
+  .taxa { display: block; font-size: 11px; color: rgb(var(--ink-soft)); margin-top: 2px; }
+  .passa { position: absolute; left: -13px; top: 34px; background: rgb(var(--panel)); border: 1px solid rgb(var(--line)); border-radius: 999px; font-size: 11px; padding: 1px 6px; color: rgb(var(--ink-soft)); }
+  .barra-caminho { display: flex; height: 10px; border-radius: 999px; overflow: hidden; margin: 18px 18px 6px; background: rgb(var(--panel-soft)); }
+  .barra-caminho i { display: block; height: 100%; }
+  .resumo-dinheiro { display: flex; gap: 28px; margin-top: 16px; padding: 14px 18px 2px; border-top: 1px solid rgb(var(--line)); }
+  .resumo-dinheiro div b { display: block; font-size: 18px; }
+  .sobe { color: rgb(var(--accent)); }
+  .desce { color: rgb(var(--danger)); }
+
+  .origem { display: grid; grid-template-columns: 120px 1fr 44px; gap: 10px; align-items: center; margin-top: 12px; }
+  .origem .trilho { height: 8px; background: rgb(var(--panel-soft)); border-radius: 999px; overflow: hidden; }
+  .origem .trilho i { display: block; height: 100%; background: rgb(var(--accent)); border-radius: 999px; }
+
+  table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+  th { text-align: left; font-weight: 500; font-size: 12px; color: rgb(var(--ink-mute)); padding: 6px 0; border-bottom: 1px solid rgb(var(--line)); }
+  td { padding: 10px 0; border-bottom: 1px solid rgb(var(--line)); }
+  tr:last-child td { border-bottom: 0; }
+  th.r, td.r { text-align: right; }
+  .camp { font-weight: 500; }
+  .camp small { display: block; font-weight: 400; color: rgb(var(--ink-mute)); font-size: 12px; }
+
+  .acao { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 12px 0; border-top: 1px solid rgb(var(--line)); }
+  .acao:first-of-type { border-top: 0; }
+  .acao a { color: rgb(var(--accent)); font-weight: 500; text-decoration: none; white-space: nowrap; }
+  .selo { font-size: 11px; border: 1px solid rgb(var(--line)); border-radius: 6px; padding: 0 5px; color: rgb(var(--ink-mute)); margin-left: 6px; }
+  .urgente { background: rgb(var(--warning-soft)); border-color: rgb(var(--warning-line)); }
+  .urgente h2 { color: rgb(var(--warning)); }
+
+  /* Versão B: quatro números */
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .kpi .rot { font-size: 13px; color: rgb(var(--ink-mute)); }
+  .kpi .val { font-size: 30px; font-weight: 600; margin-top: 6px; }
+  .kpi .cmp { font-size: 12px; margin-top: 2px; }
+  .kpi.destaque { background: rgb(var(--brand-soft)); border-color: transparent; }
+  .kpi.destaque .val { color: rgb(var(--brand-ink)); }
+  .mini-caminho { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .mini-caminho span { padding: 6px 12px; border-radius: 10px; background: rgb(var(--panel-soft)); }
+  .mini-caminho em { font-style: normal; font-size: 12px; color: rgb(var(--ink-mute)); }
+
+  svg.grafico { width: 100%; height: 150px; display: block; margin-top: 10px; }
+  .legenda { display: flex; gap: 16px; font-size: 12px; color: rgb(var(--ink-mute)); margin-top: 6px; }
+  .legenda i { display: inline-block; width: 10px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
+  .versao[hidden] { display: none; }
+</style>
+</head>
+<body>
+<div class="escolha" role="group" aria-label="Escolher versão">
+  <b>Início</b>
+  <button type="button" aria-pressed="true" data-v="a">Versão A · O caminho no topo</button>
+  <button type="button" aria-pressed="false" data-v="b">Versão B · Quatro números</button>
+  <span class="nota mute">Números de exemplo, só para comparar o desenho.</span>
+</div>
+
+<div class="app">
+  <nav aria-label="Menu">
+    <div class="marca">Timeless</div>
+    <a class="ativo">Início</a><a>Conversas</a><a>Anúncios</a><a>Conteúdo</a><a>Ajustes</a>
+  </nav>
+  <main>
+    <div class="topo">
+      <p class="soft">Últimos 30 dias, de 08/11 a 07/12</p>
+      <div class="periodo"><span>Hoje</span><span>7 dias</span><span class="on">30 dias</span><span>90 dias</span></div>
+    </div>
+
+    <!-- VERSÃO A -->
+    <section class="versao" data-versao="a">
+      <div class="card">
+        <h2 class="display">Do anúncio ao cliente</h2>
+        <p class="mute">Quem viu, quem chamou no WhatsApp, quem foi qualificado e quem fechou.</p>
+        <div class="caminho" style="margin-top:18px">
+          <div class="etapa"><div class="rot">Cliques nos anúncios</div><div class="val display num">1.240</div><div class="cmp sobe">+18% que o período anterior</div></div>
+          <div class="etapa"><div class="rot">Conversas no WhatsApp <span class="taxa num">6,9% dos cliques</span></div><div class="val display num">86</div><div class="cmp sobe">+12%</div></div>
+          <div class="etapa"><div class="rot">Qualificadas <span class="taxa num">36% das conversas</span></div><div class="val display num">31</div><div class="cmp mute">igual</div></div>
+          <div class="etapa"><div class="rot">Viraram clientes <span class="taxa num">29% das qualificadas</span></div><div class="val display num">9</div><div class="cmp sobe">+3 clientes</div></div>
+        </div>
+        <div class="resumo-dinheiro">
+          <div><span class="mute">Investido</span><b class="num">R$ 4.380</b></div>
+          <div><span class="mute">Custo por conversa</span><b class="num">R$ 50,93</b></div>
+          <div><span class="mute">Custo por cliente</span><b class="num">R$ 486,67</b></div>
+          <div><span class="mute">Vendas confirmadas</span><b class="num">R$ 27.400</b></div>
+        </div>
+      </div>
+      <div class="espaco"></div>
+      <div class="grade-2">
+        <div class="card">
+          <h2 class="display">De onde vêm</h2>
+          <p class="mute">Conversas por origem, com a origem provada pelo link.</p>
+          <div class="origem"><span>Google Ads</span><span class="trilho"><i style="width:62%"></i></span><b class="num">53</b></div>
+          <div class="origem"><span>Instagram</span><span class="trilho"><i style="width:24%"></i></span><b class="num">21</b></div>
+          <div class="origem"><span>Site</span><span class="trilho"><i style="width:9%"></i></span><b class="num">8</b></div>
+          <div class="origem"><span>Sem origem</span><span class="trilho"><i style="width:5%;background:rgb(var(--ink-mute))"></i></span><b class="num">4</b></div>
+        </div>
+        <div class="card">
+          <h2 class="display">Anúncios que trouxeram clientes</h2>
+          <table>
+            <thead><tr><th>Campanha</th><th class="r">Conversas</th><th class="r">Clientes</th><th class="r">Investido</th></tr></thead>
+            <tbody>
+              <tr><td class="camp">Trabalhista · Pesquisa<small>Google Ads</small></td><td class="r num">38</td><td class="r num">5</td><td class="r num">R$ 1.920</td></tr>
+              <tr><td class="camp">Rescisão · Pesquisa<small>Google Ads</small></td><td class="r num">15</td><td class="r num">2</td><td class="r num">R$ 860</td></tr>
+              <tr><td class="camp">Gestante · Reels<small>Instagram</small></td><td class="r num">21</td><td class="r num">2</td><td class="r num">R$ 1.600</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="espaco"></div>
+      <div class="grade-3-1">
+        <div class="card">
+          <h2 class="display">O que fazer</h2>
+          <div class="acao"><span>3 contatos esperam resposta há mais de 24 horas.</span><a>Responder</a></div>
+          <div class="acao"><span>Rescisão custa R$ 430 por cliente, a metade de Gestante. Vale passar verba para ela.<span class="selo">IA</span></span><a>Ver campanhas</a></div>
+          <div class="acao"><span>A verba do Google acaba em 4 dias.</span><a>Recarregar</a></div>
+        </div>
+        <div class="card">
+          <h2 class="display">Contatos por dia</h2>
+          <svg class="grafico" viewBox="0 0 300 150" preserveAspectRatio="none" aria-label="Contatos por dia">
+            <polyline fill="none" stroke="rgb(225 225 220)" stroke-width="2" points="0,110 30,100 60,105 90,90 120,95 150,85 180,92 210,80 240,88 270,78 300,82"/>
+            <polyline fill="none" stroke="rgb(0 125 94)" stroke-width="2.5" points="0,100 30,92 60,80 90,85 120,70 150,74 180,60 210,66 240,52 270,58 300,45"/>
+          </svg>
+          <div class="legenda"><span><i style="background:rgb(0 125 94)"></i>Este período</span><span><i style="background:rgb(225 225 220)"></i>Anterior</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VERSÃO B -->
+    <section class="versao" data-versao="b" hidden>
+      <div class="kpis">
+        <div class="card kpi"><div class="rot">Investido</div><div class="val display num">R$ 4.380</div><div class="cmp mute">R$ 3.900 no anterior</div></div>
+        <div class="card kpi"><div class="rot">Conversas no WhatsApp</div><div class="val display num">86</div><div class="cmp sobe">+12%</div></div>
+        <div class="card kpi destaque"><div class="rot">Viraram clientes</div><div class="val display num">9</div><div class="cmp sobe">+3 clientes</div></div>
+        <div class="card kpi"><div class="rot">Custo por cliente</div><div class="val display num">R$ 486</div><div class="cmp sobe">−22%</div></div>
+      </div>
+      <div class="espaco"></div>
+      <div class="grade-3-1">
+        <div class="card">
+          <h2 class="display">De onde vieram os clientes</h2>
+          <p class="mute">Cada campanha com o caminho até o cliente.</p>
+          <table>
+            <thead><tr><th>Campanha</th><th class="r">Conversas</th><th class="r">Qualificadas</th><th class="r">Clientes</th><th class="r">Custo por cliente</th></tr></thead>
+            <tbody>
+              <tr><td class="camp">Trabalhista · Pesquisa<small>Google Ads</small></td><td class="r num">38</td><td class="r num">14</td><td class="r num">5</td><td class="r num">R$ 384</td></tr>
+              <tr><td class="camp">Gestante · Reels<small>Instagram</small></td><td class="r num">21</td><td class="r num">8</td><td class="r num">2</td><td class="r num">R$ 800</td></tr>
+              <tr><td class="camp">Rescisão · Pesquisa<small>Google Ads</small></td><td class="r num">15</td><td class="r num">6</td><td class="r num">2</td><td class="r num">R$ 430</td></tr>
+              <tr><td class="camp">Site e orgânico<small>Sem anúncio</small></td><td class="r num">12</td><td class="r num">3</td><td class="r num">0</td><td class="r num mute">—</td></tr>
+            </tbody>
+          </table>
+          <div class="mini-caminho">
+            <span class="num">1.240 cliques</span><em>6,9% →</em><span class="num">86 conversas</span><em>36% →</em><span class="num">31 qualificadas</span><em>29% →</em><span class="num">9 clientes</span>
+          </div>
+        </div>
+        <div>
+          <div class="card urgente">
+            <h2 class="display">Esperando resposta</h2>
+            <p class="soft">3 contatos há mais de 24 horas.</p>
+            <div class="acao" style="border:0;padding-bottom:0"><span>Maria S. · Trabalhista</span><a>Responder</a></div>
+          </div>
+          <div class="espaco"></div>
+          <div class="card">
+            <h2 class="display">O que fazer</h2>
+            <div class="acao"><span>Passar verba de Gestante para Rescisão.<span class="selo">IA</span></span><a>Ver</a></div>
+            <div class="acao"><span>A verba do Google acaba em 4 dias.</span><a>Recarregar</a></div>
+          </div>
+        </div>
+      </div>
+      <div class="espaco"></div>
+      <div class="card">
+        <h2 class="display">Contatos por dia</h2>
+        <svg class="grafico" viewBox="0 0 600 150" preserveAspectRatio="none" aria-label="Contatos por dia">
+          <polyline fill="none" stroke="rgb(225 225 220)" stroke-width="2" points="0,110 60,100 120,105 180,90 240,95 300,85 360,92 420,80 480,88 540,78 600,82"/>
+          <polyline fill="none" stroke="rgb(0 125 94)" stroke-width="2.5" points="0,100 60,92 120,80 180,85 240,70 300,74 360,60 420,66 480,52 540,58 600,45"/>
+        </svg>
+        <div class="legenda"><span><i style="background:rgb(0 125 94)"></i>Este período</span><span><i style="background:rgb(225 225 220)"></i>Anterior</span></div>
+      </div>
+    </section>
+  </main>
+</div>
+<script>
+  const botoes = document.querySelectorAll(".escolha button");
+  botoes.forEach((b) => b.addEventListener("click", () => {
+    botoes.forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    document.querySelectorAll(".versao").forEach((s) => (s.hidden = s.dataset.versao !== b.dataset.v));
+  }));
+</script>
+</body>
+</html>

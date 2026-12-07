@@ -8,8 +8,10 @@ import { formataDia } from "@/lib/periodo";
 import { periodoGlobal, type PeriodoGlobal } from "@/lib/periodo-global";
 import { parametrosDoPeriodo, periodoNaFrase } from "@/lib/periodo-global-calculo";
 import { SeletorDePeriodo } from "@/components/seletor-de-periodo";
-import { ResumoSimples } from "./resumo-simples";
-import { vocabularioAtual } from "@/lib/vocabulario-atual";
+import { InicioSimples } from "./inicio/inicio-simples";
+import { fraseDoTopo, oQueFunciona, oQueTrocar, type CampanhaDoInicio, type NumerosDoPeriodo } from "@/lib/inicio/leitura-simples";
+import type { Metricas } from "@/lib/metricas";
+import type { CampanhaComparada } from "../anuncios/tipos";
 import { CampanhasPorResultado } from "../anuncios/campanhas-por-resultado";
 import { buscaCampanhas, BuscaDeCampanhas, montaLinhas } from "../anuncios/dados-por-resultado";
 import { AbaFunil } from "./aba-funil";
@@ -192,6 +194,8 @@ export default async function DashboardPage({
       diasDeVerba: verba ? diasAte(verba.acabaEm, new Date()) : null,
     });
     const comLocal = temPresencaLocal(organization.foco);
+    const campanhasDoInicio = campanhasParaOInicio(anuncios?.campanhas ?? []);
+    const funciona = oQueFunciona(campanhasDoInicio);
     return (
       <div className="mx-auto max-w-6xl">
         <AtualizaAoVivo />
@@ -225,23 +229,19 @@ export default async function DashboardPage({
           <MeuPainel periodo={periodo} editavel={false} />
         </div>
         {medicao === "medido" ? (
-          <ResumoSimples
-            vocabulario={await vocabularioAtual()}
-            overview={overview}
-            gastoCentavos={anuncios?.totais.gastoCentavos ?? null}
-            esperando={espera ? { quantos: espera.total, mais: espera.truncado } : null}
-            frescor={frescor}
-            verba={verba && verba.amountCents > 0 ? verba : null}
+          <InicioSimples
+            frase={fraseDoTopo(numerosDoTopo(overview.metricas), overview.metricasAnteriores ? numerosDoTopo(overview.metricasAnteriores) : null, periodoNaFrase(periodo))}
+            funciona={funciona}
+            trocar={oQueTrocar(campanhasDoInicio, funciona)}
+            campanhas={campanhasDoInicio}
             recomendacoes={recomendacoes}
             periodoDaIa={{ de, ate }}
-            anuncios={
-              anuncios
-                ? { campanhas: anuncios.campanhas.length, cliques: anuncios.totais.cliques, gastoCentavos: anuncios.totais.gastoCentavos }
-                : null
-            }
-            dias={days}
-            periodoNaFrase={periodoNaFrase(periodo)}
+            frescor={frescor}
+            diario={overview.daily}
+            diarioAnterior={overview.dailyAnterior ?? null}
+            referencia={days === 1 ? "ontem" : "período anterior"}
             relatorioCompleto={paraAba("funil")}
+            anuncios={`/anuncios?${doPeriodo}`}
           />
         ) : (
           /*
@@ -506,4 +506,38 @@ async function listaLocal(dados: PresencaLocal, periodo: PeriodoGlobal, foco: Fo
     unstable_rethrow(erro);
     return undefined;
   }
+}
+
+/** Os números da frase do topo, tirados da camada única de métricas. */
+function numerosDoTopo(m: Metricas): NumerosDoPeriodo {
+  return {
+    clientesDeAnuncio: m.clientesDeAnuncio,
+    clientes: m.clientes,
+    conversasRastreadas: m.conversasRastreadas,
+    investidoCentavos: m.investidoCentavos,
+    custoPorClienteCentavos: m.custoPorClienteCentavos,
+  };
+}
+
+/** As campanhas com atividade no período, no formato dos cartões do Início. */
+function campanhasParaOInicio(campanhas: CampanhaComparada[]): CampanhaDoInicio[] {
+  return campanhas
+    .filter((c) => c.atual)
+    .map((c) => {
+      const a = c.atual!;
+      const antes = c.anterior;
+      const clientesAntes = antes ? (antes.clientes ?? antes.vendas) : 0;
+      return {
+        externalId: c.externalId,
+        nome: c.nome,
+        plataforma: c.plataforma,
+        gastoCentavos: a.gastoCentavos,
+        cliques: a.cliques,
+        conversas: Math.max(a.leads, a.conversasNaPlataforma ?? 0),
+        qualificados: a.qualificados,
+        clientes: a.clientes ?? a.vendas,
+        custoPorClienteAntesCentavos:
+          antes && clientesAntes > 0 && antes.gastoCentavos > 0 ? Math.round(antes.gastoCentavos / clientesAntes) : null,
+      };
+    });
 }

@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Início simples, com detalhe para quem quer ir a fundo</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --canvas: 247 247 245; --panel: 255 255 255; --panel-soft: 241 241 238; --line: 225 225 220;
+    --ink: 18 19 21; --ink-soft: 72 75 80; --ink-mute: 110 113 119;
+    --accent: 0 125 94; --brand-soft: 232 242 238; --brand-ink: 0 95 71;
+    --danger: 185 28 28; --danger-soft: 254 242 242; --danger-line: 252 165 165;
+    --warning: 146 64 14; --warning-soft: 255 251 235; --warning-line: 252 211 77;
+    --nav: 30 32 36; --nav-line: 52 55 61; --nav-ink: 240 241 243; --nav-ink-mute: 156 160 167;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { font-family: "Instrument Sans", system-ui, sans-serif; background: rgb(var(--canvas)); color: rgb(var(--ink)); font-size: 15px; line-height: 1.5; }
+  .display { font-family: "Bricolage Grotesque", sans-serif; letter-spacing: -0.02em; }
+  .num { font-variant-numeric: tabular-nums; }
+  .mute { color: rgb(var(--ink-mute)); }
+  .soft { color: rgb(var(--ink-soft)); }
+
+  .app { display: grid; grid-template-columns: 216px 1fr; min-height: 100vh; }
+  nav { background: rgb(var(--nav)); color: rgb(var(--nav-ink)); padding: 18px 12px; }
+  nav .marca { font-weight: 600; padding: 4px 10px 18px; }
+  nav a { display: block; padding: 8px 10px; border-radius: 8px; color: rgb(var(--nav-ink-mute)); }
+  nav a.ativo { background: rgb(var(--nav-line)); color: rgb(var(--nav-ink)); }
+  main { padding: 32px 40px 56px; max-width: 980px; }
+
+  .topo { display: flex; justify-content: space-between; align-items: center; margin-bottom: 28px; }
+  .periodo { display: flex; gap: 4px; background: rgb(var(--panel)); border: 1px solid rgb(var(--line)); border-radius: 999px; padding: 3px; font-size: 13px; }
+  .periodo span { padding: 4px 12px; border-radius: 999px; color: rgb(var(--ink-mute)); }
+  .periodo span.on { background: rgb(var(--ink)); color: rgb(var(--panel)); }
+
+  /* 1. A resposta em uma frase */
+  .resposta h1 { font-size: 34px; line-height: 1.2; font-weight: 600; max-width: 760px; }
+  .resposta h1 em { font-style: normal; color: rgb(var(--brand-ink)); }
+  .resposta p { margin-top: 10px; font-size: 16px; max-width: 680px; }
+
+  /* 2. Três cartões: funciona, trocar, hoje */
+  .cartoes { display: grid; gap: 12px; margin-top: 28px; }
+  details.cartao { background: rgb(var(--panel)); border: 1px solid rgb(var(--line)); border-radius: 16px; overflow: hidden; }
+  details.cartao summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: 36px 1fr auto; gap: 14px; align-items: center; padding: 18px 20px; }
+  details.cartao summary::-webkit-details-marker { display: none; }
+  .icone { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; font-weight: 700; }
+  .ok .icone { background: rgb(var(--brand-soft)); color: rgb(var(--brand-ink)); }
+  .trocar .icone { background: rgb(var(--danger-soft)); color: rgb(var(--danger)); }
+  .hoje .icone { background: rgb(var(--warning-soft)); color: rgb(var(--warning)); }
+  .tipo { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+  .ok .tipo { color: rgb(var(--brand-ink)); }
+  .trocar .tipo { color: rgb(var(--danger)); }
+  .hoje .tipo { color: rgb(var(--warning)); }
+  .frase { font-size: 17px; font-weight: 500; margin-top: 2px; }
+  .abrir { font-size: 13px; color: rgb(var(--ink-mute)); white-space: nowrap; }
+  .abrir::after { content: " ▾"; }
+  details[open] .abrir::after { content: " ▴"; }
+  details[open] .abrir { color: rgb(var(--ink)); }
+
+  .fundo { border-top: 1px solid rgb(var(--line)); padding: 18px 20px 20px 70px; background: rgb(var(--panel-soft) / .5); }
+  .fundo p { max-width: 640px; }
+  .caminho { display: flex; align-items: stretch; gap: 0; margin: 16px 0 6px; max-width: 620px; }
+  .passo { flex: 1; padding: 10px 12px; background: rgb(var(--panel)); border: 1px solid rgb(var(--line)); }
+  .passo:first-child { border-radius: 10px 0 0 10px; }
+  .passo:last-child { border-radius: 0 10px 10px 0; }
+  .passo + .passo { border-left: 0; }
+  .passo b { display: block; font-size: 20px; }
+  .passo span { font-size: 12px; color: rgb(var(--ink-mute)); }
+  .passo.perde { background: rgb(var(--danger-soft)); }
+  .comparar { display: grid; grid-template-columns: repeat(3, auto); gap: 4px 28px; margin-top: 12px; font-size: 14px; width: fit-content; }
+  .comparar dt { color: rgb(var(--ink-mute)); }
+  .acoes { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+  .btn { font: inherit; font-size: 14px; font-weight: 500; padding: 8px 14px; border-radius: 10px; border: 1px solid rgb(var(--line)); background: rgb(var(--panel)); color: rgb(var(--ink)); cursor: pointer; }
+  .btn.forte { background: rgb(var(--ink)); color: rgb(var(--panel)); border-color: rgb(var(--ink)); }
+  .lista-espera { margin-top: 10px; }
+  .lista-espera div { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid rgb(var(--line)); max-width: 620px; }
+  .lista-espera div:last-child { border: 0; }
+  .ia { font-size: 12px; color: rgb(var(--ink-mute)); margin-top: 12px; }
+
+  /* 3. Tudo, para quem quer ir a fundo */
+  details.tudo { margin-top: 28px; }
+  details.tudo > summary { cursor: pointer; font-weight: 600; color: rgb(var(--ink-soft)); list-style: none; }
+  details.tudo > summary::-webkit-details-marker { display: none; }
+  details.tudo > summary::after { content: " ▾"; }
+  details.tudo[open] > summary::after { content: " ▴"; }
+  table { width: 100%; border-collapse: collapse; margin-top: 14px; background: rgb(var(--panel)); border: 1px solid rgb(var(--line)); border-radius: 14px; overflow: hidden; font-size: 14px; }
+  th { text-align: left; font-weight: 500; font-size: 12px; color: rgb(var(--ink-mute)); padding: 10px 14px; border-bottom: 1px solid rgb(var(--line)); background: rgb(var(--panel-soft) / .6); }
+  td { padding: 12px 14px; border-bottom: 1px solid rgb(var(--line)); }
+  th.r, td.r { text-align: right; }
+  .sinal { display: inline-block; width: 8px; height: 8px; border-radius: 99px; margin-right: 8px; }
+  .nota { margin-top: 36px; font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <nav aria-label="Menu">
+    <div class="marca">Timeless</div>
+    <a class="ativo">Início</a><a>Conversas</a><a>Anúncios</a><a>Conteúdo</a><a>Ajustes</a>
+  </nav>
+  <main>
+    <div class="topo">
+      <span class="soft">Novembro</span>
+      <div class="periodo"><span>Esta semana</span><span class="on">Este mês</span><span>3 meses</span></div>
+    </div>
+
+    <!-- 1. A resposta, em uma frase que qualquer pessoa entende -->
+    <section class="resposta">
+      <h1 class="display">Seus anúncios trouxeram <em>9 clientes</em> este mês, 3 a mais que em outubro.</h1>
+      <p class="soft">Você investiu R$ 4.380. Cada cliente saiu por R$ 487, mais barato que no mês passado.</p>
+    </section>
+
+    <!-- 2. O que funciona, o que trocar e o que fazer hoje. Clicar abre o detalhe. -->
+    <section class="cartoes" aria-label="O que olhar">
+      <details class="cartao ok" open>
+        <summary>
+          <span class="icone" aria-hidden="true">✓</span>
+          <span><span class="tipo">Está funcionando</span><span class="frase" style="display:block">Anúncio "Trabalhista" no Google trouxe 5 dos 9 clientes.</span></span>
+          <span class="abrir">Ver por quê</span>
+        </summary>
+        <div class="fundo">
+          <p>É o anúncio que mais traz gente pronta para contratar, e o mais barato: cada cliente custou R$ 384.</p>
+          <div class="caminho" aria-label="Caminho até o cliente">
+            <div class="passo"><b class="num">620</b><span>clicaram</span></div>
+            <div class="passo"><b class="num">38</b><span>chamaram no WhatsApp</span></div>
+            <div class="passo"><b class="num">14</b><span>tinham interesse real</span></div>
+            <div class="passo"><b class="num">5</b><span>contrataram</span></div>
+          </div>
+          <dl class="comparar">
+            <dt>Investido</dt><dt>Cada cliente</dt><dt>Mês passado</dt>
+            <dd class="num">R$ 1.920</dd><dd class="num">R$ 384</dd><dd class="num">R$ 510 por cliente</dd>
+          </dl>
+          <div class="acoes"><button class="btn forte">Colocar mais verba aqui</button><button class="btn">Ver as 38 conversas</button></div>
+        </div>
+      </details>
+
+      <details class="cartao trocar">
+        <summary>
+          <span class="icone" aria-hidden="true">!</span>
+          <span><span class="tipo">Precisa trocar</span><span class="frase" style="display:block">Anúncio "Gestante" no Instagram gastou R$ 1.600 e trouxe 2 clientes.</span></span>
+          <span class="abrir">Ver detalhes</span>
+        </summary>
+        <div class="fundo">
+          <p>Muita gente chama, mas pouca tem interesse real: das 21 conversas, 13 perguntaram só o preço e pararam de responder. Cada cliente custou R$ 800, o dobro do Google.</p>
+          <div class="caminho">
+            <div class="passo"><b class="num">410</b><span>clicaram</span></div>
+            <div class="passo"><b class="num">21</b><span>chamaram no WhatsApp</span></div>
+            <div class="passo perde"><b class="num">8</b><span>tinham interesse real</span></div>
+            <div class="passo"><b class="num">2</b><span>contrataram</span></div>
+          </div>
+          <div class="acoes"><button class="btn forte">Pausar este anúncio</button><button class="btn">Trocar o texto do anúncio</button><button class="btn">Ver as conversas</button></div>
+          <p class="ia">Leitura da IA a partir das conversas. Confira antes de decidir.</p>
+        </div>
+      </details>
+
+      <details class="cartao hoje">
+        <summary>
+          <span class="icone" aria-hidden="true">●</span>
+          <span><span class="tipo">Para hoje</span><span class="frase" style="display:block">3 pessoas esperam resposta há mais de um dia.</span></span>
+          <span class="abrir">Ver quem</span>
+        </summary>
+        <div class="fundo">
+          <div class="lista-espera">
+            <div><span>Maria S. · veio do anúncio Trabalhista</span><span class="mute">há 2 dias</span></div>
+            <div><span>João P. · veio do anúncio Rescisão</span><span class="mute">há 1 dia</span></div>
+            <div><span>Ana L. · veio do Instagram</span><span class="mute">há 1 dia</span></div>
+          </div>
+          <div class="acoes"><button class="btn forte">Responder agora</button></div>
+        </div>
+      </details>
+    </section>
+
+    <!-- 3. Para quem quer todos os números -->
+    <details class="tudo">
+      <summary>Ver todos os anúncios e números</summary>
+      <table>
+        <thead><tr><th>Anúncio</th><th class="r">Investido</th><th class="r">Conversas</th><th class="r">Clientes</th><th class="r">Cada cliente</th></tr></thead>
+        <tbody>
+          <tr><td><span class="sinal" style="background:rgb(var(--accent))"></span>Trabalhista · Google</td><td class="r num">R$ 1.920</td><td class="r num">38</td><td class="r num">5</td><td class="r num">R$ 384</td></tr>
+          <tr><td><span class="sinal" style="background:rgb(var(--accent))"></span>Rescisão · Google</td><td class="r num">R$ 860</td><td class="r num">15</td><td class="r num">2</td><td class="r num">R$ 430</td></tr>
+          <tr><td><span class="sinal" style="background:rgb(var(--danger))"></span>Gestante · Instagram</td><td class="r num">R$ 1.600</td><td class="r num">21</td><td class="r num">2</td><td class="r num">R$ 800</td></tr>
+          <tr><td><span class="sinal" style="background:rgb(var(--ink-mute))"></span>Site e Instagram sem anúncio</td><td class="r num">—</td><td class="r num">12</td><td class="r num">0</td><td class="r num">—</td></tr>
+        </tbody>
+      </table>
+    </details>
+
+    <p class="nota mute">Números de exemplo, só para avaliar o desenho.</p>
+  </main>
+</div>
+</body>
+</html>
