@@ -139,7 +139,7 @@ function CartaoDoAnuncio({
           <span className="mt-0.5 block text-lg font-medium leading-snug text-ink">{cartao.frase}</span>
         </span>
         <span className="flex items-center gap-1 whitespace-nowrap text-apoio text-ink-mute group-open:text-ink">
-          {estilo.abrir}
+          <span className="hidden sm:inline">{estilo.abrir}</span>
           <Seta />
         </span>
       </summary>
