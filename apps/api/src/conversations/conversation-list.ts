@@ -18,7 +18,12 @@ export interface ItemDaLista {
     normalizedPhone: string;
     status: EstagioDoLead;
     disqualifiedAt: string | null;
+    fotoUrl: string | null;
   };
+  /** De onde veio, curto: "Google · Trabalhista", "Meta", "Direto". */
+  origem: string | null;
+  /** A leitura da IA, quando já existe. */
+  ia: { resumo: string; temperatura: string | null; vendaProvavel: boolean } | null;
   lastMessage: { direction: "INBOUND" | "OUTBOUND"; text: string | null; timestamp: string } | null;
   /** Mensagens do lead depois da nossa última resposta. */
   unreadCount: number;
@@ -47,6 +52,23 @@ function previa(direcao: string | null, tipo: string | null, texto: string | nul
   return texto.replace(/\s+/g, " ").trim() || null;
 }
 
+/** "Google · Campanha", "Meta", "Instagram", "Direto" ou null quando não se sabe. */
+export function origemCurta(linha: Pick<LinhaDaCaixa, "gclid" | "fbclid" | "utmSource" | "utmCampaign" | "origem">): string | null {
+  const campanha = linha.utmCampaign?.replace(/^\[TMLS\]\s*/, "").trim() || null;
+  const fonte = linha.gclid
+    ? "Google"
+    : linha.fbclid
+      ? "Meta"
+      : linha.utmSource
+        ? linha.utmSource.charAt(0).toUpperCase() + linha.utmSource.slice(1)
+        : null;
+  if (fonte) return campanha ? `${fonte} · ${campanha}` : fonte;
+  if (linha.origem === "ORGANICO_DIRETO") return "Direto";
+  if (linha.origem === "LINK_RASTREAVEL") return "Link rastreado";
+  if (linha.origem === "ANUNCIO") return "Anúncio";
+  return null;
+}
+
 /**
  * Traduz a linha que o banco devolveu no item que a tela desenha.
  *
@@ -63,7 +85,12 @@ export function montaItem(linha: LinhaDaCaixa, agora: Date): ItemDaLista {
       normalizedPhone: linha.normalizedPhone,
       status: linha.status,
       disqualifiedAt: linha.disqualifiedAt?.toISOString() ?? null,
+      fotoUrl: linha.fotoUrl ?? null,
     },
+    origem: origemCurta(linha),
+    ia: linha.iaResumo
+      ? { resumo: linha.iaResumo, temperatura: linha.iaTemperatura ?? null, vendaProvavel: Boolean(linha.iaVendaProvavel) }
+      : null,
     lastMessage: linha.ultimaDirecao
       ? {
           direction: linha.ultimaDirecao,

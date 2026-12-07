@@ -38,6 +38,8 @@ import { GoogleConversionsModule } from "./integrations/google/google-conversion
 import { PerfilDaEmpresaModule } from "./integrations/perfil-da-empresa/perfil-da-empresa.module";
 import { WorkerModule } from "./worker/worker.module";
 import { SalesModule } from "./sales/sales.module";
+import { CrmModule } from "./integrations/crm/crm.module";
+import { LeituraDasConversasModule } from "./leitura-das-conversas/leitura-das-conversas.module";
 import { ObservabilidadeModule } from "./observabilidade/observabilidade.module";
 
 @Module({
@@ -67,6 +69,8 @@ import { ObservabilidadeModule } from "./observabilidade/observabilidade.module"
     WhatsAppWebhookModule,
     WhatsAppConnectionsModule,
     LeadsModule,
+    CrmModule,
+    LeituraDasConversasModule,
     ClassificationModule,
     MetaConnectionsModule,
     ControleDeAnunciosModule,

@@ -2,7 +2,8 @@ import { fimDoDia, inicioDoDia } from "../common/tempo";
 import { SalesService } from "../sales/sales.service";
 import { randomUUID } from "node:crypto";
 import { ORDEM_DO_FUNIL } from "./ordem-do-funil";
-import { HttpStatus, Injectable } from "@nestjs/common";
+import { HttpStatus, Injectable, Optional } from "@nestjs/common";
+import { FotosDoContatoService } from "../integrations/whatsapp/fotos-do-contato.service";
 import { LeadStatus, Prisma } from "@prisma/client";
 import { InjectQueue } from "@nestjs/bullmq";
 import { Queue } from "bullmq";
@@ -64,6 +65,7 @@ export class LeadsService {
     private readonly notifications: NotificationsService,
     private readonly auditoria: AuditoriaService,
     private readonly sales: SalesService,
+    @Optional() private readonly fotos?: FotosDoContatoService,
   ) {}
 
   async list(organizationId: string, query: ListLeadsDto, userId?: string): Promise<PaginatedResult<unknown>> {
@@ -112,6 +114,7 @@ export class LeadsService {
           attribution: true,
           sales: { where: { deletedAt: null }, orderBy: { createdAt: "desc" }, take: 100 },
           responsavel: { select: { id: true, name: true } },
+          leituraDaIa: { select: { resumo: true, proximoPasso: true, alerta: true, temperatura: true, vendaProvavel: true, valorCentavos: true, etapa: true, updatedAt: true } },
           conversations: { select: { messages: { orderBy: { timestamp: "desc" }, take: 1 } } },
         },
         orderBy: { lastContactAt: "desc" },
@@ -136,6 +139,7 @@ export class LeadsService {
           attribution: true,
           sales: { where: { deletedAt: null }, orderBy: { createdAt: "desc" }, take: 100 },
           responsavel: { select: { id: true, name: true } },
+          leituraDaIa: { select: { resumo: true, proximoPasso: true, alerta: true, temperatura: true, vendaProvavel: true, valorCentavos: true, etapa: true, updatedAt: true } },
           // A última mensagem de cada conversa. É o que faz decidir se vale
           // abrir o lead, e sem ela a lista obriga a entrar em cada um para
           // descobrir do que se trata.
@@ -150,6 +154,7 @@ export class LeadsService {
       this.prisma.lead.count({ where }),
     ]);
 
+    this.fotos?.atualizaEmSegundoPlano(organizationId, items.slice(0, 30));
     return { items: items.map(comUltimaMensagem), total, offset, limit };
   }
 
@@ -164,6 +169,7 @@ export class LeadsService {
         // não há como saber se a conversão chegou ao algoritmo que o cliente
         // está pagando para otimizar.
         conversionEvents: { orderBy: { occurredAt: "asc" } },
+        leituraDaIa: true,
       },
     });
     if (!lead) {

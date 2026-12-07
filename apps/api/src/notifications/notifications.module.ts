@@ -1,6 +1,7 @@
 import { Module } from "@nestjs/common";
 import { NotificationsService } from "./notifications.service";
 import { PushService } from "./push.service";
+import { WebhookDoCrmService } from "./webhook-do-crm.service";
 
 /**
  * Só quem produz avisos.
@@ -11,7 +12,7 @@ import { PushService } from "./push.service";
  * abriria lá uma assinatura de Redis que ninguém leria.
  */
 @Module({
-  providers: [NotificationsService, PushService],
-  exports: [NotificationsService, PushService],
+  providers: [NotificationsService, PushService, WebhookDoCrmService],
+  exports: [NotificationsService, PushService, WebhookDoCrmService],
 })
 export class NotificationsModule {}

@@ -1,12 +1,16 @@
-import { Injectable } from "@nestjs/common";
+import { Injectable, Optional } from "@nestjs/common";
 import { PrismaService } from "../common/prisma/prisma.service";
 import { fimDoDia, inicioDoDia } from "../common/tempo";
 import { buscaCaixaDeEntrada, TETO_DE_CONVERSAS } from "./caixa-de-entrada";
 import { FiltroDaCaixa, montaItem } from "./conversation-list";
+import { FotosDoContatoService } from "../integrations/whatsapp/fotos-do-contato.service";
 
 @Injectable()
 export class ConversationsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly fotos?: FotosDoContatoService,
+  ) {}
 
   /**
    * A caixa de entrada.
@@ -33,6 +37,12 @@ export class ConversationsService {
       agora,
       esperaEntre,
     });
+
+    // As primeiras da lista ganham foto em segundo plano; a tela não espera.
+    this.fotos?.atualizaEmSegundoPlano(
+      organizationId,
+      linhas.slice(0, 40).map((l) => ({ id: l.leadId, normalizedPhone: l.normalizedPhone, fotoEm: l.fotoEm })),
+    );
 
     return {
       conversations: linhas.map((linha) => montaItem(linha, agora)),

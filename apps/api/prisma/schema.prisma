@@ -206,6 +206,8 @@ model Organization {
   recargas             AdTopUp[]
   mudancasNoAnuncio    MudancaNoAnuncio[]
   iaUsos               IaUso[]
+  leiturasDaConversa   LeituraDaConversa[]
+  webhookDoCrm         WebhookDoCrm?
   iaRespostas          IaRespostaGuardada[]
   /**
    * Estas duas guardavam `organization_id` como coluna solta, sem chave
@@ -637,6 +639,9 @@ model Lead {
   /// Identificador LID do contato no WhatsApp, aprendido quando ele escreve. Liga a resposta dada no celular ao lead.
   whatsappLid        String?    @map("whatsapp_lid")
   name               String?
+  /// Foto de perfil do WhatsApp. O endereço do WhatsApp expira em alguns dias, por isso `fotoEm` diz quando foi buscada.
+  fotoUrl            String?    @map("foto_url")
+  fotoEm             DateTime?  @map("foto_em")
   status             LeadStatus @default(NEW)
   firstContactAt     DateTime   @map("first_contact_at")
   lastContactAt      DateTime   @map("last_contact_at")
@@ -681,17 +686,18 @@ model Lead {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  organization     Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  responsavel      User?             @relation("ResponsavelDoLead", fields: [responsavelId], references: [id], onDelete: SetNull)
+  organization     Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  responsavel      User?              @relation("ResponsavelDoLead", fields: [responsavelId], references: [id], onDelete: SetNull)
   conversations    Conversation[]
   events           LeadEvent[]
   attribution      Attribution?
   sales            Sale[]
   email            String?
-  unitId           String?           @map("unit_id")
-  unit             Unit?             @relation(fields: [unitId], references: [id])
+  unitId           String?            @map("unit_id")
+  unit             Unit?              @relation(fields: [unitId], references: [id])
   conversionEvents ConversionEvent[]
   notifications    Notification[]
+  leituraDaIa      LeituraDaConversa?
 
   @@unique([organizationId, normalizedPhone])
   @@index([organizationId, lastContactAt])
@@ -1338,6 +1344,7 @@ model MetaConnection {
    * completamente o sentido.
    */
   /**
+   * /**
    * /**
    * /**
    * /**
@@ -2220,4 +2227,55 @@ model IaRespostaGuardada {
 
   @@unique([organizationId, recurso, chave])
   @@map("ia_respostas_guardadas")
+}
+
+/**
+ * O que a IA entendeu da conversa: resumo, próximo passo e a etapa em que o
+ * contato está. Uma linha por contato, refeita quando chegam mensagens novas.
+ * A etapa só anda para frente; a venda que a IA vê entra como "a confirmar".
+ */
+model LeituraDaConversa {
+  id             String      @id @default(uuid())
+  organizationId String      @map("organization_id")
+  leadId         String      @unique @map("lead_id")
+  resumo         String
+  proximoPasso   String?     @map("proximo_passo")
+  alerta         String?
+  /// quente, morno ou frio: a chance de virar cliente, nas palavras da equipe.
+  temperatura    String?
+  etapa          LeadStatus?
+  vendaProvavel  Boolean     @default(false) @map("venda_provavel")
+  valorCentavos  Int?        @map("valor_centavos")
+  /// A mensagem mais nova que a IA leu. Mensagem depois disto pede leitura nova.
+  lidaAte        DateTime    @map("lida_ate")
+  createdAt      DateTime    @default(now()) @map("created_at")
+  updatedAt      DateTime    @updatedAt @map("updated_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  lead         Lead         @relation(fields: [leadId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, updatedAt])
+  @@map("leituras_da_conversa")
+}
+
+/**
+ * Para onde o painel avisa o CRM do cliente: contato novo, mudança de etapa e
+ * venda confirmada, num POST assinado com HMAC. No lugar de Pluga e BotConversa.
+ */
+model WebhookDoCrm {
+  id             String    @id @default(uuid())
+  organizationId String    @unique @map("organization_id")
+  url            String
+  segredoCifrado String    @map("segredo_cifrado")
+  eventos        String[]
+  ativo          Boolean   @default(true)
+  ultimoEnvioEm  DateTime? @map("ultimo_envio_em")
+  ultimoStatus   Int?      @map("ultimo_status")
+  ultimoErro     String?   @map("ultimo_erro")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@map("webhooks_do_crm")
 }
