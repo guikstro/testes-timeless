@@ -25,7 +25,7 @@ Documentos que andam junto:
 | 3. Textos (UX writing) | **Publicada** em 02/12/2026 às 12h06 (`deploy-gratuito` = `8ad4c01`). Só o painel (Vercel) mudou: sem migration, a API não republicou. Inclui a hero do Início com 3 linhas. Feito e pendências na seção 6 de [`../FASE_3_PLANO.md`](../FASE_3_PLANO.md). |
 | 4. Design premium e marca do cliente | Não começou. Precisa de plano e de OK. |
 | 5. IA (Gemini) | 5A publicada em 02/12/2026 (`e556765`) e ligada no mesmo dia: chave grátis no Render, modelo `gemini-3.5-flash-lite` (o alias `-latest` dava 404), concordância de número (`340c412`). 5B (leitura de conversas) a seguir. Plano: `docs/FASE_5_PLANO.md`. |
-| 6. Avisos, CRM do cliente, novo desenho e acesso do cliente | Replanejada em 07/12/2026 (`docs/FASE_6_PLANO.md`, seção 6 com as respostas). 6C Início publicada em 07/12/2026 (`deploy-gratuito` = `ef0a20d`): frase no topo, cartões "Está funcionando" e "Precisa trocar" com o caminho até o cliente, "Para hoje" com regras e IA, números em "Ver todos". Conversas, Kanban e CRM prontos na branch `fase-6-conversas` (`8f565d4` API, `d0368e8` painel), **não publicados**: fotos do WhatsApp (só leitura, 3 dias), IA lendo as conversas a cada `IA_LEITURA_A_CADA_MIN` (padrão 20) e movendo cards só para a frente com certeza ≥ 0,75 (nunca para Cliente; venda vira "a confirmar"), gaveta da conversa no Kanban, Vendas com 3 abas, webhook para o CRM com assinatura HMAC em Ajustes > Conexões > CRM. Tem migration (`20261207100000_conversas_kanban_ia`, com `down.sql`). Próximos: 6A avisos, 6D acesso do cliente. |
+| 6. Avisos, CRM do cliente, novo desenho e acesso do cliente | Replanejada em 07/12/2026 (`docs/FASE_6_PLANO.md`, seção 6 com as respostas). 6C Início publicada em 07/12/2026 (`deploy-gratuito` = `ef0a20d`): frase no topo, cartões "Está funcionando" e "Precisa trocar" com o caminho até o cliente, "Para hoje" com regras e IA, números em "Ver todos". Conversas, Kanban e CRM prontos na branch `fase-6-conversas` (`8f565d4` API, `d0368e8` painel), **publicados em 07/12/2026** (`deploy-gratuito` = `0257a93`, confirmado em `/health/versao`, migration aplicada): fotos do WhatsApp (só leitura, 3 dias), IA lendo as conversas a cada `IA_LEITURA_A_CADA_MIN` (padrão 20) e movendo cards só para a frente com certeza ≥ 0,75 (nunca para Cliente; venda vira "a confirmar"), gaveta da conversa no Kanban, Vendas com 3 abas, webhook para o CRM com assinatura HMAC em Ajustes > Conexões > CRM. Tem migration (`20261207100000_conversas_kanban_ia`, com `down.sql`). Próximos: 6A avisos, 6D acesso do cliente. |
 
 A Fase 1 entregou:
 - a camada única de métricas (`apps/api/src/metricas/`, `GET /api/metricas?de&ate`);
@@ -147,7 +147,7 @@ O repositório é `github.com/guikstro/testes-timeless`, com login GitHub `guiks
 - **Render:** a API, em 5 a 10 minutos. Só republica quando muda `apps/api/**`, `packages/**` ou os arquivos de pacote (`buildFilter` no `render.yaml`).
 - **Migrations:** o Render aplica as pendentes antes de subir (`npm run start:render`, `apps/api/scripts/migra-no-render.mjs`). Ou seja, **um push com migration altera o banco de produção**. Isso exige o OK do Guilherme, dito com essas palavras.
 
-Hoje `origin/deploy-gratuito` = `ef0a20d` (Fase 6C, Início).
+Hoje `origin/deploy-gratuito` = `0257a93` (Fase 6C, Conversas, Kanban e CRM).
 
 ### Passo a passo para publicar uma fase (só depois do "pode subir")
 
