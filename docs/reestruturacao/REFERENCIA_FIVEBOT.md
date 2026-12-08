@@ -58,3 +58,8 @@ Em ordem de ganho para o cliente:
 Não trazer: mascotes (regra de sem imagem gerada e identidade da Timeless),
 níveis e patentes (não combina com escritório de advocacia), envio automático
 de mensagens (fora do escopo e arrisca o número do cliente).
+
+## Situação
+
+As seis ideias acima foram implementadas e publicadas em 08/12/2026
+(`deploy-gratuito` = `423e5fe`). Detalhes em `PASSAGEM.md`, seção 1.
