@@ -58,7 +58,9 @@ type Ordem = "recentes" | "vistas" | "conversas";
 
 const inteiro = (n: number | null | undefined) => (n === null || n === undefined ? "—" : n.toLocaleString("pt-BR"));
 const compacto = (n: number | null | undefined) =>
-  n === null || n === undefined ? "—" : new Intl.NumberFormat("pt-BR", { notation: "compact", maximumFractionDigits: 1 }).format(n);
+  n === null || n === undefined
+    ? "—"
+    : new Intl.NumberFormat("pt-BR", { notation: "compact", maximumFractionDigits: 1 }).format(n);
 
 /**
  * O Instagram do cliente ao lado do que ele gera de negócio.
@@ -67,7 +69,11 @@ const compacto = (n: number | null | undefined) =>
  * conversas diz se ele trouxe gente para o WhatsApp. É essa ligação que um
  * relatório de rede social comum não tem.
  */
-export default async function InstagramPage({ searchParams }: { searchParams: Promise<{ days?: string; ordem?: string; periodo?: string; de?: string; ate?: string }> }) {
+export default async function InstagramPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ days?: string; ordem?: string; periodo?: string; de?: string; ate?: string }>;
+}) {
   const busca = await searchParams;
   const periodo = await periodoContadoAteHoje(busca);
   const dias = periodo.dias;
@@ -90,19 +96,24 @@ export default async function InstagramPage({ searchParams }: { searchParams: Pr
     `/conteudo?periodo=${periodo.chave}${(extra.ordem ?? ordem) !== "recentes" ? `&ordem=${extra.ordem ?? ordem}` : ""}`;
 
   return (
-    <div className="mx-auto max-w-6xl space-y-8">
-
+    <div className="w-full max-w-7xl space-y-8">
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex min-w-0 items-center gap-4">
           {perfil.fotoUrl ? (
-            <img src={perfil.fotoUrl} alt="" className="h-14 w-14 shrink-0 rounded-full border border-line object-cover" />
+            <img
+              src={perfil.fotoUrl}
+              alt=""
+              className="h-14 w-14 shrink-0 rounded-full border border-line object-cover"
+            />
           ) : (
             <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-panel-soft font-display text-xl text-ink-mute">
               {(perfil.usuario ?? "?").charAt(0).toUpperCase()}
             </span>
           )}
           <div className="min-w-0">
-            <h1 className="truncate font-display text-2xl font-semibold tracking-tight text-ink">@{perfil.usuario ?? "instagram"}</h1>
+            <h1 className="truncate font-display text-2xl font-semibold tracking-tight text-ink">
+              @{perfil.usuario ?? "instagram"}
+            </h1>
             <p className="text-apoio text-ink-mute">
               {inteiro(perfil.seguidores)} seguidores
               {totais.novosSeguidores !== null && totais.novosSeguidores !== 0 ? (
@@ -112,15 +123,27 @@ export default async function InstagramPage({ searchParams }: { searchParams: Pr
                   {inteiro(totais.novosSeguidores)} no período
                 </span>
               ) : null}
-              {perfil.atualizadoEm ? <span title={dataCompleta(perfil.atualizadoEm)}> · atualizado {tempoRelativo(perfil.atualizadoEm)}</span> : null}
+              {perfil.atualizadoEm ? (
+                <span title={dataCompleta(perfil.atualizadoEm)}>
+                  {" "}
+                  · atualizado {tempoRelativo(perfil.atualizadoEm)}
+                </span>
+              ) : null}
             </p>
           </div>
         </div>
-        <SeletorDePeriodo periodo={periodo} opcoes={OPCOES_DO_PERIODO.filter((o) => ["hoje", "7", "30", "90"].includes(o.chave))} comPersonalizado={false} />
+        <SeletorDePeriodo
+          periodo={periodo}
+          opcoes={OPCOES_DO_PERIODO.filter((o) => ["hoje", "7", "30", "90"].includes(o.chave))}
+          comPersonalizado={false}
+        />
       </header>
 
       {perfil.erro ? (
-        <p role="status" className="rounded-2xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-apoio text-ink-soft">
+        <p
+          role="status"
+          className="rounded-2xl border border-warning-line bg-warning-soft px-4 py-3 text-apoio text-ink-soft"
+        >
           {perfil.erro}
         </p>
       ) : null}
@@ -137,10 +160,23 @@ export default async function InstagramPage({ searchParams }: { searchParams: Pr
 
       <section aria-label="Números do período" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         <Numero rotulo="Visualizações" valor={compacto(totais.visualizacoes)} />
-        <Numero rotulo="Contas alcançadas" valor={compacto(totais.alcance)} ajuda="Soma do alcance de cada publicação" />
+        <Numero
+          rotulo="Contas alcançadas"
+          valor={compacto(totais.alcance)}
+          ajuda="Soma do alcance de cada publicação"
+        />
         <Numero rotulo="Interações" valor={compacto(totais.interacoes)} />
-        <Numero rotulo="Salvos e enviados" valor={compacto(totais.salvamentos + totais.compartilhamentos)} ajuda="Os sinais mais fortes de conteúdo útil" />
-        <Numero rotulo="Conversas no WhatsApp" valor={inteiro(totais.conversas)} destaque ajuda="Chegaram pelos links do Instagram (bio e stories)" />
+        <Numero
+          rotulo="Salvos e enviados"
+          valor={compacto(totais.salvamentos + totais.compartilhamentos)}
+          ajuda="Os sinais mais fortes de conteúdo útil"
+        />
+        <Numero
+          rotulo="Conversas no WhatsApp"
+          valor={inteiro(totais.conversas)}
+          destaque
+          ajuda="Chegaram pelos links do Instagram (bio e stories)"
+        />
       </section>
 
       <section className="space-y-4">
@@ -183,19 +219,34 @@ export default async function InstagramPage({ searchParams }: { searchParams: Pr
           </ul>
         )}
         <p className="text-apoio text-ink-mute">
-          Conversas por publicação: quem chamou pelos links do Instagram nas 48 horas seguintes a ela. O link da bio não diz qual
-          post a pessoa viu, então esta é a melhor aproximação disponível.
+          Conversas por publicação: quem chamou pelos links do Instagram nas 48 horas seguintes a ela. O link da bio não
+          diz qual post a pessoa viu, então esta é a melhor aproximação disponível.
         </p>
       </section>
     </div>
   );
 }
 
-function Numero({ rotulo, valor, ajuda, destaque }: { rotulo: string; valor: string; ajuda?: string; destaque?: boolean }) {
+function Numero({
+  rotulo,
+  valor,
+  ajuda,
+  destaque,
+}: {
+  rotulo: string;
+  valor: string;
+  ajuda?: string;
+  destaque?: boolean;
+}) {
   return (
-    <div className={`rounded-2xl border p-4 ${destaque ? "border-accent/40 bg-accent/10" : "border-line bg-panel"}`} title={ajuda}>
+    <div
+      className={`rounded-2xl border p-4 ${destaque ? "border-accent/40 bg-accent/10" : "border-line bg-panel"}`}
+      title={ajuda}
+    >
       <p className="text-apoio text-ink-mute">{rotulo}</p>
-      <p className={`mt-1 font-display text-2xl font-semibold tabular-nums ${destaque ? "text-accent" : "text-ink"}`}>{valor}</p>
+      <p className={`mt-1 font-display text-2xl font-semibold tabular-nums ${destaque ? "text-accent" : "text-ink"}`}>
+        {valor}
+      </p>
     </div>
   );
 }
@@ -208,7 +259,12 @@ function CartaoDaPublicacao({ p }: { p: Publicacao }) {
     <>
       <div className="relative aspect-[4/5] overflow-hidden bg-panel-soft">
         {p.capaUrl ? (
-          <img src={p.capaUrl} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.03]" />
+          <img
+            src={p.capaUrl}
+            alt=""
+            loading="lazy"
+            className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.03]"
+          />
         ) : (
           <span className="grid h-full place-items-center text-apoio text-ink-mute">Sem capa</span>
         )}
@@ -229,7 +285,10 @@ function CartaoDaPublicacao({ p }: { p: Publicacao }) {
           <Metrica rotulo="Curtidas" valor={compacto(p.curtidas)} />
           <Metrica rotulo="Comentários" valor={compacto(p.comentarios)} />
           <Metrica rotulo="Salvos" valor={compacto(p.salvamentos)} />
-          <Metrica rotulo={segundos !== null ? "Assistido" : "Envios"} valor={segundos !== null ? `${segundos}s` : compacto(p.compartilhamentos)} />
+          <Metrica
+            rotulo={segundos !== null ? "Assistido" : "Envios"}
+            valor={segundos !== null ? `${segundos}s` : compacto(p.compartilhamentos)}
+          />
         </dl>
         <p className="text-rotulo text-ink-mute" title={dataCompleta(p.publicadoEm)}>
           Publicado {tempoRelativo(p.publicadoEm)}
@@ -272,7 +331,10 @@ function SemInstagram({ erro, conectado }: { erro: string | null; conectado: boo
             ? "A primeira leitura acontece em até uma hora depois de escolher a Página do Facebook ligada ao Instagram."
             : "Para começar, conecte a Meta e escolha a Página do Facebook ligada ao Instagram comercial.")}
       </p>
-      <Link href="/ajustes/conexoes/meta" className="focus-ring mt-6 inline-block rounded-full bg-ink px-5 py-2 text-corpo font-medium text-canvas">
+      <Link
+        href="/ajustes/conexoes/meta"
+        className="focus-ring mt-6 inline-block rounded-full bg-ink px-5 py-2 text-corpo font-medium text-canvas"
+      >
         Conectar a Meta
       </Link>
     </div>

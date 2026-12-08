@@ -34,7 +34,7 @@ export default async function EquipePage({ searchParams }: { searchParams: Promi
   const aba = params.aba === "acessos" ? "acessos" : "pessoas";
 
   return (
-    <div className="mx-auto max-w-5xl">
+    <div className="w-full max-w-7xl">
       <h1 className="font-display text-2xl font-semibold tracking-tight text-ink">Equipe e sócios</h1>
       <p className="mt-1 max-w-2xl text-corpo text-ink-mute">
         Quem da Timeless entra na administração. Sócios veem todos os clientes e cuidam da equipe; operadores atendem só os

@@ -10,7 +10,8 @@ import { SeletorDePeriodo } from "@/components/seletor-de-periodo";
 import { DataTable } from "@/components/ui/table";
 import { EmptyState } from "@/components/ui/skeleton";
 import { Pagination } from "@/components/ui/pagination";
-import { APARENCIA } from "../funil/estagios";
+import { nomeDaEtapa } from "@/lib/etapas";
+import { vocabularioAtual } from "@/lib/vocabulario-atual";
 import type { LeadCartao } from "../funil/lead-card";
 
 export const metadata = { title: "Lista de contatos" };
@@ -42,6 +43,7 @@ export default async function ListaDeContatosPage({ searchParams }: { searchPara
     consulta.set("de", periodo.de);
     consulta.set("ate", periodo.ate);
   }
+  const vocabulario = await vocabularioAtual();
   const { items, total } = await apiFetch<{ items: LeadCartao[]; total: number }>(`/leads?${consulta.toString()}`);
 
   const hrefDaPagina = (n: number) => {
@@ -53,7 +55,7 @@ export default async function ListaDeContatosPage({ searchParams }: { searchPara
   };
 
   return (
-    <div className="mx-auto max-w-6xl">
+    <div className="w-full max-w-7xl">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
           <p className="text-apoio font-medium text-ink-mute">{todos ? "Todos os períodos" : `Quem chegou ${periodoNaFrase(periodo)}`}</p>
@@ -79,7 +81,7 @@ export default async function ListaDeContatosPage({ searchParams }: { searchPara
                 </Link>
               ),
             },
-            { chave: "etapa", titulo: "Etapa", celula: (lead) => APARENCIA[lead.status]?.titulo ?? lead.status },
+            { chave: "etapa", titulo: "Etapa", celula: (lead) => nomeDaEtapa(lead.status, vocabulario) },
             { chave: "origem", titulo: "Origem", celula: (lead) => attributionSourceLabel(lead.attribution) },
             {
               chave: "responsavel",

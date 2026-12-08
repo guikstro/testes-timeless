@@ -40,7 +40,8 @@ describe("as áreas do menu", () => {
     expect(abaAtual("/vendas/contato/abc", vendas)?.rotulo).toBe("Kanban");
     const ajustes = abasVisiveis(secao("ajustes"), dono);
     expect(abaAtual("/ajustes/conexoes/google", ajustes)?.rotulo).toBe("Conexões");
-    expect(abaAtual("/ajustes", ajustes)?.rotulo).toBe("Negócio e equipe");
+    expect(abaAtual("/ajustes", ajustes)?.rotulo).toBe("Operação");
+    expect(abaAtual("/ajustes", ajustes, "aparencia")?.rotulo).toBe("Marca");
   });
 
   it("o relatório só aparece para a equipe dentro do cliente", () => {

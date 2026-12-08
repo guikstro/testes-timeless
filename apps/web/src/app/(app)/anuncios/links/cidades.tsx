@@ -10,12 +10,32 @@ import { motion, useReducedMotion } from "framer-motion";
 
 /** Coluna e linha de cada estado na grade. */
 const GRADE: Record<string, [number, number]> = {
-  RR: [2, 0], AP: [4, 0],
-  AM: [1, 1], PA: [3, 1], MA: [4, 1], CE: [5, 1], RN: [6, 1],
-  AC: [0, 2], RO: [1, 2], MT: [2, 2], TO: [3, 2], PI: [4, 2], PE: [5, 2], PB: [6, 2],
-  MS: [1, 3], GO: [2, 3], DF: [3, 3], BA: [4, 3], SE: [5, 3], AL: [6, 3],
-  PR: [1, 4], SP: [2, 4], MG: [3, 4], ES: [4, 4],
-  SC: [1, 5], RJ: [3, 5],
+  RR: [2, 0],
+  AP: [4, 0],
+  AM: [1, 1],
+  PA: [3, 1],
+  MA: [4, 1],
+  CE: [5, 1],
+  RN: [6, 1],
+  AC: [0, 2],
+  RO: [1, 2],
+  MT: [2, 2],
+  TO: [3, 2],
+  PI: [4, 2],
+  PE: [5, 2],
+  PB: [6, 2],
+  MS: [1, 3],
+  GO: [2, 3],
+  DF: [3, 3],
+  BA: [4, 3],
+  SE: [5, 3],
+  AL: [6, 3],
+  PR: [1, 4],
+  SP: [2, 4],
+  MG: [3, 4],
+  ES: [4, 4],
+  SC: [1, 5],
+  RJ: [3, 5],
   RS: [1, 6],
 };
 
@@ -37,8 +57,9 @@ export function MapaDosEstados({ estados }: { estados: { uf: string; total: numb
 
   return (
     <svg
-      viewBox={`0 0 ${largura} ${largura}`}
-      className="mx-auto w-full max-w-[280px]"
+      // Folga em volta: o último estado (RS) encostava na borda do cartão.
+      viewBox={`-6 -6 ${largura + 12} ${largura + 18}`}
+      className="mx-auto mb-2 w-full max-w-[280px]"
       role="img"
       aria-label={`Cliques por estado: ${estados.map((e) => `${e.uf} ${e.total}`).join(", ") || "nenhum"}`}
     >
@@ -54,7 +75,11 @@ export function MapaDosEstados({ estados }: { estados: { uf: string; total: numb
             transition={{ duration: 0.35, delay: reduzido ? 0 : i * 0.015, ease: [0.22, 1, 0.36, 1] }}
             style={{ transformOrigin: `${col * (LADO + VAO) + LADO / 2}px ${lin * (LADO + VAO) + LADO / 2}px` }}
           >
-            <title>{total > 0 ? `${uf}: ${total} ${total === 1 ? "clique" : "cliques"} (${porCento(total, soma)})` : `${uf}: nenhum clique`}</title>
+            <title>
+              {total > 0
+                ? `${uf}: ${total} ${total === 1 ? "clique" : "cliques"} (${porCento(total, soma)})`
+                : `${uf}: nenhum clique`}
+            </title>
             <rect
               x={col * (LADO + VAO)}
               y={lin * (LADO + VAO)}
@@ -80,7 +105,13 @@ export function MapaDosEstados({ estados }: { estados: { uf: string; total: numb
   );
 }
 
-export function RankingDeCidades({ locais, limite = 8 }: { locais: { nome: string; total: number }[]; limite?: number }) {
+export function RankingDeCidades({
+  locais,
+  limite = 8,
+}: {
+  locais: { nome: string; total: number }[];
+  limite?: number;
+}) {
   const reduzido = useReducedMotion();
   const soma = locais.reduce((s, l) => s + l.total, 0);
   const maximo = Math.max(1, ...locais.map((l) => l.total));

@@ -7,6 +7,7 @@ import { lerConversasPendentes } from "../../acoes-da-ia";
 import { IconeIa } from "../../conversas/lead-side-panel";
 import { GavetaDaConversa } from "./gaveta-da-conversa";
 import { APARENCIA, Estagio, ORDEM } from "./estagios";
+import { nomeDaEtapa } from "@/lib/etapas";
 import type { Vocabulario } from "@/lib/vocabulario";
 import { LeadCard, LeadCartao } from "./lead-card";
 import { LiveRefresh } from "./live-refresh";
@@ -46,9 +47,7 @@ function dicasDasColunas(v: Vocabulario): Partial<Record<Estagio, string>> {
 
 /** O título de cada coluna; agendamento e fechamento falam a língua do cliente. */
 function tituloDaColuna(estagio: Estagio, v: Vocabulario): string {
-  if (estagio === "MEETING_SCHEDULED") return v.agendados;
-  if (estagio === "WON") return v.fechados;
-  return APARENCIA[estagio].titulo;
+  return nomeDaEtapa(estagio, v, true);
 }
 
 /** O que cada coluna quer dizer, ao passar o mouse no título. */
@@ -57,7 +56,7 @@ const DICA_DO_TITULO: Record<Estagio, string> = {
   IN_PROGRESS: "A equipe já respondeu; ainda sem interesse claro.",
   QUALIFIED: "Tem interesse real e perfil para comprar.",
   MEETING_SCHEDULED: "Horário, consulta ou visita combinados.",
-  WON: "Venda confirmada.",
+  WON: "Venda confirmada de quem chegou no período. A aba Vendas conta pela data da venda, por isso os totais podem ser diferentes.",
 };
 
 export function LeadBoard({
@@ -203,7 +202,7 @@ export function LeadBoard({
         })}
       </div>
 
-      <div className={`grid grid-cols-1 gap-4 transition-opacity duration-200 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 ${pendente ? "opacity-60" : ""}`}>
+      <div className={`grid grid-cols-1 gap-4 transition-opacity duration-200 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-[repeat(5,minmax(14.5rem,1fr))] xl:overflow-x-auto xl:pb-2 ${pendente ? "opacity-60" : ""}`}>
         {colunas.map((coluna) => {
           const { cor } = APARENCIA[coluna.estagio];
           const titulo = tituloDaColuna(coluna.estagio, vocabulario);
@@ -254,6 +253,10 @@ export function LeadBoard({
                 </span>
                 {valor > 0 ? <span className="ml-auto text-apoio tabular-nums text-ink-mute">{formatCentsAsBRL(valor)}</span> : null}
               </header>
+              {/* O Kanban conta por quem chegou no período; a aba Vendas, pela data da venda. Sem isso, os dois totais pareciam brigar. */}
+              {coluna.estagio === "WON" ? (
+                <p className="-mt-1 mb-2 px-1.5 text-rotulo text-ink-mute">De quem chegou no período. A aba Vendas conta pela data da venda.</p>
+              ) : null}
 
               <ul className="flex flex-1 flex-col gap-1.5">
                 {daColuna.map((lead, indice) => (

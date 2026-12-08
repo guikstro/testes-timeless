@@ -10,6 +10,12 @@ const inicial: EstadoDaVerba = {};
 
 const ROTULO = "mb-1.5 block text-apoio font-medium text-ink-mute";
 
+/** O mês corrente, como exemplo de nome: "Setembro" em dezembro confundia. */
+const MES_ATUAL = (() => {
+  const mes = new Date().toLocaleDateString("pt-BR", { month: "long", timeZone: "America/Sao_Paulo" });
+  return mes.charAt(0).toUpperCase() + mes.slice(1);
+})();
+
 export function FormularioDaVerba({ verba }: { verba?: Verba }) {
   const [estado, acao, enviando] = useActionState(salvarVerba, inicial);
   const form = useRef<HTMLFormElement>(null);
@@ -32,7 +38,7 @@ export function FormularioDaVerba({ verba }: { verba?: Verba }) {
             name="valor"
             required
             inputMode="decimal"
-            placeholder="5.000,00"
+            placeholder="Ex.: 5.000,00"
             defaultValue={verba ? (verba.amountCents / 100).toFixed(2).replace(".", ",") : ""}
             className="tabular-nums"
           />
@@ -45,7 +51,7 @@ export function FormularioDaVerba({ verba }: { verba?: Verba }) {
             id="verba-rotulo"
             name="rotulo"
             maxLength={60}
-            placeholder="Setembro"
+            placeholder={`Ex.: ${MES_ATUAL}`}
             defaultValue={verba?.label ?? ""}
           />
         </div>
@@ -71,11 +77,7 @@ export function FormularioDaVerba({ verba }: { verba?: Verba }) {
           <label htmlFor="verba-ate" className={ROTULO}>
             Até <span className="normal-case tracking-normal text-ink-mute/70">(vazio = até acabar)</span>
           </label>
-          <DatePicker
-            id="verba-ate"
-            name="ate"
-            defaultValue={verba?.endsOn?.slice(0, 10) ?? ""}
-          />
+          <DatePicker id="verba-ate" name="ate" defaultValue={verba?.endsOn?.slice(0, 10) ?? ""} />
         </div>
       </div>
 

@@ -36,8 +36,7 @@ export const PLATAFORMAS: Plataforma[] = [
     cor: "#0866FF",
     // O anúncio que abre o WhatsApp não precisa de link, e é o caso mais
     // comum da Meta: dizer isso aqui evita criar um link que nunca é clicado.
-    descricao:
-      "Só para anúncio da Meta que leva a uma página. Anúncio que abre o WhatsApp direto não precisa de link.",
+    descricao: "Só para anúncio da Meta que leva a uma página. Anúncio que abre o WhatsApp direto não precisa de link.",
   },
   {
     chave: "instagram-bio",
@@ -103,7 +102,14 @@ export function plataformaDe(source: string | null, medium: string | null): Plat
 /** As redes que viram abas na tela de Links. "site" junta site, e-mail e o que for escrito à mão. */
 export type Rede = "google" | "instagram" | "facebook" | "whatsapp" | "site";
 
-export const REDES: { chave: Rede; rotulo: string; cor: string; titulo: string; orientacao: string; plataformas: string[] }[] = [
+export const REDES: {
+  chave: Rede;
+  rotulo: string;
+  cor: string;
+  titulo: string;
+  orientacao: string;
+  plataformas: string[];
+}[] = [
   {
     chave: "google",
     rotulo: "Google",
@@ -118,7 +124,8 @@ export const REDES: { chave: Rede; rotulo: string; cor: string; titulo: string; 
     rotulo: "Instagram",
     cor: "#E1306C",
     titulo: "Links do Instagram",
-    orientacao: "Um para a bio e um para os stories. Anúncio do Instagram que abre o WhatsApp direto não precisa de link.",
+    orientacao:
+      "Um para a bio e um para os stories. Anúncio do Instagram que abre o WhatsApp direto não precisa de link.",
     plataformas: ["instagram-bio", "instagram-stories"],
   },
   {
@@ -126,7 +133,8 @@ export const REDES: { chave: Rede; rotulo: string; cor: string; titulo: string; 
     rotulo: "Facebook",
     cor: "#0866FF",
     titulo: "Links do Facebook",
-    orientacao: "Só para anúncio que leva a uma página. O que abre o WhatsApp direto já chega com a campanha, sem link.",
+    orientacao:
+      "Só para anúncio que leva a uma página. O que abre o WhatsApp direto já chega com a campanha, sem link.",
     plataformas: ["meta-ads"],
   },
   {
@@ -147,8 +155,13 @@ export const REDES: { chave: Rede; rotulo: string; cor: string; titulo: string; 
   },
 ];
 
-/** A rede de um link já criado. O que não se reconhece fica em "site e página". */
-export function redeDe(source: string | null, medium: string | null): Rede {
+/**
+ * A rede de um link já criado. Sem origem nenhuma, "sem-rede": o link foi
+ * criado sem dizer onde seria publicado. Origem que não se reconhece fica em
+ * "site e página".
+ */
+export function redeDe(source: string | null, medium: string | null): Rede | "sem-rede" {
+  if (!source?.trim()) return "sem-rede";
   const plataforma = plataformaDe(source, medium);
   return REDES.find((rede) => plataforma && rede.plataformas.includes(plataforma.chave))?.chave ?? "site";
 }

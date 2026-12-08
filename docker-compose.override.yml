@@ -1,0 +1,25 @@
+# Segunda pilha, só para consultar a versão antiga (branch main) enquanto a
+# atual continua rodando. Muda apenas as portas do host: dentro da rede do
+# Docker os serviços continuam nas portas de sempre, então nada no código
+# precisa saber que esta pilha existe.
+#
+# Sobe com um nome de projeto próprio, o que também dá volumes próprios:
+#   docker compose -p tintim-main up -d web
+#
+# Banco, Redis e sessão do WhatsApp são separados dos da pilha atual.
+services:
+  postgres:
+    ports: !override
+      - "5434:5432"
+  redis:
+    ports: !override
+      - "6381:6379"
+  evolution:
+    ports: !override
+      - "8081:8080"
+  api:
+    ports: !override
+      - "3101:3001"
+  web:
+    ports: !override
+      - "3100:3000"

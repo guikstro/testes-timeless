@@ -146,6 +146,16 @@ export function InboxView({
 
   const itens: ItemDaCaixa[] = caixa.conversations;
 
+  // No computador, a tela abre na primeira conversa da lista em vez de um painel vazio.
+  // No celular não: lá a conversa cobre a lista, e quem chega quer ver a lista.
+  const primeira = itens[0]?.lead.id ?? null;
+  useEffect(() => {
+    if (selecionado || !primeira || !window.matchMedia("(min-width: 768px)").matches) return;
+    selecionar(primeira);
+    // Só quando não há nada aberto.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [primeira]);
+
   return (
     <div
       /*

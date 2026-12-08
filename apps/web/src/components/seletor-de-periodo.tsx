@@ -55,11 +55,15 @@ export function SeletorDePeriodo({
   };
 
   return (
-    <div className="relative flex flex-wrap items-center gap-2">
+    <div className="relative flex min-w-0 max-w-full flex-wrap items-center gap-2">
       <GrupoDePilulas
         ativo={todosAtivo ? "todos" : periodo.chave}
         opcoes={[
-          ...opcoes.map((opcao) => ({ chave: opcao.chave, rotulo: opcao.rotulo, href: hrefPara({ periodo: opcao.chave }) })),
+          ...opcoes.map((opcao) => ({
+            chave: opcao.chave,
+            rotulo: opcao.rotulo,
+            href: hrefPara({ periodo: opcao.chave }),
+          })),
           ...(comPersonalizado
             ? [
                 {

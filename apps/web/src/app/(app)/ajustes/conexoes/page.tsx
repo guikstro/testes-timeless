@@ -3,7 +3,7 @@ import Link from "next/link";
 import { temLeads } from "@/lib/foco";
 import { tempoRelativo } from "@/lib/relative-time";
 import { sessaoAtual } from "@/lib/sessao";
-import { COR_DA_MARCA, LogoCrm, LogoGoogleAds, LogoMeta, LogoWhatsApp } from "./logos";
+import { COR_DA_MARCA, LogoCrm, LogoGoogleAds, LogoInstagram, LogoMeta, LogoWhatsApp } from "./logos";
 import { Cartao, Tom } from "./integration-card";
 import { fraseDasConexoes } from "./frase-das-conexoes";
 import { conexoesEmBreve } from "./em-breve";
@@ -51,7 +51,11 @@ export default async function IntegrationsPage() {
     comLeads ? busca<ConexaoWhatsApp | null>("/integrations/whatsapp") : Promise.resolve(null),
     busca<ConexaoMeta | null>("/integrations/meta"),
     busca<CampanhaDoGoogle[]>("/campaigns?platform=GOOGLE"),
-    comLeads ? busca<{ configurado: boolean; ativo: boolean; ultimoErro: string | null; ultimoEnvioEm: string | null }>("/integrations/crm") : Promise.resolve(null),
+    comLeads
+      ? busca<{ configurado: boolean; ativo: boolean; ultimoErro: string | null; ultimoEnvioEm: string | null }>(
+          "/integrations/crm",
+        )
+      : Promise.resolve(null),
   ]);
 
   const google = (
@@ -65,7 +69,7 @@ export default async function IntegrationsPage() {
       }
       cor={COR_DA_MARCA.google}
       logo={<LogoGoogleAds />}
-      {...estadoDoGoogle(campanhasDoGoogle)}
+      {...padrao(estadoDoGoogle(campanhasDoGoogle))}
     />
   );
 
@@ -78,7 +82,7 @@ export default async function IntegrationsPage() {
   ]);
 
   return (
-    <div className="mx-auto max-w-5xl">
+    <div className="w-full max-w-4xl">
       <h1 className="font-display text-2xl font-semibold tracking-tight text-ink">Conexões</h1>
       <section className="mb-8 mt-4 max-w-3xl">
         <p
@@ -96,10 +100,14 @@ export default async function IntegrationsPage() {
           <Cartao
             href="/ajustes/conexoes/whatsapp"
             nome="WhatsApp"
-            descricao="Conecte um número para receber e responder contatos dentro da plataforma."
+            descricao={
+              whatsapp?.status === "CONNECTED"
+                ? "Os contatos entram e são respondidos aqui dentro, com a origem de cada um."
+                : "Conecte um número para receber e responder contatos dentro da plataforma."
+            }
             cor={COR_DA_MARCA.whatsapp}
             logo={<LogoWhatsApp />}
-            {...estadoDoWhatsApp(whatsapp)}
+            {...padrao(estadoDoWhatsApp(whatsapp))}
           />
         ) : (
           google
@@ -111,7 +119,7 @@ export default async function IntegrationsPage() {
           descricao="Sincronize campanhas, conjuntos, anúncios e investimento."
           cor={COR_DA_MARCA.meta}
           logo={<LogoMeta />}
-          {...estadoDoMeta(meta)}
+          {...padrao(estadoDoMeta(meta))}
         />
 
         {comLeads ? google : null}
@@ -123,7 +131,7 @@ export default async function IntegrationsPage() {
             descricao="Cada contato novo vai direto para o seu CRM, com a origem. No lugar de Pluga, BotConversa e n8n."
             cor="#6B5CE7"
             logo={<LogoCrm />}
-            {...estadoDoCrm(crm)}
+            {...padrao(estadoDoCrm(crm))}
           />
         ) : null}
 
@@ -132,11 +140,13 @@ export default async function IntegrationsPage() {
           href={meta?.status === "CONNECTED" ? "/conteudo" : "/ajustes/conexoes/meta"}
           nome="Instagram"
           descricao="Publicações e seguidores ao lado das conversas que cada post trouxe."
-          cor={COR_DA_MARCA.meta}
-          logo={<LogoMeta />}
-          {...(meta?.status === "CONNECTED"
-            ? { rotulo: "Em uso", tom: "success" as Tom, detalhe: "Aparece no menu, em Origens" }
-            : { rotulo: "Disponível", tom: "neutral" as Tom, detalhe: "Liga junto com a Meta Ads" })}
+          cor={COR_DA_MARCA.instagram}
+          logo={<LogoInstagram />}
+          {...padrao(
+            meta?.status === "CONNECTED"
+              ? { rotulo: "", tom: "success" as Tom, detalhe: "Aparece no menu, em Conteúdo" }
+              : { rotulo: "", tom: "neutral" as Tom, detalhe: "Liga junto com a Meta Ads" },
+          )}
         />
       </div>
 
@@ -170,7 +180,9 @@ export default async function IntegrationsPage() {
         <h2 id="em-breve" className="font-display text-destaque font-semibold tracking-tight text-ink">
           Em breve
         </h2>
-        <p className="mt-1 text-apoio text-ink-mute">Conexões que a Timeless está preparando. Nada para configurar por enquanto.</p>
+        <p className="mt-1 text-apoio text-ink-mute">
+          Conexões que a Timeless está preparando. Nada para configurar por enquanto.
+        </p>
         <dl className="mt-5 grid grid-cols-1 gap-x-10 gap-y-4 sm:grid-cols-2">
           {conexoesEmBreve(comLeads).map((c) => (
             <div key={c.nome}>
@@ -182,6 +194,23 @@ export default async function IntegrationsPage() {
       </section>
     </div>
   );
+}
+
+/**
+ * Três situações em todas as conexões: antes eram cinco nomes ("Conectado",
+ * "Em uso", "Não usado", "Não conectado", "Disponível") para duas ou três
+ * coisas. O detalhe embaixo continua dizendo o específico de cada uma.
+ */
+const SITUACAO_DO_TOM: Record<Tom, string> = {
+  success: "Funcionando",
+  info: "Funcionando",
+  warning: "Com problema",
+  danger: "Com problema",
+  neutral: "Não conectado",
+};
+
+function padrao<T extends { tom: Tom; rotulo: string }>(estado: T): T {
+  return { ...estado, rotulo: SITUACAO_DO_TOM[estado.tom] };
 }
 
 function estadoDoWhatsApp(conexao: ConexaoWhatsApp | null): { rotulo: string; tom: Tom; detalhe: string } {
@@ -209,9 +238,7 @@ function estadoDoMeta(conexao: ConexaoMeta | null): { rotulo: string; tom: Tom; 
     tom: "success",
     // Quando foi a última vez importa mais que o fato de estar conectado: uma
     // conexão viva que parou de sincronizar mente do mesmo jeito.
-    detalhe: conexao.lastSyncedAt
-      ? `Sincronizado ${tempoRelativo(conexao.lastSyncedAt)}`
-      : "Ainda não sincronizou",
+    detalhe: conexao.lastSyncedAt ? `Sincronizado ${tempoRelativo(conexao.lastSyncedAt)}` : "Ainda não sincronizou",
   };
 }
 
@@ -229,13 +256,20 @@ function estadoDoGoogle(campanhas: CampanhaDoGoogle[] | null): { rotulo: string;
   };
 }
 
-function estadoDoCrm(crm: { configurado: boolean; ativo: boolean; ultimoErro: string | null; ultimoEnvioEm: string | null } | null): {
+function estadoDoCrm(
+  crm: { configurado: boolean; ativo: boolean; ultimoErro: string | null; ultimoEnvioEm: string | null } | null,
+): {
   rotulo: string;
   tom: Tom;
   detalhe: string;
 } {
-  if (!crm?.configurado) return { rotulo: "Não conectado", tom: "neutral", detalhe: "Ligue para mandar os contatos ao CRM" };
+  if (!crm?.configurado)
+    return { rotulo: "Não conectado", tom: "neutral", detalhe: "Ligue para mandar os contatos ao CRM" };
   if (!crm.ativo) return { rotulo: "Desligado", tom: "neutral", detalhe: "O envio está pausado" };
   if (crm.ultimoErro) return { rotulo: "Com erro", tom: "danger", detalhe: crm.ultimoErro };
-  return { rotulo: "Conectado", tom: "success", detalhe: crm.ultimoEnvioEm ? `Último envio ${tempoRelativo(crm.ultimoEnvioEm)}` : "Aguardando o primeiro contato" };
+  return {
+    rotulo: "Conectado",
+    tom: "success",
+    detalhe: crm.ultimoEnvioEm ? `Último envio ${tempoRelativo(crm.ultimoEnvioEm)}` : "Aguardando o primeiro contato",
+  };
 }

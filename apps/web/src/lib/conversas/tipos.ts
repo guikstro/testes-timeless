@@ -59,8 +59,8 @@ export const ESTAGIO_ROTULO: Record<EstagioDoLead, string> = {
   NEW: "Novo",
   IN_PROGRESS: "Em atendimento",
   QUALIFIED: "Qualificado",
-  MEETING_SCHEDULED: "Reunião",
-  WON: "Cliente",
+  MEETING_SCHEDULED: "Agendamento",
+  WON: "Venda",
 };
 
 export function nomeDoLead(lead: { name: string | null; normalizedPhone: string }): string {

@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import { FormEvent, ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { CabecalhoDaArea } from "@/components/cabecalho-da-area";
 import { Button } from "@/components/ui/button";
 import { Input, Select, Textarea } from "@/components/ui/input";
 import { Dialog, Drawer } from "@/components/ui/dialog";
@@ -180,7 +181,13 @@ export function SalesWorkspace({
   canManage,
   canAnalyze,
   filtroInicial = "",
+  periodo,
+  seletorDePeriodo,
 }: {
+  /** O período global (o mesmo das outras áreas). Sem ele, os últimos 30 dias. */
+  periodo?: { de: string; ate: string; linha: string };
+  /** O seletor de período comum, montado pela página. */
+  seletorDePeriodo?: ReactNode;
   canManage: boolean;
   canAnalyze: boolean;
   /** A visão de Vendas por onde se chegou: "CONFIRMED" (confirmadas) ou "POSSIBLE" (a confirmar). */
@@ -195,8 +202,8 @@ export function SalesWorkspace({
   // tela parecer vazia justamente para quem tinha vendas, só nenhuma pendente.
   const [filter, setFilter] = useState(filtroInicial);
   const [unit, setUnit] = useState("");
-  const [from, setFrom] = useState(() => ultimos30Dias().de);
-  const [to, setTo] = useState(() => ultimos30Dias().ate);
+  const from = periodo?.de ?? ultimos30Dias().de;
+  const to = periodo?.ate ?? ultimos30Dias().ate;
   const [offset, setOffset] = useState(0);
   const [total, setTotal] = useState(0);
   const [selected, setSelected] = useState<Sale | null>(null);
@@ -334,17 +341,30 @@ export function SalesWorkspace({
     setOffset(0);
   };
   const ROTULO = "flex flex-col gap-1.5 text-apoio font-medium text-ink-soft";
+  const abrirDetalhes = async (id: string) => {
+    setBusy(true);
+    try {
+      setSelected(await salesRequest<Sale>(id));
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
-    <div className="mx-auto max-w-6xl">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="font-display text-2xl font-semibold tracking-tight text-ink">
-            {filtroInicial === "CONFIRMED" ? "Vendas confirmadas" : filtroInicial === "POSSIBLE" ? "Vendas a confirmar" : "Vendas"}
-          </h1>
-        </div>
-        {canManage && <Button onClick={() => setShowForm(true)}>Registrar venda</Button>}
-      </header>
+    <div className="w-full max-w-7xl">
+      <CabecalhoDaArea
+        className=""
+        sobre={periodo?.linha}
+        titulo={filtroInicial === "CONFIRMED" ? "Vendas confirmadas" : filtroInicial === "POSSIBLE" ? "Vendas a confirmar" : "Vendas"}
+        acoes={
+          <>
+            {seletorDePeriodo}
+            {canManage && <Button onClick={() => setShowForm(true)}>Registrar venda</Button>}
+          </>
+        }
+      />
 
       {error && (
         <div role="alert" className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-danger-line bg-danger-soft px-4 py-3 text-corpo text-danger">
@@ -421,9 +441,7 @@ export function SalesWorkspace({
                 </button>
               ) : null}
             </div>
-          ) : (
-            <p className="text-apoio text-ink-mute">Nada esperando confirmação.</p>
-          )}
+          ) : null}
         </section>
       )}
 
@@ -433,7 +451,7 @@ export function SalesWorkspace({
           opcoes={[
             { chave: "", rotulo: "Todas", aoClicar: () => filtra("") },
             { chave: "CONFIRMED", rotulo: "Confirmadas", aoClicar: () => filtra("CONFIRMED") },
-            { chave: "POSSIBLE", rotulo: "A confirmar", aoClicar: () => filtra("POSSIBLE") },
+            { chave: "POSSIBLE", rotulo: summary ? `A confirmar (${summary.possibleSales})` : "A confirmar", aoClicar: () => filtra("POSSIBLE") },
             { chave: "review", rotulo: "Com dúvida", aoClicar: () => filtra("review") },
             { chave: "CANCELLED", rotulo: "Canceladas", aoClicar: () => filtra("CANCELLED") },
           ]}
@@ -458,28 +476,6 @@ export function SalesWorkspace({
               </Select>
             </label>
           )}
-          <label className={ROTULO}>
-            De
-            <Input
-              type="date"
-              value={from}
-              onChange={(e) => {
-                setFrom(e.target.value);
-                setOffset(0);
-              }}
-            />
-          </label>
-          <label className={ROTULO}>
-            Até
-            <Input
-              type="date"
-              value={to}
-              onChange={(e) => {
-                setTo(e.target.value);
-                setOffset(0);
-              }}
-            />
-          </label>
         </div>
       </div>
 
@@ -491,7 +487,40 @@ export function SalesWorkspace({
         ) : !sales.length ? (
           <p className="p-10 text-center text-corpo text-ink-mute">Nenhuma venda com estes filtros.</p>
         ) : (
-          <table className="w-full text-left text-corpo">
+          <>
+          {/* No celular, cada venda é um cartão: a tabela espremia os nomes e escondia colunas. */}
+          <ul className="divide-y divide-line/60 sm:hidden">
+            {sales.map((s) => (
+              <li key={s.id} className="space-y-1.5 px-4 py-3.5">
+                <div className="flex items-start justify-between gap-3">
+                  <p className="min-w-0 font-medium text-ink">{nomeDaVenda(s)}</p>
+                  <p className="shrink-0 font-medium tabular-nums text-ink">
+                    {s.amountCents === null ? <span className="font-normal text-ink-mute">Sem valor</span> : money(s.amountCents, s.currency)}
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-apoio text-ink-mute">
+                  <span className={`inline-flex rounded-full px-2.5 py-0.5 font-medium ${TOM_DA_SITUACAO[s.status] ?? "bg-panel-soft text-ink-soft"}`}>
+                    {labels[s.status]}
+                  </span>
+                  {s.needsReview ? <span className="text-warning">Com dúvida</span> : null}
+                  <span className="tabular-nums">{s.occurredAt ? new Date(s.occurredAt).toLocaleDateString("pt-BR") : "Sem data"}</span>
+                  <span>{s.source?.type === s.confirmationSource ? s.source.name : sources[s.confirmationSource]}</span>
+                  {units.length > 0 ? <span>{s.unit?.name ?? "Organização"}</span> : null}
+                </div>
+                <div className="flex gap-4 pt-1 text-apoio">
+                  <button type="button" disabled={busy} onClick={() => void abrirDetalhes(s.id)} className="focus-ring rounded font-medium text-accent">
+                    Ver detalhes
+                  </button>
+                  {s.lead ? (
+                    <Link href={`/vendas/contato/${s.lead.id}`} className="focus-ring rounded text-ink-mute underline underline-offset-2">
+                      Ver contato
+                    </Link>
+                  ) : null}
+                </div>
+              </li>
+            ))}
+          </ul>
+          <table className="hidden w-full text-left text-corpo sm:table">
             <thead>
               <tr className="border-b border-line">
                 {["Cliente", "Situação", "Valor", "Data", "Como foi confirmada", ...(units.length > 0 ? ["Unidade"] : []), ""].map((h) => (
@@ -511,7 +540,7 @@ export function SalesWorkspace({
                         className="block text-apoio font-normal text-ink-mute underline decoration-line underline-offset-2 hover:text-ink"
                         href={`/vendas/contato/${s.lead.id}`}
                       >
-                        Ver lead
+                        Ver contato
                       </Link>
                     )}
                   </td>
@@ -536,16 +565,7 @@ export function SalesWorkspace({
                       variant="ghost"
                       size="sm"
                       disabled={busy}
-                      onClick={async () => {
-                        setBusy(true);
-                        try {
-                          setSelected(await salesRequest<Sale>(s.id));
-                        } catch (e) {
-                          setError((e as Error).message);
-                        } finally {
-                          setBusy(false);
-                        }
-                      }}
+                      onClick={() => void abrirDetalhes(s.id)}
                     >
                       Ver detalhes
                     </Button>
@@ -554,6 +574,7 @@ export function SalesWorkspace({
               ))}
             </tbody>
           </table>
+          </>
         )}
       </section>
 

@@ -47,7 +47,7 @@ export default async function InicioDaAdministracao() {
   const primeiroNome = user.name.split(" ")[0];
 
   return (
-    <div className="mx-auto max-w-5xl">
+    <div className="w-full max-w-4xl">
       <h1 className="font-display text-[1.9rem] font-semibold tracking-tight text-ink">{saudacao()}, {primeiroNome}</h1>
       <p className="mt-1 text-destaque text-ink-mute">
         {clientes.length === 0

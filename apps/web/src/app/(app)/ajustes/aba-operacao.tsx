@@ -58,10 +58,15 @@ export async function AbaOperacao() {
         <Card className="p-6">
           <CardHeader
             title="Inteligência artificial"
-            description="Gemini na camada gratuita do Google. Quando a cota do dia acaba, as telas seguem sem a IA até a cota voltar."
+            description="Chat do painel, leitura das conversas e análise do relatório."
             className="mb-5"
           />
-          <IaForm situacao={ia} podeEditar={pode(sessao, "settings.manage")} />
+          {/* Cota, chave e limite diário são da operação da Timeless: o cliente vê só se a IA está ligada. */}
+          <IaForm
+            situacao={ia}
+            podeEditar={pode(sessao, "settings.manage")}
+            daTimeless={sessao.impersonating || sessao.user.platformRole !== null}
+          />
         </Card>
       ) : null}
 

@@ -27,6 +27,12 @@ export interface FraseDoTopo {
   apoio: string | null;
 }
 
+/** ", 3 deles pelos anúncios": quando a frase conta todos os clientes, diz quantos vieram de anúncio. */
+function parteDosAnuncios(atual: NumerosDoPeriodo, comAnuncio: boolean): string {
+  if (comAnuncio || atual.clientesDeAnuncio <= 0 || atual.clientesDeAnuncio >= atual.clientes) return "";
+  return `, ${atual.clientesDeAnuncio === 1 ? "um" : atual.clientesDeAnuncio} deles pelos anúncios`;
+}
+
 /** "9 clientes" com a comparação, em uma frase que qualquer pessoa entende. */
 export function fraseDoTopo(atual: NumerosDoPeriodo, anterior: NumerosDoPeriodo | null, periodoNaFrase: string): FraseDoTopo {
   const comAnuncio = atual.investidoCentavos > 0;
@@ -38,7 +44,7 @@ export function fraseDoTopo(atual: NumerosDoPeriodo, anterior: NumerosDoPeriodo 
     frase = {
       antes: comAnuncio ? "Seus anúncios trouxeram " : "Você ganhou ",
       destaque: contagem(quantos, "cliente", "clientes"),
-      depois: ` ${periodoNaFrase}${comparaClientes(quantos, antes)}.`,
+      depois: ` ${periodoNaFrase}${comparaClientes(quantos, antes)}${parteDosAnuncios(atual, comAnuncio)}.`,
     };
   } else if (atual.conversasRastreadas > 0) {
     frase = {
@@ -52,7 +58,10 @@ export function fraseDoTopo(atual: NumerosDoPeriodo, anterior: NumerosDoPeriodo 
 
   let apoio: string | null = null;
   if (comAnuncio) {
-    apoio = `Você investiu ${reais(atual.investidoCentavos)}.`;
+    // A tabela de anúncios logo abaixo soma só os de anúncio: o total vem dito aqui, para os números baterem.
+    const semAnuncio = atual.clientes - atual.clientesDeAnuncio;
+    const total = semAnuncio > 0 ? `Ao todo foram ${contagem(atual.clientes, "cliente", "clientes")}, ${contagem(semAnuncio, "chegou", "chegaram")} sem anúncio. ` : "";
+    apoio = `${total}Você investiu ${reais(atual.investidoCentavos)}.`;
     if (atual.custoPorClienteCentavos !== null && quantos > 0) {
       apoio += ` Cada cliente saiu por ${reais(atual.custoPorClienteCentavos)}`;
       const custoAntes = anterior?.custoPorClienteCentavos ?? null;

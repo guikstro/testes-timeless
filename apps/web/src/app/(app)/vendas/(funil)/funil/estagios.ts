@@ -26,6 +26,6 @@ export const APARENCIA: Record<Estagio, { titulo: string; cor: string }> = {
   NEW: { titulo: "Novos", cor: "bg-slate-400" },
   IN_PROGRESS: { titulo: "Em atendimento", cor: "bg-amber-400" },
   QUALIFIED: { titulo: "Qualificados", cor: "bg-sky-500" },
-  MEETING_SCHEDULED: { titulo: "Reunião marcada", cor: "bg-violet-500" },
+  MEETING_SCHEDULED: { titulo: "Agendamentos", cor: "bg-violet-500" },
   WON: { titulo: "Vendas", cor: "bg-emerald-500" },
 };

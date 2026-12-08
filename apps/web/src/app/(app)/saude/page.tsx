@@ -138,7 +138,7 @@ export default async function SaudePage() {
   const memoriaAlta = api.memoriaMb.total > MEMORIA_ALTA_MB;
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
+    <div className="w-full max-w-7xl space-y-6">
       <AtualizaSozinho />
       <header>
         <h1 className="font-display text-2xl font-semibold tracking-tight text-ink">Saúde da plataforma</h1>

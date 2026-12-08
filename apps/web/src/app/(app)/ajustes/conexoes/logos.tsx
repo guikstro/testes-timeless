@@ -12,7 +12,27 @@ export const COR_DA_MARCA = {
   whatsapp: "#25D366",
   meta: "#0866FF",
   google: "#4285F4",
+  instagram: "#E1306C",
 } as const;
+
+export function LogoInstagram() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="h-5 w-5"
+      aria-hidden
+    >
+      <rect x="3" y="3" width="18" height="18" rx="5" />
+      <circle cx="12" cy="12" r="4" />
+      <circle cx="17.5" cy="6.5" r="0.6" fill="currentColor" />
+    </svg>
+  );
+}
 
 export function LogoWhatsApp() {
   return (
@@ -25,7 +45,15 @@ export function LogoWhatsApp() {
 
 export function LogoMeta() {
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.1} strokeLinecap="round" className="h-5 w-5" aria-hidden>
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2.1}
+      strokeLinecap="round"
+      className="h-5 w-5"
+      aria-hidden
+    >
       {/* O laço da Meta: duas voltas que se cruzam no meio. */}
       <path d="M3 12c0-2.8 1.6-5 3.6-5C9.4 7 11 12 12 12s2.6-5 5.4-5c2 0 3.6 2.2 3.6 5s-1.6 5-3.6 5C14.6 17 13 12 12 12s-2.6 5-5.4 5C4.6 17 3 14.8 3 12Z" />
     </svg>
@@ -50,7 +78,16 @@ export function LogoGoogleAds() {
 /** CRM não tem uma marca só: um cartão de contato com uma seta de envio. */
 export function LogoCrm() {
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5" aria-hidden>
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.9}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="h-5 w-5"
+      aria-hidden
+    >
       <rect x="3" y="5" width="13" height="14" rx="2" />
       <circle cx="9.5" cy="10.5" r="2" />
       <path d="M6.5 16c.6-1.4 1.7-2 3-2s2.4.6 3 2" />

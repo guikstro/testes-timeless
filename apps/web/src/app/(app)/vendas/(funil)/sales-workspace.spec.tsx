@@ -54,7 +54,8 @@ describe("SalesWorkspace form submissions", () => {
 
   it("registers a sale without sending a fictional unit when no units exist", async () => {
     render(<SalesWorkspace canManage canAnalyze={false} />);
-    await screen.findByText("Maria");
+    // O nome aparece no cartão do celular e na tabela.
+    await screen.findAllByText("Maria");
     fireEvent.click(
       screen.getByRole("button", { name: /^Registrar venda$/ }),
     );
@@ -87,7 +88,7 @@ describe("SalesWorkspace form submissions", () => {
 
   it("confirms an ordinary candidate without sending a null evidence ID", async () => {
     render(<SalesWorkspace canManage canAnalyze={false} />);
-    fireEvent.click(await screen.findByRole("button", { name: "Ver detalhes" }));
+    fireEvent.click((await screen.findAllByRole("button", { name: "Ver detalhes" }))[0]);
     const button = await screen.findByRole("button", {
       name: "Confirmar venda",
     });

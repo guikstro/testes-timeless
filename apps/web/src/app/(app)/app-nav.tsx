@@ -234,6 +234,36 @@ function Identidade({ href, className, children }: { href: string | null; classN
   );
 }
 
+/** Foto e nome de quem está usando, no pé do menu. Leva para Seu perfil. */
+function QuemEsta({ usuario, label }: { usuario: { nome: string; avatarUrl?: string | null }; label: string }) {
+  const iniciais = usuario.nome
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((parte) => parte[0]?.toUpperCase())
+    .join("");
+  return (
+    <Link
+      href="/ajustes?aba=perfil"
+      title={`${usuario.nome}: seu perfil`}
+      className="focus-ring mt-1 flex items-center gap-3 rounded-xl border-t border-nav-line px-2 pb-1 pt-3 text-corpo text-nav-ink transition-colors hover:text-nav-ink"
+    >
+      {usuario.avatarUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={usuario.avatarUrl} alt="" className="h-7 w-7 shrink-0 rounded-full object-cover" />
+      ) : (
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-nav-soft text-apoio font-semibold text-nav-ink">
+          {iniciais}
+        </span>
+      )}
+      <span className={`min-w-0 ${label}`}>
+        <span className="block truncate font-medium">{usuario.nome}</span>
+        <span className="block text-apoio text-nav-ink-mute">Seu perfil</span>
+      </span>
+    </Link>
+  );
+}
+
 function isActive(pathname: string, href: string, secao?: Secao["chave"]): boolean {
   if (secao) return secaoDoCaminho(pathname)?.chave === secao;
   // Prefixo, não igualdade: /leads/<id> continua marcando "Leads".
@@ -252,6 +282,7 @@ export function AppNav({
   foco = "LEADS",
   metaEmUso = false,
   soAcompanha = false,
+  usuario,
 }: {
   organizationName: string;
   logoUrl?: string | null;
@@ -264,6 +295,8 @@ export function AppNav({
   foco?: Foco;
   metaEmUso?: boolean;
   soAcompanha?: boolean;
+  /** Quem está usando: aparece no pé do menu e leva para Seu perfil. */
+  usuario?: { nome: string; avatarUrl?: string | null };
 }) {
   const [pinned, setPinned] = useState(false);
   const pathname = usePathname();
@@ -411,22 +444,20 @@ export function AppNav({
             type="button"
             onClick={alternaFixado}
             aria-pressed={pinned}
-            title={pinned ? "Soltar o menu" : "Manter o menu aberto"}
+            title={pinned ? "Recolher o menu" : "Manter o menu aberto"}
             className="focus-ring flex items-center gap-3 rounded-xl px-3 py-2.5 text-corpo text-nav-ink-mute transition-all duration-200 ease-soft hover:bg-nav-soft hover:text-nav-ink active:scale-[0.98]"
           >
             <svg {...ICON_PROPS}>
-              {pinned ? (
-                <path d="M15 4v7l3 3v2H6v-2l3-3V4M12 16v5M9 4h6" />
-              ) : (
-                <path d="M4 12h16M9 6l-5 6 5 6" />
-              )}
+              {pinned ? <path d="M15 6l-6 6 6 6M20 4v16" /> : <path d="M9 6l6 6-6 6M4 4v16" />}
             </svg>
-            <span className={label}>{pinned ? "Soltar menu" : "Fixar menu"}</span>
+            <span className={label}>{pinned ? "Recolher menu" : "Fixar menu"}</span>
           </button>
 
           {/* Terceiro sinal: a saída vive junto dos controles de sessão. */}
           {impersonating ? <TrocarDeCliente atual={organizationName} collapsedLabelClassName={label} /> : null}
           {impersonating ? <LeaveClientButton collapsedLabelClassName={label} /> : null}
+
+          {usuario ? <QuemEsta usuario={usuario} label={label} /> : null}
 
           <div className="px-1 pt-1">
             <LogoutButton collapsedLabelClassName={label} />

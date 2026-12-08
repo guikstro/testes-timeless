@@ -9,6 +9,7 @@ import { LogoUpload } from "./logo-upload";
 interface Organization {
   id: string;
   name: string;
+  slug?: string | null;
   logoUrl: string | null;
   brandColor: string | null;
   estilo?: string | null;
@@ -56,9 +57,9 @@ export async function AbaAparencia() {
           className="mb-6"
         />
         <BrandForm
-        organizationName={organization.name}
-        logoUrl={organization.logoUrl}
-        brandColor={organization.brandColor}
+          organizationName={organization.name}
+          logoUrl={organization.logoUrl}
+          brandColor={organization.brandColor}
         />
       </Card>
       <Card className="p-6">
@@ -67,7 +68,7 @@ export async function AbaAparencia() {
           description="Quem entrar por este link vê a sua logo, a sua cor e o seu estilo na tela de entrada. Os convites já abrem assim."
           className="mb-4"
         />
-        <LinkDeEntrada organizationId={organization.id} />
+        <LinkDeEntrada organizationId={organization.id} apelido={organization.slug} />
       </Card>
     </div>
   );

@@ -58,7 +58,7 @@ export default async function GoogleAdsPage({
   );
 
   return (
-    <div className="mx-auto max-w-4xl">
+    <div className="w-full max-w-4xl">
       <h1 className="mb-6 font-display text-2xl font-semibold tracking-tight text-ink">
         Google Ads
         <Info

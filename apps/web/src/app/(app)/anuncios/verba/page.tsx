@@ -86,7 +86,7 @@ export default async function VerbaPage({ searchParams }: { searchParams: Promis
     hoje >= periodo.de && hoje <= periodo.ate ? Math.round((Date.parse(hoje) - Date.parse(periodo.de)) / 86_400_000) + 1 : null;
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
+    <div className="w-full max-w-7xl space-y-6">
       <header>
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>

@@ -57,12 +57,19 @@ export class IaController {
   @Patch("ajustes")
   async ajustes(@CurrentUser() user: AuthenticatedUser, @Body() corpo: AjustesDaIaDto) {
     const campos = { iaLigada: true, iaLimiteDiario: true } as const;
+    // O limite diário reparte a cota grátis entre os clientes: só a equipe Timeless muda.
+    const daTimeless =
+      user.impersonating ||
+      (await this.prisma.user.findUnique({ where: { id: user.userId }, select: { platformRole: true } }))
+        ?.platformRole != null;
     const antes = await this.prisma.organization.findUnique({ where: { id: user.organizationId }, select: campos });
     const depois = await this.prisma.organization.update({
       where: { id: user.organizationId },
       data: {
         ...(corpo.ligada !== undefined ? { iaLigada: corpo.ligada } : {}),
-        ...(corpo.limiteDiario !== undefined ? { iaLimiteDiario: corpo.limiteDiario } : {}),
+        ...(corpo.limiteDiario !== undefined && daTimeless
+          ? { iaLimiteDiario: corpo.limiteDiario }
+          : {}),
       },
       select: campos,
     });

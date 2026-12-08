@@ -1,6 +1,8 @@
 "use client";
 
-import { ATRASO_SEGUNDOS, ESTAGIO_ROTULO, FiltroDaCaixa, ItemDaCaixa, nomeDoLead, TEMPERATURA_VISUAL } from "@/lib/conversas/tipos";
+import { useEffect, useRef } from "react";
+import { useNomeDaEtapa } from "@/components/vocabulario-contexto";
+import { ATRASO_SEGUNDOS, FiltroDaCaixa, ItemDaCaixa, nomeDoLead, TEMPERATURA_VISUAL } from "@/lib/conversas/tipos";
 import { AvatarDoContato } from "@/components/contato/avatar-do-contato";
 import { tempoRelativo } from "@/lib/relative-time";
 import { GrupoDePilulas } from "@/components/ui/pill-group";
@@ -22,12 +24,25 @@ const FILTROS: { valor: FiltroDaCaixa; rotulo: string; explicacao: string }[] = 
  * título e na leitura de tela, porque quem não distingue verde de vermelho
  * precisa saber qual conversa está atrasada.
  */
-function estado(item: ItemDaCaixa): { cor: string; descricao: string } {
+function estado(item: ItemDaCaixa): { texto: string | null; cor: string; descricao: string } {
   if (item.esperandoHaSegundos !== null && item.esperandoHaSegundos >= ATRASO_SEGUNDOS) {
-    return { cor: "bg-red-500", descricao: "Sem resposta há mais de trinta minutos" };
+    return {
+      texto: `Esperando ${duracaoCurta(item.esperandoHaSegundos)}`,
+      cor: "text-danger",
+      descricao: "Sem resposta há mais de trinta minutos",
+    };
   }
-  if (item.awaitingReply) return { cor: "bg-amber-500", descricao: "Aguardando resposta" };
-  return { cor: "bg-emerald-500", descricao: "Em dia" };
+  if (item.awaitingReply) return { texto: null, cor: "", descricao: "Aguardando resposta" };
+  return { texto: null, cor: "", descricao: "Em dia" };
+}
+
+/** "40 min", "2 h", "3 d": quanto tempo a pessoa está esperando. */
+function duracaoCurta(segundos: number): string {
+  const minutos = Math.floor(segundos / 60);
+  if (minutos < 60) return `${minutos} min`;
+  const horas = Math.floor(minutos / 60);
+  if (horas < 24) return `${horas} h`;
+  return `${Math.floor(horas / 24)} d`;
 }
 
 export function ConversationList({
@@ -51,8 +66,14 @@ export function ConversationList({
   carregando: boolean;
   truncado: boolean;
 }) {
+  const nomeDaEtapa = useNomeDaEtapa();
+  const lista = useRef<HTMLDivElement>(null);
+  // Ao trocar de conversa (ou chegar por um link), a aberta fica à vista na lista.
+  useEffect(() => {
+    lista.current?.querySelector('[aria-current="true"]')?.scrollIntoView({ block: "nearest" });
+  }, [selecionado, carregando]);
   return (
-    <div className="flex h-full min-h-0 flex-col border-r border-line/70 bg-panel">
+    <div ref={lista} className="flex h-full min-h-0 flex-col border-r border-line/70 bg-panel">
       <div className="shrink-0 space-y-2.5 border-b border-line/60 p-3">
         <label className="relative block">
           <span className="sr-only">Buscar conversa por nome ou telefone</span>
@@ -119,30 +140,30 @@ export function ConversationList({
 
                     <span className="relative shrink-0">
                       <AvatarDoContato nome={nomeDoLead(item.lead)} fotoUrl={item.lead.fotoUrl} tamanho="md" />
-                      {/* O ponto de espera fica sobre a foto, como no WhatsApp. */}
-                      <span
-                        className={`absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full ring-2 ring-panel ${marca.cor}`}
-                        aria-hidden
-                      />
                     </span>
-                    <span className="sr-only">{marca.descricao}.</span>
+                    {marca.texto ? null : <span className="sr-only">{marca.descricao}.</span>}
 
                     <span className="min-w-0 flex-1">
                       <span className="flex items-baseline justify-between gap-2">
                         <span className={`truncate text-corpo text-ink ${naoLida ? "font-semibold" : "font-medium"}`}>
                           {nomeDoLead(item.lead)}
                         </span>
-                        {item.lastMessage && (
+                        {/* Quem espera há mais de trinta minutos mostra há quanto tempo, em texto: o ponto colorido não dizia o que era. */}
+                        {marca.texto ? (
+                          <span className={`shrink-0 text-rotulo font-medium ${marca.cor}`} title={marca.descricao}>
+                            {marca.texto}
+                          </span>
+                        ) : item.lastMessage ? (
                           <span className={`shrink-0 text-rotulo ${naoLida ? "font-medium text-accent" : "text-ink-mute"}`}>
                             {tempoRelativo(item.lastMessage.timestamp)}
                           </span>
-                        )}
+                        ) : null}
                       </span>
 
                       <span className="mt-0.5 flex items-center gap-1.5 text-rotulo text-ink-mute">
                         <span className="min-w-0 truncate">{item.origem ?? "Origem não identificada"}</span>
                         <span aria-hidden>·</span>
-                        <span className="shrink-0">{item.lead.disqualifiedAt ? "Perdido" : ESTAGIO_ROTULO[item.lead.status]}</span>
+                        <span className="shrink-0">{item.lead.disqualifiedAt ? "Perdido" : nomeDaEtapa(item.lead.status)}</span>
                         {item.ia?.temperatura ? (
                           <span className={`ml-auto inline-flex shrink-0 items-center gap-1 font-medium ${TEMPERATURA_VISUAL[item.ia.temperatura].texto}`}>
                             <span className={`h-1.5 w-1.5 rounded-full ${TEMPERATURA_VISUAL[item.ia.temperatura].ponto}`} aria-hidden />

@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { coresDaImagem } from "@/lib/cores-do-logo";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/input";
@@ -47,8 +47,25 @@ export function BrandForm({
   // o ciclo "salva, vê feio, volta, corrige".
   const [url, setUrl] = useState(logoUrl ?? "");
   const [color, setColor] = useState(brandColor ?? "#007D5E");
+  // A logo enviada no cartão de cima chega por aqui: sem isso, salvar a cor
+  // mandaria o endereço antigo e desfaria o envio.
+  useEffect(() => setUrl(logoUrl ?? ""), [logoUrl]);
 
   const preview = brandPalette(color);
+
+  // A cor salva sozinha, como o estilo logo acima: antes o estilo salvava no
+  // clique e a cor só com um botão, e quem trocava a cor saía sem salvar.
+  // Espera um instante para o seletor de cor não salvar a cada arrasto.
+  const form = useRef<HTMLFormElement>(null);
+  const primeira = useRef(true);
+  useEffect(() => {
+    if (primeira.current) {
+      primeira.current = false;
+      return;
+    }
+    const espera = setTimeout(() => form.current?.requestSubmit(), 600);
+    return () => clearTimeout(espera);
+  }, [color]);
 
   // As cores do próprio logo, sugeridas antes das prontas: é por elas que o
   // sistema fica com a cara do cliente. O logo enviado pelo sistema é lido
@@ -70,23 +87,12 @@ export function BrandForm({
   }, [url, logoUrl]);
 
   return (
-    <form action={formAction} className="grid gap-6 sm:grid-cols-[1fr_auto]">
+    <form ref={form} action={formAction} className="grid gap-6 sm:grid-cols-[1fr_auto]">
       <div className="flex flex-col gap-4">
-        <Field label="Endereço da logo" hint="Precisa ser um endereço https. Deixe em branco para usar a inicial.">
-          {(id) => (
-            <Input
-              id={id}
-              name="logoUrl"
-              type="url"
-              inputMode="url"
-              placeholder="https://suaempresa.com/logo.png"
-              value={url}
-              onChange={(event) => setUrl(event.target.value)}
-            />
-          )}
-        </Field>
-
-        <Field label="Cor da marca" hint="Tinge botões, destaques, gráficos e o item ativo do menu. As primeiras cores saem do seu logo.">
+        <Field
+          label="Cor da marca"
+          hint="Tinge botões, destaques, gráficos e o item ativo do menu. As primeiras cores saem do seu logo."
+        >
           {(id) => (
             <div className="flex flex-wrap items-center gap-2">
               <input
@@ -130,17 +136,48 @@ export function BrandForm({
           )}
         </Field>
 
-        <div className="flex items-center gap-3">
-          <Button type="submit" loading={pending}>
-            {pending ? "Salvando" : "Salvar identidade"}
-          </Button>
-          {state.savedAt ? (
-            <span key={state.savedAt} className="animate-fade-in text-corpo text-success">
-              Identidade atualizada
+        <p className="min-h-5 text-apoio" role="status">
+          {pending ? (
+            <span className="text-ink-mute">Salvando</span>
+          ) : state.error ? (
+            <span className="text-danger">{state.error}</span>
+          ) : state.savedAt ? (
+            <span key={state.savedAt} className="animate-fade-in text-success">
+              Salvo
             </span>
           ) : null}
-          {state.error ? <span className="animate-fade-in text-corpo text-danger">{state.error}</span> : null}
-        </div>
+        </p>
+
+        {/*
+          A logo se envia no cartão de cima. O endereço de uma imagem já
+          hospedada fica aqui, fechado, para quem precisa: dois jeitos abertos
+          em seções diferentes confundiam qual valia.
+        */}
+        <details className="group rounded-xl border border-line/70 px-4 py-3">
+          <summary className="focus-ring cursor-pointer list-none rounded text-apoio font-medium text-ink-soft hover:text-ink [&::-webkit-details-marker]:hidden">
+            Avançado: usar o endereço de uma imagem como logo
+          </summary>
+          <div className="mt-3 flex flex-col gap-3">
+            <Field label="Endereço da logo" hint="Precisa ser um endereço https. Deixe em branco para usar a inicial.">
+              {(id) => (
+                <Input
+                  id={id}
+                  name="logoUrl"
+                  type="url"
+                  inputMode="url"
+                  placeholder="https://suaempresa.com/logo.png"
+                  value={url}
+                  onChange={(event) => setUrl(event.target.value)}
+                />
+              )}
+            </Field>
+            <div>
+              <Button type="submit" size="sm" variant="secondary" loading={pending}>
+                Salvar endereço
+              </Button>
+            </div>
+          </div>
+        </details>
       </div>
 
       {/* Prévia ao vivo, com as variáveis aplicadas só neste bloco. */}
@@ -159,7 +196,9 @@ export function BrandForm({
         <span className="rounded-full bg-brand-soft px-2.5 py-1 text-rotulo font-medium text-brand-ink">
           Item ativo
         </span>
-        <span className="h-9 w-full rounded-xl bg-brand shadow-subtle" />
+        <span className="flex h-9 w-full items-center justify-center rounded-xl bg-brand text-apoio font-medium text-white shadow-subtle">
+          Botão principal
+        </span>
         <p className="text-rotulo text-ink-mute">Prévia</p>
       </div>
     </form>

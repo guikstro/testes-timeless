@@ -21,7 +21,12 @@ describe("fraseDoTopo", () => {
   it("conta os clientes dos anúncios e compara com o período anterior", () => {
     const f = fraseDoTopo(base, { ...base, clientesDeAnuncio: 6, custoPorClienteCentavos: 60_000 }, "este mês");
     expect(texto(f)).toBe("Seus anúncios trouxeram 9 clientes este mês, 3 a mais que no período anterior.");
-    expect(f.apoio).toMatch(/^Você investiu R\$\s4\.380\. Cada cliente saiu por R\$\s487, mais barato que no período anterior\.$/);
+    expect(f.apoio).toMatch(/^Ao todo foram 11 clientes, 2 chegaram sem anúncio\. Você investiu R\$\s4\.380\. Cada cliente saiu por R\$\s487, mais barato que no período anterior\.$/);
+  });
+
+  it("sem investimento, conta todos e diz quantos vieram dos anúncios", () => {
+    const f = fraseDoTopo({ ...base, investidoCentavos: 0, clientes: 9, clientesDeAnuncio: 3 }, null, "este mês");
+    expect(texto(f)).toBe("Você ganhou 9 clientes este mês, 3 deles pelos anúncios.");
   });
 
   it("sem cliente, fala de quem chamou", () => {

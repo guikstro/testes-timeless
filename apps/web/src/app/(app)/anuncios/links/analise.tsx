@@ -36,7 +36,11 @@ const taxa = (parte: number, todo: number) => (todo > 0 ? `${Math.round((parte /
 
 function etapas(v: Vocabulario): { chave: keyof Funil; rotulo: string; ajuda: string }[] {
   return [
-    { chave: "cliques", rotulo: "Cliques reais", ajuda: "Pessoas que clicaram. Robôs, prévias de link e cliques repetidos ficam de fora." },
+    {
+      chave: "cliques",
+      rotulo: "Cliques reais",
+      ajuda: "Pessoas que clicaram. Robôs, prévias de link e cliques repetidos ficam de fora.",
+    },
     { chave: "conversas", rotulo: "Conversas", ajuda: "Quem clicou e enviou a primeira mensagem no WhatsApp." },
     { chave: "qualificados", rotulo: "Qualificados", ajuda: "Conversas que a equipe marcou como oportunidade real." },
     { chave: "reunioes", rotulo: v.agendados, ajuda: "Quem já tem horário marcado." },
@@ -61,7 +65,10 @@ export function BarrasDoFunil({ funil, vocabulario }: { funil: Funil; vocabulari
         const valor = funil[etapa.chave];
         const anterior = i > 0 ? funil[ETAPAS[i - 1].chave] : null;
         return (
-          <li key={etapa.chave} className="grid grid-cols-[7.5rem_minmax(0,1fr)_7.5rem] items-center gap-3 sm:grid-cols-[9rem_minmax(0,1fr)_11rem]">
+          <li
+            key={etapa.chave}
+            className="grid grid-cols-[7.5rem_minmax(0,1fr)_7.5rem] items-center gap-3 sm:grid-cols-[9rem_minmax(0,1fr)_11rem]"
+          >
             <span className="text-apoio text-ink-soft" title={etapa.ajuda}>
               {etapa.rotulo}
             </span>
@@ -102,18 +109,23 @@ export function AlertasDeLinks({ links }: { links: FunilDoLink[] }) {
   const comAlerta = links.filter((l) => l.alerta);
   if (comAlerta.length === 0) return null;
   return (
-    <div role="status" className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4">
+    <div role="status" className="rounded-2xl border border-warning-line bg-warning-soft p-4">
       <p className="font-semibold text-ink">
-        {comAlerta.length === 1 ? "1 link recebe cliques e não gera conversa" : `${comAlerta.length} links recebem cliques e não geram conversa`}
+        {comAlerta.length === 1
+          ? "1 link recebe cliques e não gera conversa"
+          : `${comAlerta.length} links recebem cliques e não geram conversa`}
       </p>
       <p className="mt-0.5 text-apoio text-ink-soft">
-        Gente está clicando e não está mandando mensagem. Vale conferir se a página abre bem no celular e se o botão leva ao
-        WhatsApp certo.
+        Gente está clicando e não está mandando mensagem. Vale conferir se a página abre bem no celular e se o botão
+        leva ao WhatsApp certo.
       </p>
       <ul className="mt-2 flex flex-wrap gap-2">
         {comAlerta.map((l) => (
           <li key={l.id}>
-            <Link href={`/anuncios/links/${l.id}`} className="focus-ring inline-block rounded-full border border-line bg-panel px-3 py-1 text-apoio text-ink hover:border-ink-mute">
+            <Link
+              href={`/anuncios/links/${l.id}`}
+              className="focus-ring inline-block rounded-full border border-line bg-panel px-3 py-1 text-apoio text-ink hover:border-ink-mute"
+            >
               {l.nome} · {inteiro(l.cliques)} cliques, 0 conversas
             </Link>
           </li>
@@ -128,16 +140,18 @@ export function NotaDoQueFicouDeFora({ robos, repetidos }: { robos: number; repe
   if (robos + repetidos === 0) return null;
   return (
     <p className="text-apoio text-ink-mute">
-      Fora da conta: {inteiro(robos)} {robos === 1 ? "acesso" : "acessos"} de robô ou prévia de link (o WhatsApp e o Instagram
-      abrem o link sozinhos para montar a prévia) e {inteiro(repetidos)} {repetidos === 1 ? "clique repetido" : "cliques repetidos"} da
-      mesma pessoa em menos de 30 minutos.
+      Fora da conta: {inteiro(robos)} {robos === 1 ? "acesso" : "acessos"} de robô ou prévia de link (o WhatsApp e o
+      Instagram abrem o link sozinhos para montar a prévia) e {inteiro(repetidos)}{" "}
+      {repetidos === 1 ? "clique repetido" : "cliques repetidos"} da mesma pessoa em menos de 30 minutos.
     </p>
   );
 }
 
 /** Cada link lado a lado no funil: é aqui que se vê qual origem traz contrato, e não só clique. */
 export function TabelaDoFunil({ links, vocabulario }: { links: FunilDoLink[]; vocabulario: Vocabulario }) {
-  const comMovimento = links.filter((l) => l.cliques + l.conversas > 0).sort((a, b) => b.contratos - a.contratos || b.conversas - a.conversas || b.cliques - a.cliques);
+  const comMovimento = links
+    .filter((l) => l.cliques + l.conversas > 0)
+    .sort((a, b) => b.contratos - a.contratos || b.conversas - a.conversas || b.cliques - a.cliques);
   if (comMovimento.length === 0) return null;
   const colunas: { chave: keyof Funil; rotulo: string }[] = [
     { chave: "cliques", rotulo: "Cliques" },
@@ -174,14 +188,21 @@ export function TabelaDoFunil({ links, vocabulario }: { links: FunilDoLink[]; vo
                 </Link>
               </td>
               {colunas.map((c) => (
-                <td key={c.chave} className={`px-1 py-2 text-right tabular-nums ${c.chave === "contratos" && l.contratos > 0 ? "font-semibold text-accent" : "text-ink-soft"}`}>
+                <td
+                  key={c.chave}
+                  className={`px-1 py-2 text-right tabular-nums ${c.chave === "contratos" && l.contratos > 0 ? "font-semibold text-accent" : "text-ink-soft"}`}
+                >
                   {inteiro(l[c.chave])}
                 </td>
               ))}
-              <td className={`px-1 py-2 text-right tabular-nums ${l.alerta ? "font-medium text-amber-600 dark:text-amber-400" : "text-ink-mute"}`}>
+              <td
+                className={`px-1 py-2 text-right tabular-nums ${l.alerta ? "font-medium text-amber-600 dark:text-amber-400" : "text-ink-mute"}`}
+              >
                 {taxa(l.conversas, l.cliques)}
               </td>
-              <td className={`px-1 py-2 text-right tabular-nums ${l.contratos > 0 ? "text-ink-soft" : "text-ink-mute"}`}>
+              <td
+                className={`px-1 py-2 text-right tabular-nums ${l.contratos > 0 ? "text-ink-soft" : "text-ink-mute"}`}
+              >
                 {taxa(l.contratos, l.cliques)}
               </td>
             </tr>
