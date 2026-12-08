@@ -183,6 +183,13 @@ model Organization {
    * Sem liberação, os avisos saem só por e-mail.
    */
   avisosWhatsappLiberado Boolean @default(false) @map("avisos_whatsapp_liberado")
+  /**
+   * A Sky desta conta (Fase 7B): a personalização (cor, olhos, acessório,
+   * nome, tom, tratamento, voz, movimento), as peças ganhas e os contadores
+   * do que só passou a ser registrado na Fase 7. Vale para a equipe inteira.
+   * Formato em `src/sky/pecas.ts` (`SkyGuardada`). Nulo é a Sky padrão.
+   */
+  sky            Json?
   createdAt      DateTime       @default(now()) @map("created_at")
   updatedAt      DateTime       @updatedAt @map("updated_at")
   deletedAt      DateTime?      @map("deleted_at")
@@ -233,6 +240,7 @@ model Organization {
   instagramSeguidores  InstagramSeguidoresDia[]
   instagramMidias      InstagramMidia[]
   locaisDoPerfil       LocalDoPerfil[]
+  diasDeUso            DiaDeUso[]
 
   @@map("organizations")
 }
@@ -2384,4 +2392,20 @@ model RegistroDeAcompanhamento {
 
   @@index([organizationId, data])
   @@map("registros_de_acompanhamento")
+}
+
+/**
+ * Um dia em que alguém da conta abriu o painel (Fase 7B). É o que libera as
+ * peças da Sky por uso: uma semana, 20 dias, 30 dias seguidos, dezembro.
+ * Uma linha por dia e por conta, sem dizer quem: basta saber que a conta usou.
+ * As visitas da equipe Timeless não contam.
+ */
+model DiaDeUso {
+  organizationId String   @map("organization_id")
+  dia            DateTime @db.Date
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@id([organizationId, dia])
+  @@map("dias_de_uso")
 }

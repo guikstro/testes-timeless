@@ -149,6 +149,9 @@ export async function GET(request: Request) {
     { width: LARGURA, height: ALTURA },
   );
 
+  // Os Óculos da Sky saem com o primeiro card baixado (Fase 7B). Falhar aqui não impede o download.
+  await apiFetch("/sky/registro", { method: "POST", body: JSON.stringify({ evento: "card-do-mes" }) }).catch(() => null);
+
   const nomeDoArquivo = `resultados-${mes.chave}.png`;
   imagem.headers.set("Cache-Control", "private, no-store");
   imagem.headers.set("Content-Disposition", `inline; filename="${nomeDoArquivo}"`);

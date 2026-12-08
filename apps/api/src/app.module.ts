@@ -16,6 +16,7 @@ import { HealthModule } from "./health/health.module";
 import { TrackingLinksModule } from "./tracking-links/tracking-links.module";
 import { AssistenteModule } from "./assistente/assistente.module";
 import { IaModule } from "./ia/ia.module";
+import { SkyModule } from "./sky/sky.module";
 import { TrackingModule } from "./tracking/tracking.module";
 import { WhatsAppWebhookModule } from "./whatsapp-webhook/whatsapp-webhook.module";
 import { WhatsAppConnectionsModule } from "./integrations/whatsapp/whatsapp-connections.module";
@@ -67,6 +68,7 @@ import { ObservabilidadeModule } from "./observabilidade/observabilidade.module"
     TrackingLinksModule,
     AssistenteModule,
     IaModule,
+    SkyModule,
     TrackingModule,
     WhatsAppWebhookModule,
     WhatsAppConnectionsModule,
