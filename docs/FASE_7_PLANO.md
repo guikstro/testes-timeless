@@ -5,6 +5,13 @@ Aprovado pelo Guilherme em 08/12/2026 ("tá ótimo então") sobre o protótipo
 e abrir http://127.0.0.1:3013/inicio-sky.html (números da Quezado como exemplo,
 nada vem do banco).
 
+## Situação (08/12/2026)
+
+- **7A e 7B publicadas** (`deploy-gratuito` = `13e5367`, `/health/versao` confirmado, CI verde, Vercel pronta). Migration `20261208120000_sky` com `down.sql`.
+- Conferido no preview local (API 3011, web 3012) com a conta de demonstração: jornada, maior perda, gráficos, gaveta com 6 de 17 peças liberadas, salvar pela conta, ⌘K com a Sky, tema claro e escuro.
+- Ajustes feitos na conferência: o marcador "maior perda" desce e vai para a esquerda entre clique e conversa, e sobe entre conversa e cliente, para não cobrir as estações; "Interesse real" só entra no funil quando não fica abaixo dos clientes (a etapa vem só das campanhas com etapa marcada); a etiqueta da perda é só texto em vermelho, sem caixa.
+- **7C (voz) pendente:** falta a `FISH_AUDIO_API_KEY` no `.env` e no Render.
+
 O que ele pediu, nas palavras dele:
 - "preciso de um dashboard de verdade, gráficos mesmo e esse início está bem ruim"
 - "dar um nome a nossa IA para ter um branding ... o nome dela pode ser Sky"
