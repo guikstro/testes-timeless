@@ -1,3 +1,4 @@
+import { CabecalhoDaArea } from "@/components/cabecalho-da-area";
 import type { Vocabulario } from "@/lib/vocabulario";
 import { ReactNode } from "react";
 import { AvisoDeMedicao } from "@/components/aviso-de-medicao";
@@ -49,7 +50,6 @@ export function CampanhasView({
   escolhaManual = false,
   sugestao = { conjunto: "vendas", objetivo: null },
   busca = "",
-  nomeDoCliente,
   linhas,
   objetivoInicial = null,
   comparacaoEscolhida,
@@ -81,8 +81,6 @@ export function CampanhasView({
   sugestao?: { conjunto: Conjunto; objetivo: string | null };
   /** O período da URL, sem as métricas, para os links da escolha não o perderem. */
   busca?: string;
-  /** O nome do cliente, no cabeçalho. */
-  nomeDoCliente?: string;
   /** As campanhas por resultado, já montadas no servidor. */
   linhas: LinhaDeCampanha[];
   objetivoInicial?: Objetivo | null;
@@ -134,19 +132,21 @@ export function CampanhasView({
   const canais = new Set(linhas.map((l) => l.plataforma)).size;
 
   return (
-    <div className="mx-auto max-w-6xl">
+    <div className="w-full max-w-7xl">
       {abas}
       {/* Cabeçalho compacto: de quem é, o que é e de quando é. */}
-      <header className="mb-5 flex flex-wrap items-end justify-between gap-4">
-        <div className="min-w-0">
-          {nomeDoCliente ? <p className="truncate text-apoio text-ink-mute">{nomeDoCliente}</p> : null}
-          <h1 className="font-display text-2xl font-semibold tracking-tight text-ink">Anúncios</h1>        </div>
-        <ComparacaoDoPeriodo
-          periodo={periodoGlobal}
-          comparacao={comparacao}
-          metricas={escolhaManual ? metricas.join(",") : undefined}
-        />
-      </header>
+      <CabecalhoDaArea
+        titulo="Anúncios"
+        className="mb-5"
+        sobre={rotuloDoIntervalo(periodo)}
+        acoes={
+          <ComparacaoDoPeriodo
+            periodo={periodoGlobal}
+            comparacao={comparacao}
+            metricas={escolhaManual ? metricas.join(",") : undefined}
+          />
+        }
+      />
 
       <AvisoDeMedicao medicao={medicao} desde={desdeDoWhatsApp} conversasNaPlataforma={totais.conversasNaPlataforma} />
 

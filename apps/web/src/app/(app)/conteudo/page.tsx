@@ -90,7 +90,7 @@ export default async function InstagramPage({ searchParams }: { searchParams: Pr
     `/conteudo?periodo=${periodo.chave}${(extra.ordem ?? ordem) !== "recentes" ? `&ordem=${extra.ordem ?? ordem}` : ""}`;
 
   return (
-    <div className="mx-auto max-w-6xl space-y-8">
+    <div className="w-full max-w-7xl space-y-8">
 
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex min-w-0 items-center gap-4">

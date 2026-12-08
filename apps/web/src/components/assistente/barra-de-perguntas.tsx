@@ -122,14 +122,15 @@ export function BarraDePerguntas() {
       <button
         type="button"
         onClick={() => setAberta(true)}
-        className="mr-auto flex h-8 w-full max-w-xs items-center gap-2 rounded-full border border-line bg-panel/80 px-3 text-apoio text-ink-mute shadow-subtle transition hover:border-accent/40 hover:text-ink"
+        className="mr-auto flex h-8 min-w-0 flex-1 max-w-xs items-center gap-2 rounded-full border border-line bg-panel/80 px-3 text-apoio text-ink-mute shadow-subtle transition hover:border-accent/40 hover:text-ink"
         aria-label="Perguntar sobre os seus dados"
       >
         <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={1.8} aria-hidden>
           <circle cx="11" cy="11" r="7" />
           <path d="m20 20-3.5-3.5" />
         </svg>
-        <span className="truncate">Pergunte, ex.: qual campanha trouxe mais clientes?</span>
+        <span className="truncate sm:hidden">Perguntar</span>
+        <span className="hidden truncate sm:inline">Pergunte, ex.: qual campanha trouxe mais clientes?</span>
         <kbd className="ml-auto hidden rounded border border-line px-1.5 text-rotulo sm:inline">⌘K</kbd>
       </button>
 

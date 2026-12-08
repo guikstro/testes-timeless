@@ -17,7 +17,8 @@ export async function salvarIa(_anterior: EstadoDaIa, formData: FormData): Promi
       method: "PATCH",
       body: JSON.stringify({
         ligada: formData.get("ligada") === "on",
-        limiteDiario: limite === "" ? null : Number(limite),
+        // Sem o campo na tela (cliente), o limite fica como está.
+        ...(formData.has("limiteDiario") ? { limiteDiario: limite === "" ? null : Number(limite) } : {}),
       }),
     });
   } catch (error) {

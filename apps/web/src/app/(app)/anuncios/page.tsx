@@ -152,7 +152,6 @@ export default async function CampanhasPage({ searchParams }: { searchParams: Pr
       escolhaManual={escolhidas !== null}
       sugestao={sugestao}
       busca={query.toString()}
-      nomeDoCliente={organization.name}
       linhas={linhasPorResultado}
       objetivoInicial={leObjetivo(params.objetivo)}
       comparacaoEscolhida={comparacao}

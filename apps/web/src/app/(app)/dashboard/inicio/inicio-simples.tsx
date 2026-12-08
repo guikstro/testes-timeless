@@ -48,7 +48,7 @@ export function InicioSimples({
   anuncios: string;
 }) {
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="max-w-4xl">
       <FaixaDeSaude frescor={frescor} />
 
       <FraseDoInicio frase={frase} />
@@ -176,7 +176,7 @@ export function CartaoDoAnuncio({
         </p>
         <div className="mt-4 flex flex-wrap gap-2">
           {anuncios ? (
-            <Link href={anuncios} className="focus-ring rounded-xl bg-ink px-4 py-2 text-apoio font-medium text-canvas hover:opacity-90">
+            <Link href={anuncios} className="focus-ring rounded-xl border border-line bg-panel px-4 py-2 text-apoio font-medium text-ink hover:border-ink-mute">
               {tipo === "funciona" ? "Ver o anúncio" : "Rever o anúncio"}
             </Link>
           ) : null}
@@ -199,7 +199,7 @@ function TabelaDeAnuncios({ campanhas }: { campanhas: CampanhaDoInicio[] }) {
             <th className="px-4 py-2.5 font-medium">Anúncio</th>
             <th className="px-4 py-2.5 text-right font-medium">Investido</th>
             <th className="px-4 py-2.5 text-right font-medium">Conversas</th>
-            <th className="px-4 py-2.5 text-right font-medium">Clientes</th>
+            <th className="px-4 py-2.5 text-right font-medium">Clientes de anúncio</th>
             <th className="px-4 py-2.5 text-right font-medium">Cada cliente</th>
           </tr>
         </thead>

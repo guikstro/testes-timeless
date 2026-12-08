@@ -90,7 +90,7 @@ export default async function LeadsPage({
   const medicao = filtrando ? "medido" : medicaoDeLeads({ conexao, ate: hojeEmBrasilia(), leads: totalGeral });
 
   return (
-    <div className="mx-auto max-w-[100rem]">
+    <div className="w-full max-w-7xl">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
           <p className="text-apoio font-medium text-ink-mute">{todos ? "Todos os períodos" : `Quem chegou ${periodoNaFrase(periodo)}`}</p>

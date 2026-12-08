@@ -70,7 +70,7 @@ export default async function PaginaDoLink({
   const vocabulario = await vocabularioAtual();
 
   return (
-    <div className="mx-auto max-w-5xl space-y-8">
+    <div className="w-full max-w-7xl space-y-8">
       <AtualizaAoVivo />
 
       <header className="space-y-3">

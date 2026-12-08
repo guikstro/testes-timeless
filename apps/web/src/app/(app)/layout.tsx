@@ -18,6 +18,7 @@ import { conexaoDoWhatsApp } from "@/lib/conexao-do-whatsapp";
 import { NotificationProvider } from "@/components/notifications/notification-provider";
 import { NotificationToasts } from "@/components/notifications/notification-toasts";
 import { NotificationBell } from "@/components/notifications/notification-bell";
+import { OrgLogo } from "@/components/ui/logo";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   let session: SessaoAtual;
@@ -67,6 +68,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           foco={session.organization.foco}
           metaEmUso={Boolean(session.metaEmUso)}
           soAcompanha={Boolean(session.soAcompanha)}
+          usuario={{ nome: session.user.name, avatarUrl: session.user.avatarUrl }}
         />
         <main className="min-w-0 flex-1 pb-20 md:pb-0">
           {/*
@@ -87,6 +89,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               expande sobre este canto, e um indicador que some quando o mouse
               passa no menu não serve como sinal permanente.
             */}
+            {/* No celular o menu lateral some: a logo do cliente fica aqui, para dizer onde se está. */}
+            <span className="mr-2 shrink-0 md:hidden" title={session.organization.name}>
+              <OrgLogo name={session.organization.name} logoUrl={session.organization.logoUrl} className="h-7 w-7 rounded-lg text-apoio" />
+            </span>
             {!podeVer(session.areas, "/vendas/conversas") ? null : <BarraDePerguntas />}
             {!mostraWhatsApp ? null : <ConnectionStatus conexao={conexao} podeAbrir={podeVer(session.areas, "/ajustes/conexoes")} />}
             <NotificationBell />
@@ -98,7 +104,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             acesso={
               areaDaTimeless
                 ? null
-                : { areas: session.areas, foco: session.organization.foco, impersonating: session.impersonating, metaEmUso: Boolean(session.metaEmUso), soAcompanha: Boolean(session.soAcompanha) }
+                : { areas: session.areas, foco: session.organization.foco, impersonating: session.impersonating, metaEmUso: Boolean(session.metaEmUso), soAcompanha: Boolean(session.soAcompanha), capacidades: session.capacidades }
             }
           >
             {children}

@@ -1,3 +1,5 @@
+import { nomeDaEtapa } from "@/lib/etapas";
+import { vocabularioAtual } from "@/lib/vocabulario-atual";
 import { ReactNode } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -158,7 +160,7 @@ const STATUS: Record<LeadDetail["status"], { rotulo: string; tom: "neutral" | "i
   NEW: { rotulo: "Novo", tom: "neutral" },
   IN_PROGRESS: { rotulo: "Em atendimento", tom: "neutral" },
   QUALIFIED: { rotulo: "Qualificado", tom: "info" },
-  MEETING_SCHEDULED: { rotulo: "Reunião marcada", tom: "brand" },
+  MEETING_SCHEDULED: { rotulo: "Agendamento", tom: "brand" },
   WON: { rotulo: "Venda", tom: "success" },
 };
 
@@ -247,7 +249,7 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
   const tomResposta = SPEED_TONE_CLASSES[responseSpeedTone(metrics.firstResponseSeconds)];
 
   return (
-    <div className="mx-auto max-w-6xl">
+    <div className="w-full max-w-7xl">
       <AtualizaAoVivo />
       <Link
         href="/vendas"
@@ -273,7 +275,7 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <Badge tone={STATUS[lead.status].tom}>{STATUS[lead.status].rotulo}</Badge>
+          <Badge tone={STATUS[lead.status].tom}>{nomeDaEtapa(lead.status, await vocabularioAtual())}</Badge>
           {lead.disqualifiedAt ? <Badge tone="neutral">Perdido</Badge> : null}
           {lead.foraDasMetricas ? <Badge tone="neutral">Fora dos números</Badge> : null}
           {/*
@@ -403,7 +405,7 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
               <Linha rotulo="Primeiro contato" valor={tempoRelativo(lead.firstContactAt)} />
               <Linha rotulo="Em atendimento" valor={lead.emAtendimentoAt ? tempoRelativo(lead.emAtendimentoAt) : "Sem data"} />
               <Linha rotulo="Qualificado" valor={lead.qualifiedAt ? tempoRelativo(lead.qualifiedAt) : "Sem data"} />
-              <Linha rotulo="Reunião" valor={lead.meetingScheduledAt ? tempoRelativo(lead.meetingScheduledAt) : "Sem data"} />
+              <Linha rotulo="Agendamento" valor={lead.meetingScheduledAt ? tempoRelativo(lead.meetingScheduledAt) : "Sem data"} />
               <Linha rotulo="Venda" valor={lead.wonAt ? tempoRelativo(lead.wonAt) : "Sem data"} />
               <Linha rotulo="Receita" valor={formatCentsAsBRL(lead.sale?.amountCents)} />
               {lead.sale ? (

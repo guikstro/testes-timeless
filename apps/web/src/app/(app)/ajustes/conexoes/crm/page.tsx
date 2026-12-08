@@ -12,7 +12,7 @@ export default async function CrmPage() {
   const podeMudar = capacidades.includes("integration.manage");
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="w-full max-w-4xl">
       <Link href="/ajustes/conexoes" className="focus-ring rounded text-apoio text-ink-mute hover:text-ink">
         Conexões
       </Link>

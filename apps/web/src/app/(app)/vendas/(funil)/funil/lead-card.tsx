@@ -60,6 +60,7 @@ export function LeadCard({
   const ia = lead.leituraDaIa ?? null;
   const temperatura = ia?.temperatura ? TEMPERATURA_VISUAL[ia.temperatura] : null;
   const proximoPasso = lead.proximaAcao ?? ia?.proximoPasso ?? null;
+  const origem = attributionSourceLabel(lead.attribution);
 
   return (
     <li
@@ -89,7 +90,8 @@ export function LeadCard({
           <div className="min-w-0 flex-1">
             <p className="truncate text-corpo font-semibold text-ink">{nome}</p>
             <div className="flex items-center gap-1.5 text-rotulo text-ink-mute">
-              <span className="truncate">{attributionSourceLabel(lead.attribution)}</span>
+              {/* Origem desconhecida ocupa a linha sem informar nada. */}
+              {origem !== "Desconhecida" ? <span className="truncate">{origem}</span> : null}
               {lead.disqualifiedAt ? <span className="shrink-0">· Perdido</span> : null}
               {lead.sale?.amountCents ? (
                 <span className="ml-auto shrink-0 text-apoio font-semibold tabular-nums text-success">{formatCentsAsBRL(lead.sale.amountCents)}</span>
@@ -119,7 +121,7 @@ export function LeadCard({
           </p>
         ) : null}
 
-        <div className="mt-2 flex items-center gap-1.5 text-rotulo text-ink-mute">
+        <div className="mt-2 flex flex-wrap items-center gap-1.5 text-rotulo text-ink-mute">
           {temperatura ? (
             <Tooltip conteudo={temperatura.dica}>
               <span tabIndex={-1} className={`inline-flex items-center gap-1 rounded-full bg-panel-soft px-1.5 py-0.5 font-medium ${temperatura.texto}`}>

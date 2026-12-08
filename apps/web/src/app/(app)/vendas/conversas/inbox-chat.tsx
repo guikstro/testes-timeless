@@ -1,9 +1,10 @@
 "use client";
 
+import { useNomeDaEtapa } from "@/components/vocabulario-contexto";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ESTAGIO_ROTULO, ESTAGIO_TOM, FichaDoLead, nomeDoLead } from "@/lib/conversas/tipos";
+import { ESTAGIO_TOM, FichaDoLead, nomeDoLead } from "@/lib/conversas/tipos";
 import { tempoRelativo } from "@/lib/relative-time";
 import { Conversation } from "../(funil)/contato/[id]/conversation";
 import { ReplyBox } from "../(funil)/contato/[id]/reply-box";
@@ -41,6 +42,7 @@ export function InboxChat({
   /** Na gaveta do Kanban: um X no lugar do botão do painel. */
   aoFechar?: () => void;
 }) {
+  const nomeDaEtapa = useNomeDaEtapa();
   if (!ficha) {
     // Com a conversa a caminho, as bolhas aparecem em silhueta: a coluna já
     // fica com a forma que vai ter, e a troca não sacode a tela.
@@ -98,7 +100,7 @@ export function InboxChat({
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5">
-          <Badge tone={ESTAGIO_TOM[ficha.status]}>{ESTAGIO_ROTULO[ficha.status]}</Badge>
+          <Badge tone={ESTAGIO_TOM[ficha.status]}>{nomeDaEtapa(ficha.status)}</Badge>
           {ficha.disqualifiedAt ? <Badge tone="neutral">Descartado</Badge> : null}
 
           <Tooltip conteudo="Abrir no WhatsApp" lado="baixo">

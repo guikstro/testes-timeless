@@ -1,5 +1,5 @@
 import { podeVer } from "./areas";
-import { Foco, focoMostra } from "./foco";
+import { Foco, focoMostra, temLeads } from "./foco";
 
 /**
  * O menu do cliente em cinco áreas, cada uma com as suas visões por dentro.
@@ -15,6 +15,14 @@ export interface AbaDaSecao {
   soDaEquipe?: boolean;
   /** Outros endereços que também acendem esta aba (visões da mesma tela). */
   tambem?: string[];
+  /** Aba de uma tela com abas por endereço (`?aba=`): Ajustes. */
+  aba?: string;
+  /** A capacidade que a aba pede. A API decide; a tela só esconde. */
+  precisa?: string;
+  /** Só para quem trabalha com lead (horário de atendimento, gatilhos). */
+  soComLeads?: boolean;
+  /** Configuração da própria conta: some quando a equipe Timeless está dentro do cliente. */
+  daConta?: boolean;
 }
 
 export interface Secao {
@@ -72,9 +80,16 @@ export const SECOES: Secao[] = [
     chave: "ajustes",
     rotulo: "Ajustes",
     abas: [
+      // Um nível só de abas: antes "Negócio e equipe" escondia outras sete.
       { href: "/ajustes/conexoes", rotulo: "Conexões" },
-      { href: "/ajustes", rotulo: "Negócio e equipe" },
+      { href: "/ajustes", aba: "operacao", rotulo: "Operação", precisa: "settings.read", soComLeads: true },
+      { href: "/ajustes", aba: "negocio", rotulo: "Negócio", precisa: "settings.read" },
+      { href: "/ajustes", aba: "equipe", rotulo: "Equipe", precisa: "member.read", daConta: true },
+      { href: "/ajustes", aba: "aparencia", rotulo: "Marca", precisa: "settings.manage", daConta: true },
       { href: "/ajustes/notificacoes", rotulo: "Notificações" },
+      { href: "/ajustes", aba: "perfil", rotulo: "Seu perfil", daConta: true },
+      { href: "/ajustes", aba: "seguranca", rotulo: "Segurança", daConta: true },
+      { href: "/ajustes", aba: "auditoria", rotulo: "Auditoria", precisa: "audit.read" },
     ],
   },
 ];
@@ -87,6 +102,8 @@ export interface Acesso {
   metaEmUso?: boolean;
   /** Papel Cliente: só acompanha, sem Ajustes. */
   soAcompanha?: boolean;
+  /** O que a pessoa pode fazer. Sem a lista, nenhuma aba é escondida por capacidade. */
+  capacidades?: string[];
 }
 
 const casa = (caminho: string, href: string) => caminho === href || caminho.startsWith(`${href}/`);
@@ -99,12 +116,18 @@ export function abasVisiveis(secao: Secao, acesso: Acesso): AbaDaSecao[] {
       focoMostra(acesso.foco, aba.href) &&
       (!aba.soDaEquipe || acesso.impersonating) &&
       (aba.href !== "/conteudo" || Boolean(acesso.metaEmUso)) &&
-      !(acesso.soAcompanha && aba.href.startsWith("/ajustes")),
+      !(acesso.soAcompanha && aba.href.startsWith("/ajustes")) &&
+      (!aba.precisa || !acesso.capacidades || acesso.capacidades.includes(aba.precisa)) &&
+      (!aba.soComLeads || temLeads(acesso.foco)) &&
+      !(aba.daConta && acesso.impersonating),
   );
 }
 
 /** A aba do caminho atual. A mais específica vence: /vendas/conversas não é o Kanban. */
-export function abaAtual(caminho: string, abas: AbaDaSecao[]): AbaDaSecao | null {
+export function abaAtual(caminho: string, abas: AbaDaSecao[], abaDaBusca?: string | null): AbaDaSecao | null {
+  // Abas por endereço (`?aba=`): vale a do endereço; sem ela, a primeira da tela.
+  const porEndereco = abas.filter((aba) => aba.aba && aba.href === caminho);
+  if (porEndereco.length) return porEndereco.find((aba) => aba.aba === abaDaBusca) ?? porEndereco[0];
   const candidatas = abas.flatMap((aba) =>
     [aba.href, ...(aba.tambem ?? [])].filter((href) => casa(caminho, href)).map((href) => ({ aba, tamanho: href.length })),
   );

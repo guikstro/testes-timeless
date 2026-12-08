@@ -48,7 +48,10 @@ export function GrupoDePilulas({
     <div
       className={cn(
         "border border-line bg-panel-soft/60 p-1",
-        emGrade ? "grid gap-1 rounded-2xl" : "inline-flex flex-wrap items-center gap-1 rounded-full",
+        emGrade
+          ? "grid gap-1 rounded-2xl"
+          : // No celular, uma linha só com rolagem lateral: quebrar em duas ou três virava uma bolha.
+            "inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-full [scrollbar-width:none] sm:flex-wrap sm:overflow-visible [&::-webkit-scrollbar]:hidden",
         className,
       )}
       style={emGrade ? { gridTemplateColumns: `repeat(${colunas}, minmax(0, 1fr))` } : undefined}
@@ -56,7 +59,7 @@ export function GrupoDePilulas({
       {opcoes.map((opcao) => {
         const selecionada = opcao.chave === ativo;
         const classe = cn(
-          "focus-ring inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full",
+          "focus-ring inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full",
           "text-apoio font-medium transition-all duration-200 ease-soft active:scale-95",
           emGrade ? "px-2 py-1.5" : "px-3 py-1.5",
           selecionada ? "bg-ink text-canvas shadow-subtle" : "text-ink-mute hover:text-ink",

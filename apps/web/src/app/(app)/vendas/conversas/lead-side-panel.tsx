@@ -1,11 +1,12 @@
 "use client";
 
+import { useNomeDaEtapa } from "@/components/vocabulario-contexto";
 import Link from "next/link";
 import { ReactNode, useState, useTransition } from "react";
 import { attributionCampaignLabel, attributionSourceLabel } from "@/lib/attribution";
 import { formatCentsAsBRL } from "@/lib/currency";
 import { formatDuration, responseSpeedTone, SPEED_TONE_CLASSES } from "@/lib/duration";
-import { ESTAGIO_ROTULO, EstagioDoLead, FichaDoLead, LeituraDaIa, nomeDoLead, TEMPERATURA_VISUAL } from "@/lib/conversas/tipos";
+import { EstagioDoLead, FichaDoLead, LeituraDaIa, nomeDoLead, TEMPERATURA_VISUAL } from "@/lib/conversas/tipos";
 import { dataCompleta, tempoRelativo } from "@/lib/relative-time";
 import { formataTelefone } from "@/lib/telefone";
 import { Tooltip } from "@/components/ui/tooltip";
@@ -214,6 +215,7 @@ function LeituraDaIaCard({
 }
 
 function Etapas({ ficha, aoMudar }: { ficha: FichaDoLead; aoMudar: () => void }) {
+  const nomeDaEtapa = useNomeDaEtapa();
   const [pendente, iniciar] = useTransition();
   const [erro, setErro] = useState<string | null>(null);
   const atual = ORDEM[ficha.status];
@@ -246,7 +248,7 @@ function Etapas({ ficha, aoMudar }: { ficha: FichaDoLead; aoMudar: () => void })
                 {feita ? "✓" : ""}
               </span>
               <span className={`flex-1 text-left ${aqui ? "font-semibold text-ink" : feita ? "text-ink-soft" : "text-ink-mute"}`}>
-                {ESTAGIO_ROTULO[etapa.chave]}
+                {nomeDaEtapa(etapa.chave)}
               </span>
               {podeIr ? <span className="text-rotulo text-ink-mute opacity-0 transition-opacity group-hover:opacity-100">Mover</span> : null}
             </>
@@ -254,7 +256,7 @@ function Etapas({ ficha, aoMudar }: { ficha: FichaDoLead; aoMudar: () => void })
           return (
             <li key={etapa.chave}>
               {podeIr ? (
-                <Tooltip conteudo={`Mover para ${ESTAGIO_ROTULO[etapa.chave]}. ${etapa.dica}`}>
+                <Tooltip conteudo={`Mover para ${nomeDaEtapa(etapa.chave)}. ${etapa.dica}`}>
                   <button
                     type="button"
                     disabled={pendente}

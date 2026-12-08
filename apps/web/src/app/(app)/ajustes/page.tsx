@@ -82,14 +82,17 @@ export default async function SettingsPage({
   const atual: Aba = abas.some((opcao) => opcao.chave === aba) ? (aba as Aba) : abas[0].chave;
 
   return (
-    <div className="mx-auto max-w-4xl">
-      <h1 className="font-display text-2xl font-semibold tracking-tight text-ink">Ajustes</h1>
+    <div className="w-full max-w-4xl">
+      <h1 className="font-display text-2xl font-semibold tracking-tight text-ink">{areaDaTimeless ? "Ajustes" : abas.find((a) => a.chave === atual)?.rotulo}</h1>
+      {areaDaTimeless ? null : <div className="mb-6" />}
 
       {/*
         Abas em vez de uma página só. O conteúdo já não cabia numa rolagem
         confortável, e misturar identidade visual com troca de senha na mesma
         tela faz procurar em vez de escolher.
       */}
+      {/* Dentro do cliente as abas ficam na barra da seção, junto de Conexões e Notificações. */}
+      {areaDaTimeless ? (
       <div className="my-6">
         <GrupoDePilulas
           ativo={atual}
@@ -100,6 +103,7 @@ export default async function SettingsPage({
           }))}
         />
       </div>
+      ) : null}
 
       {/* Cada aba busca só o que ela mostra, em vez de a página buscar tudo. */}
       {atual === "operacao" ? <AbaOperacao /> : null}

@@ -102,7 +102,7 @@ export function SalesSources({
     }
   }
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
+    <div className="w-full max-w-4xl space-y-6">
       <h1 className="font-display text-2xl font-semibold">
         Fontes de vendas
         <Info texto="Conecte seu CRM, ERP, pagamentos ou automações. Cada fonte tem uma credencial própria e informa o que confirmou a venda." />

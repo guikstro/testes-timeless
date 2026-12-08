@@ -1,3 +1,4 @@
+import { CabecalhoDaArea, LARGURA_DE_TRABALHO } from "@/components/cabecalho-da-area";
 import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
 import { AtualizaAoVivo } from "@/components/notifications/atualiza-ao-vivo";
@@ -90,7 +91,7 @@ export default async function DashboardPage({
   // Início → Personalizar: arrastar, remover e salvar os blocos.
   if (params.personalizar === "1") {
     return (
-      <div className="mx-auto max-w-6xl space-y-5">
+      <div className="w-full max-w-7xl space-y-5">
         <header className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="text-apoio font-medium text-ink-mute">
@@ -197,33 +198,36 @@ export default async function DashboardPage({
     const campanhasDoInicio = campanhasParaOInicio(anuncios?.campanhas ?? []);
     const funciona = oQueFunciona(campanhasDoInicio);
     return (
-      <div className="mx-auto max-w-6xl">
+      <div className={LARGURA_DE_TRABALHO}>
         <AtualizaAoVivo />
-        <header className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-corpo text-ink-mute">
-            {periodo.chave === "hoje" ? `Hoje, ${formataDia(ate)}` : `${periodo.rotulo}, de ${formataDia(de)} a ${formataDia(ate)}`}
-            {comLocal ? (
-              <>
-                {"  "}
+        <CabecalhoDaArea
+          titulo="Início"
+          className="mb-2"
+          sobre={
+            <>
+              {periodo.chave === "hoje" ? `Hoje, ${formataDia(ate)}` : `${periodo.rotulo}, de ${formataDia(de)} a ${formataDia(ate)}`}
+              {comLocal ? (
                 <Link href={paraAba("local")} className="ml-3 font-medium text-ink-soft underline underline-offset-2 hover:text-ink">
                   Ver presença local
                 </Link>
-              </>
-            ) : null}
-          </p>
-          <div className="flex flex-wrap items-center gap-2">
-            <SeletorDePeriodo periodo={periodo} />
-            <ButtonLink href={`/dashboard?personalizar=1&${doPeriodo}`} variant="secondary" size="sm">
-              Personalizar
-            </ButtonLink>
-            {/* O relatório é montado pela equipe Timeless; o cliente não vê o botão. */}
-            {impersonating ? (
-              <ButtonLink href={`/relatorio?${doPeriodo}`} variant="secondary" size="sm">
-                Gerar relatório
+              ) : null}
+            </>
+          }
+          acoes={
+            <>
+              <SeletorDePeriodo periodo={periodo} />
+              <ButtonLink href={`/dashboard?personalizar=1&${doPeriodo}`} variant="secondary" size="sm">
+                Personalizar
               </ButtonLink>
-            ) : null}
-          </div>
-        </header>
+              {/* O relatório é montado pela equipe Timeless; o cliente não vê o botão. */}
+              {impersonating ? (
+                <ButtonLink href={`/relatorio?${doPeriodo}`} variant="secondary" size="sm">
+                  Gerar relatório
+                </ButtonLink>
+              ) : null}
+            </>
+          }
+        />
         {medicao === "medido" ? (
           <InicioSimples
             frase={fraseDoTopo(numerosDoTopo(overview.metricas), overview.metricasAnteriores ? numerosDoTopo(overview.metricasAnteriores) : null, periodoNaFrase(periodo))}
@@ -247,7 +251,7 @@ export default async function DashboardPage({
             sabe o que conectou.
           */
           <>
-          <div className="mx-auto max-w-3xl">
+          <div className="max-w-4xl">
             <FraseDoInicio frase={fraseSemMedicao(overview.metricas, periodoNaFrase(periodo))} />
           </div>
           <div className="mt-8">
@@ -276,7 +280,7 @@ export default async function DashboardPage({
           cartões: antes deles, a tela abria em gráficos soltos, sem dizer o
           que aconteceu.
         */}
-        <div className="mx-auto mt-10 max-w-6xl">
+        <div className="mt-10">
           <MeuPainel periodo={periodo} editavel={false} />
         </div>
       </div>
@@ -284,7 +288,7 @@ export default async function DashboardPage({
   }
 
   return (
-    <div className="mx-auto max-w-6xl">
+    <div className="w-full max-w-7xl">
       <AtualizaAoVivo />
 
       {/*
@@ -405,7 +409,7 @@ async function DashboardDePresencaLocal({ periodo }: { periodo: PeriodoGlobal })
     buscaFrescor(),
   ]);
   return (
-    <div className="mx-auto max-w-6xl">
+    <div className="w-full max-w-7xl">
       <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-apoio font-medium text-ink-mute">

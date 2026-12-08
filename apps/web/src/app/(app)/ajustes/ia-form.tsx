@@ -12,7 +12,16 @@ function hora(iso: string): string {
 }
 
 /** A situação da IA desta conta e o que se pode mudar nela. */
-export function IaForm({ situacao, podeEditar }: { situacao: SituacaoDaIa; podeEditar: boolean }) {
+export function IaForm({
+  situacao,
+  podeEditar,
+  daTimeless = false,
+}: {
+  situacao: SituacaoDaIa;
+  podeEditar: boolean;
+  /** A equipe Timeless vê cota, chave e limite; o cliente, só se a IA está ligada. */
+  daTimeless?: boolean;
+}) {
   const [estado, acao, salvando] = useActionState(salvarIa, inicial);
   const [ligada, setLigada] = useState(situacao.ligada);
 
@@ -20,13 +29,19 @@ export function IaForm({ situacao, podeEditar }: { situacao: SituacaoDaIa; podeE
 
   return (
     <div className="space-y-4">
-      <p className="text-apoio text-ink-soft">
-        {!situacao.configurada
-          ? "A chave do Gemini ainda não foi colocada no servidor. Até lá, o painel funciona sem a IA."
-          : situacao.pausadaAte
-            ? `A IA atingiu o limite gratuito do Google e volta às ${hora(situacao.pausadaAte)}. As telas seguem com as regras de sempre.`
-            : usoDeHoje}
-      </p>
+      {daTimeless ? (
+        <p className="text-apoio text-ink-soft">
+          {!situacao.configurada
+            ? "A chave do Gemini ainda não foi colocada no servidor. Até lá, o painel funciona sem a IA."
+            : situacao.pausadaAte
+              ? `A IA atingiu o limite gratuito do Google e volta às ${hora(situacao.pausadaAte)}. As telas seguem com as regras de sempre.`
+              : usoDeHoje}
+        </p>
+      ) : !situacao.configurada || situacao.pausadaAte ? (
+        <p className="text-apoio text-ink-soft">
+          A IA está indisponível no momento. As telas seguem com os números e os avisos de sempre.
+        </p>
+      ) : null}
 
       {podeEditar ? (
         <form action={acao} className="space-y-4">
@@ -48,6 +63,7 @@ export function IaForm({ situacao, podeEditar }: { situacao: SituacaoDaIa; podeE
             </span>
           </label>
 
+          {daTimeless ? (
           <label className="block max-w-xs">
             <span className="block text-corpo font-medium text-ink">Pedidos por dia</span>
             <input
@@ -64,6 +80,7 @@ export function IaForm({ situacao, podeEditar }: { situacao: SituacaoDaIa; podeE
               A cota grátis do Google é dividida entre todos os clientes. Vazio usa o padrão.
             </span>
           </label>
+          ) : null}
 
           <div className="flex items-center gap-3">
             <Button type="submit" size="sm" variant="secondary" loading={salvando}>

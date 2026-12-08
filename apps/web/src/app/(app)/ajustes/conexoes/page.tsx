@@ -78,7 +78,7 @@ export default async function IntegrationsPage() {
   ]);
 
   return (
-    <div className="mx-auto max-w-5xl">
+    <div className="w-full max-w-4xl">
       <h1 className="font-display text-2xl font-semibold tracking-tight text-ink">Conexões</h1>
       <section className="mb-8 mt-4 max-w-3xl">
         <p

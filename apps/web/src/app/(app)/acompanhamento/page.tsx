@@ -4,7 +4,10 @@ import type { Metricas } from "@/lib/metricas";
 import { sessaoAtual } from "@/lib/sessao";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader } from "@/components/ui/card";
-import { GrupoDePilulas } from "@/components/ui/pill-group";
+import { CabecalhoDaArea } from "@/components/cabecalho-da-area";
+import { SeletorDePeriodo } from "@/components/seletor-de-periodo";
+import { periodoGlobal } from "@/lib/periodo-global";
+import { periodoNaFrase } from "@/lib/periodo-global-calculo";
 import { AcoesDoRegistro, NovoRegistro } from "./registro-da-equipe";
 import {
   diaDaSemana,
@@ -18,11 +21,6 @@ import {
 
 export const metadata = { title: "Acompanhamento" };
 
-const PERIODOS = [
-  { chave: "7", rotulo: "7 dias", frase: "Nos últimos 7 dias" },
-  { chave: "30", rotulo: "30 dias", frase: "Nos últimos 30 dias" },
-  { chave: "90", rotulo: "90 dias", frase: "Nos últimos 90 dias" },
-] as const;
 
 interface Overview {
   metricas: Metricas;
@@ -53,17 +51,22 @@ function diaEmBrasilia(deslocamentoEmDias = 0): string {
 
 const inteiro = (n: number | null | undefined) => (n === null || n === undefined ? "—" : n.toLocaleString("pt-BR"));
 
-export default async function AcompanhamentoPage({ searchParams }: { searchParams: Promise<{ periodo?: string }> }) {
-  const { periodo: pedido } = await searchParams;
-  const periodo = PERIODOS.find((p) => p.chave === pedido) ?? PERIODOS[0];
-  const dias = Number(periodo.chave);
+export default async function AcompanhamentoPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ periodo?: string; de?: string; ate?: string }>;
+}) {
+  // O mesmo período das outras áreas, guardado no cookie ao trocar em qualquer uma.
+  const periodo = await periodoGlobal(await searchParams);
+  const dias = periodo.dias;
   const hoje = diaEmBrasilia();
-  const de = diaEmBrasilia(dias - 1);
+  const { de, ate } = periodo;
+  const naFrase = periodoNaFrase(periodo);
 
   const [sessao, dados, overview, instagram] = await Promise.all([
     sessaoAtual(),
-    apiFetch<Acompanhamento>(`/acompanhamento?de=${de}&ate=${hoje}`).catch(() => null),
-    apiFetch<Overview>(`/analytics/overview?days=${dias}`).catch(() => null),
+    apiFetch<Acompanhamento>(`/acompanhamento?de=${de}&ate=${ate}`).catch(() => null),
+    apiFetch<Overview>(`/analytics/overview?days=${dias}&${periodo.consulta}`).catch(() => null),
     apiFetch<ResumoDoInstagram>(`/integrations/instagram?days=${dias}`).catch(() => null),
   ]);
 
@@ -75,27 +78,21 @@ export default async function AcompanhamentoPage({ searchParams }: { searchParam
   const posts = registros.filter((r) => r.tipo === "POST");
   const metricas = overview?.metricas ?? null;
   const melhorOrigem = [...(overview?.byOrigin ?? [])].sort((a, b) => b.clientes - a.clientes || b.leads - a.leads)[0];
-  const frase = fraseDoPeriodo(periodo.frase, registros, metricas?.conversas ?? null);
+  const frase = fraseDoPeriodo(naFrase.charAt(0).toUpperCase() + naFrase.slice(1), registros, metricas?.conversas ?? null);
 
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="font-display text-2xl font-semibold tracking-tight text-ink">Acompanhamento</h1>
-          <p className="mt-1 text-corpo text-ink-mute">O que a Timeless fez pelo seu negócio, trilha por trilha.</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          {podeEscrever ? <NovoRegistro hoje={hoje} /> : null}
-          <GrupoDePilulas
-            opcoes={PERIODOS.map((p) => ({
-              chave: p.chave,
-              rotulo: p.rotulo,
-              href: `/acompanhamento?periodo=${p.chave}`,
-            }))}
-            ativo={periodo.chave}
-          />
-        </div>
-      </div>
+    <div className="flex w-full max-w-7xl flex-col gap-6">
+      <CabecalhoDaArea
+        className=""
+        sobre="O que a Timeless fez pelo seu negócio, trilha por trilha"
+        titulo="Acompanhamento"
+        acoes={
+          <>
+            {podeEscrever ? <NovoRegistro hoje={hoje} /> : null}
+            <SeletorDePeriodo periodo={periodo} />
+          </>
+        }
+      />
 
       <p className="font-display text-destaque leading-snug text-ink">
         {frase.inicio},{" "}

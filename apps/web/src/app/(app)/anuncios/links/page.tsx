@@ -1,3 +1,4 @@
+import { CabecalhoDaArea } from "@/components/cabecalho-da-area";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { apiFetch } from "@/lib/api-client";
@@ -78,11 +79,18 @@ export default async function LinksPage({
   const funilDosVisiveis = funil ? new Map(funil.links.map((l) => [l.id, l])) : null;
 
   return (
-    <div className="mx-auto max-w-5xl">
-      <h1 className="font-display text-2xl font-semibold tracking-tight text-ink">
-        Links com origem rastreada
-        <Info texto="Um endereço para cada canal. Quando alguém clica e envia a primeira mensagem, o contato entra com a origem certa." />
-      </h1>
+    <div className="w-full max-w-7xl">
+      <CabecalhoDaArea
+        className=""
+        sobre={`Cliques e contatos ${periodoNaFrase(periodo)}`}
+        titulo={
+          <>
+            Links com origem rastreada
+            <Info texto="Um endereço para cada canal. Quando alguém clica e envia a primeira mensagem, o contato entra com a origem certa." />
+          </>
+        }
+        acoes={<SeletorDePeriodo periodo={periodo} />}
+      />
 
       {funil && items.length > 0 ? (
         <section className="mt-6 space-y-4 rounded-2xl border border-line bg-panel p-5 sm:p-6" aria-labelledby="titulo-do-funil">
@@ -93,7 +101,6 @@ export default async function LinksPage({
               </h2>
               <p className="mt-0.5 text-apoio text-ink-mute">Todos os links, {periodoNaFrase(periodo)}.</p>
             </div>
-            <SeletorDePeriodo periodo={periodo} />
           </div>
           <BarrasDoFunil funil={funil.total} vocabulario={vocabulario} />
           <TabelaDoFunil links={funil.links} vocabulario={vocabulario} />
