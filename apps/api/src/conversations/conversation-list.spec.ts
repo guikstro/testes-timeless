@@ -21,6 +21,7 @@ function linha(over: Partial<LinhaDaCaixa> = {}): LinhaDaCaixa {
     ultimaEm: new Date("2026-03-01T11:50:00.000Z"),
     fotoUrl: null,
     fotoEm: null,
+    proximaAcaoEm: null,
     origem: "DESCONHECIDO",
     gclid: null,
     fbclid: null,
@@ -66,10 +67,7 @@ describe("montaItem", () => {
   });
 
   it("aceita conversa ainda sem nenhuma mensagem", () => {
-    const item = montaItem(
-      linha({ ultimaDirecao: null, ultimoTipo: null, ultimoTexto: null, ultimaEm: null }),
-      AGORA,
-    );
+    const item = montaItem(linha({ ultimaDirecao: null, ultimoTipo: null, ultimoTexto: null, ultimaEm: null }), AGORA);
 
     expect(item.lastMessage).toBeNull();
     expect(item.awaitingReply).toBe(false);
@@ -101,10 +99,22 @@ describe("montaItem", () => {
 
 describe("origemCurta", () => {
   it("mostra a plataforma e a campanha sem o prefixo interno", () => {
-    expect(origemCurta({ gclid: "g", fbclid: null, utmSource: "google", utmCampaign: "[TMLS] Trabalhista", origem: "ANUNCIO" })).toBe("Google · Trabalhista");
+    expect(
+      origemCurta({
+        gclid: "g",
+        fbclid: null,
+        utmSource: "google",
+        utmCampaign: "[TMLS] Trabalhista",
+        origem: "ANUNCIO",
+      }),
+    ).toBe("Google · Trabalhista");
   });
   it("cai para a origem gravada quando não há clique", () => {
-    expect(origemCurta({ gclid: null, fbclid: null, utmSource: null, utmCampaign: null, origem: "ORGANICO_DIRETO" })).toBe("Direto");
-    expect(origemCurta({ gclid: null, fbclid: null, utmSource: null, utmCampaign: null, origem: "DESCONHECIDO" })).toBeNull();
+    expect(
+      origemCurta({ gclid: null, fbclid: null, utmSource: null, utmCampaign: null, origem: "ORGANICO_DIRETO" }),
+    ).toBe("Direto");
+    expect(
+      origemCurta({ gclid: null, fbclid: null, utmSource: null, utmCampaign: null, origem: "DESCONHECIDO" }),
+    ).toBeNull();
   });
 });

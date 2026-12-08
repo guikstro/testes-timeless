@@ -21,6 +21,8 @@ export interface ItemDaCaixa {
   awaitingReply: boolean;
   /** Há quantos segundos o lead espera resposta. Null quando ninguém espera. */
   esperandoHaSegundos: number | null;
+  /** O dia marcado para retomar o contato, quando há. */
+  proximaAcaoEm?: string | null;
 }
 
 export interface Caixa {
@@ -45,9 +47,24 @@ export interface LeituraDaIa {
 }
 
 export const TEMPERATURA_VISUAL: Record<Temperatura, { rotulo: string; ponto: string; texto: string; dica: string }> = {
-  quente: { rotulo: "Quente", ponto: "bg-rose-500", texto: "text-rose-700 dark:text-rose-300", dica: "A IA vê interesse forte e chance alta de fechar." },
-  morno: { rotulo: "Morno", ponto: "bg-amber-500", texto: "text-warning", dica: "Tem interesse, mas ainda falta decidir." },
-  frio: { rotulo: "Frio", ponto: "bg-sky-500", texto: "text-sky-700 dark:text-sky-300", dica: "Pouco interesse ou parou de responder." },
+  quente: {
+    rotulo: "Quente",
+    ponto: "bg-rose-500",
+    texto: "text-rose-700 dark:text-rose-300",
+    dica: "A IA vê interesse forte e chance alta de fechar.",
+  },
+  morno: {
+    rotulo: "Morno",
+    ponto: "bg-amber-500",
+    texto: "text-warning",
+    dica: "Tem interesse, mas ainda falta decidir.",
+  },
+  frio: {
+    rotulo: "Frio",
+    ponto: "bg-sky-500",
+    texto: "text-sky-700 dark:text-sky-300",
+    dica: "Pouco interesse ou parou de responder.",
+  },
 };
 
 export type FiltroDaCaixa = "all" | "unread" | "awaiting" | "antigas";

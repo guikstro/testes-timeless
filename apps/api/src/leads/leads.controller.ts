@@ -7,6 +7,7 @@ import { ListLeadsDto } from "./dto/list-leads.dto";
 import { LeadsService } from "./leads.service";
 import { UpdateLeadDto } from "./dto/update-lead.dto";
 import { SendMessageDto } from "./dto/send-message.dto";
+import { RetornoDto } from "./dto/retorno.dto";
 
 @Controller("leads")
 @UseGuards(JwtAuthGuard)
@@ -40,12 +41,18 @@ export class LeadsController {
 
   @Requer("lead.manage")
   @Patch(":id")
-  update(
-    @CurrentUser() user: AuthenticatedUser,
-    @Param("id", ParseUUIDPipe) id: string,
-    @Body() dto: UpdateLeadDto,
-  ) {
+  update(@CurrentUser() user: AuthenticatedUser, @Param("id", ParseUUIDPipe) id: string, @Body() dto: UpdateLeadDto) {
     return this.leadsService.update(user.organizationId, id, user.userId, dto, user.impersonating);
+  }
+
+  /**
+   * Lembrete de retomar o contato no começo do expediente: amanhã, em dois
+   * dias ou em uma semana. Só avisa a equipe; nada é enviado ao contato.
+   */
+  @Requer("lead.manage")
+  @Post(":id/retorno")
+  retorno(@CurrentUser() user: AuthenticatedUser, @Param("id", ParseUUIDPipe) id: string, @Body() dto: RetornoDto) {
+    return this.leadsService.marcaRetorno(user.organizationId, id, dto.prazo);
   }
 
   @Requer("conversation.reply")

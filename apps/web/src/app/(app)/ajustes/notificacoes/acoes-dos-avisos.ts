@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { apiFetch, ApiRequestError } from "@/lib/api-client";
 
-export type TipoDeAviso = "contato_novo" | "esperando" | "reuniao" | "venda_provavel" | "venda" | "whatsapp_caiu";
+export type TipoDeAviso =
+  "contato_novo" | "esperando" | "retorno" | "reuniao" | "venda_provavel" | "venda" | "whatsapp_caiu";
 
 export interface Destinatario {
   id?: string;
@@ -39,7 +40,9 @@ function erroDe(erro: unknown): string {
   return "Não foi possível falar com o servidor agora.";
 }
 
-export async function salvarAvisos(destinatarios: Destinatario[]): Promise<{ situacao?: SituacaoDosAvisos; erro?: string }> {
+export async function salvarAvisos(
+  destinatarios: Destinatario[],
+): Promise<{ situacao?: SituacaoDosAvisos; erro?: string }> {
   try {
     const situacao = await apiFetch<SituacaoDosAvisos>("/avisos", {
       method: "PUT",
@@ -61,9 +64,14 @@ export async function salvarAvisos(destinatarios: Destinatario[]): Promise<{ sit
   }
 }
 
-export async function testarAviso(id: string): Promise<{ resultado?: { canal: "EMAIL" | "WHATSAPP"; ok: boolean; erro?: string }[]; erro?: string }> {
+export async function testarAviso(
+  id: string,
+): Promise<{ resultado?: { canal: "EMAIL" | "WHATSAPP"; ok: boolean; erro?: string }[]; erro?: string }> {
   try {
-    const resultado = await apiFetch<{ canal: "EMAIL" | "WHATSAPP"; ok: boolean; erro?: string }[]>(`/avisos/${id}/teste`, { method: "POST" });
+    const resultado = await apiFetch<{ canal: "EMAIL" | "WHATSAPP"; ok: boolean; erro?: string }[]>(
+      `/avisos/${id}/teste`,
+      { method: "POST" },
+    );
     revalidatePath("/ajustes/notificacoes");
     return { resultado };
   } catch (erro) {

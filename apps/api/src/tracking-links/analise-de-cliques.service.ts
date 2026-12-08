@@ -36,7 +36,12 @@ export interface Funil {
   contratos: number;
 }
 
-const diaNoFuso = new Intl.DateTimeFormat("en-CA", { timeZone: FUSO, year: "numeric", month: "2-digit", day: "2-digit" });
+const diaNoFuso = new Intl.DateTimeFormat("en-CA", {
+  timeZone: FUSO,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
 const horaNoFuso = new Intl.DateTimeFormat("en-US", { timeZone: FUSO, hour: "numeric", hourCycle: "h23" });
 
 function contaPor<T>(itens: T[], chave: (item: T) => string): { nome: string; total: number }[] {
@@ -59,10 +64,20 @@ export function estadosDe(cliques: { estado: string | null; pais: string | null 
   return contaPor(doBrasil, (c) => c.estado!.toUpperCase()).map(({ nome, total }) => ({ uf: nome, total }));
 }
 
+/** A etapa mais avançada a que um lugar chegou, para a cor no mapa. */
+export type EtapaDoLugar = "clique" | "conversa" | "qualificado" | "agendamento" | "venda";
+
+export function etapaDoFunil(f: Funil): EtapaDoLugar {
+  if (f.contratos > 0) return "venda";
+  if (f.reunioes > 0) return "agendamento";
+  if (f.qualificados > 0) return "qualificado";
+  if (f.conversas > 0) return "conversa";
+  return "clique";
+}
+
 @Injectable()
 export class AnaliseDeCliquesService {
   constructor(private readonly prisma: PrismaService) {}
-
 
   /** Os cliques do período, já classificados, com o lead que cada um trouxe. */
   private async cliques(organizationId: string, janela: Janela, trackingLinkId?: string) {
@@ -97,7 +112,11 @@ export class AnaliseDeCliquesService {
                 name: true,
                 foraDasMetricas: true,
                 // Venda é venda confirmada, a mesma regra da camada de métricas.
-                sales: { where: { status: "CONFIRMED", needsReview: false, deletedAt: null }, select: { id: true }, take: 1 },
+                sales: {
+                  where: { status: "CONFIRMED", needsReview: false, deletedAt: null },
+                  select: { id: true },
+                  take: 1,
+                },
               },
             },
           },
@@ -116,7 +135,9 @@ export class AnaliseDeCliquesService {
     }[],
   ): Funil {
     // Quem está fora das métricas (não é lead) não entra no funil do link.
-    const leads = cliques.flatMap((c) => (c.attribution?.lead && !c.attribution.lead.foraDasMetricas ? [c.attribution.lead] : []));
+    const leads = cliques.flatMap((c) =>
+      c.attribution?.lead && !c.attribution.lead.foraDasMetricas ? [c.attribution.lead] : [],
+    );
     return {
       // Só gente: robô e clique repetido não entram, mas o lead entra sempre,
       // porque quem mandou mensagem é gente por definição.
@@ -169,11 +190,26 @@ export class AnaliseDeCliquesService {
     const reais = cliques.filter((c) => c.tipo === "real");
     const comLocal = reais.filter((c) => c.cidade || c.pais);
 
+    // Cada lugar com o próprio funil: o mapa pinta pela etapa mais avançada,
+    // como um território conquistado rua por rua.
+    const locais = contaPor(comLocal, (c) => localDe(c) ?? "Desconhecido")
+      .slice(0, 20)
+      .map(({ nome, total }) => {
+        const funil = this.funilDe(comLocal.filter((c) => (localDe(c) ?? "Desconhecido") === nome));
+        return { nome, total, ...funil, etapa: etapaDoFunil(funil) };
+      });
+    const estados = estadosDe(comLocal).map(({ uf, total }) => {
+      const funil = this.funilDe(
+        comLocal.filter((c) => c.estado?.toUpperCase() === uf && (c.pais === "BR" || !c.pais)),
+      );
+      return { uf, total, etapa: etapaDoFunil(funil) };
+    });
+
     return {
       dias,
       total,
-      locais: contaPor(comLocal, (c) => localDe(c) ?? "Desconhecido").slice(0, 20),
-      estados: estadosDe(comLocal),
+      locais,
+      estados,
       semLocal: reais.length - comLocal.length,
       robos: itens.reduce((s, i) => s + i.robos, 0),
       repetidos: itens.reduce((s, i) => s + i.repetidos, 0),

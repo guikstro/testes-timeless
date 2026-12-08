@@ -1,14 +1,11 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { RotuloDaSecao } from "@/components/ui/rotulo-da-secao";
+import { PerguntaDoInicio } from "@/components/assistente/pergunta-do-inicio";
 import type { Frescor } from "@/components/ui/frescor";
 import { reais } from "@/lib/campanhas/resultado";
 import type { Recomendacao } from "@/lib/inicio/o-que-fazer";
-import {
-  type CampanhaDoInicio,
-  type Cartao,
-  type FraseDoTopo,
-  maiorPerda,
-} from "@/lib/inicio/leitura-simples";
+import { type CampanhaDoInicio, type Cartao, type FraseDoTopo, maiorPerda } from "@/lib/inicio/leitura-simples";
 import type { DailyPoint } from "../leads-area-chart";
 import { FaixaDeSaude, OQueFazer } from "./blocos";
 import { GraficoComparado } from "./grafico-comparado";
@@ -32,6 +29,7 @@ export function InicioSimples({
   referencia,
   relatorioCompleto,
   anuncios,
+  podePerguntar = true,
 }: {
   frase: FraseDoTopo;
   funciona: Cartao | null;
@@ -46,12 +44,16 @@ export function InicioSimples({
   relatorioCompleto: string;
   /** Link para a tela de anúncios no mesmo período. */
   anuncios: string;
+  /** A pergunta usa a mesma barra do topo, que só existe para quem vê as conversas. */
+  podePerguntar?: boolean;
 }) {
   return (
     <div className="max-w-4xl">
       <FaixaDeSaude frescor={frescor} />
 
       <FraseDoInicio frase={frase} />
+
+      {podePerguntar ? <PerguntaDoInicio /> : null}
 
       {funciona || trocar ? (
         <section className="mt-8 space-y-3" aria-label="Seus anúncios">
@@ -74,7 +76,10 @@ export function InicioSimples({
         <div className="mt-4 space-y-6">
           {campanhas.length > 0 ? <TabelaDeAnuncios campanhas={campanhas} /> : null}
           <GraficoComparado atual={diario} anterior={diarioAnterior} referencia={referencia} />
-          <Link href={relatorioCompleto} className="focus-ring inline-block rounded text-corpo font-medium text-accent hover:underline">
+          <Link
+            href={relatorioCompleto}
+            className="focus-ring inline-block rounded text-corpo font-medium text-accent hover:underline"
+          >
             Abrir o relatório completo
           </Link>
         </div>
@@ -101,16 +106,12 @@ const ESTILO = {
   funciona: {
     rotulo: "Está funcionando",
     abrir: "Ver por quê",
-    icone: "✓",
-    cor: "text-success",
-    fundo: "bg-success-soft",
+    tom: "success",
   },
   trocar: {
     rotulo: "Precisa trocar",
     abrir: "Ver detalhes",
-    icone: "!",
-    cor: "text-danger",
-    fundo: "bg-danger-soft",
+    tom: "danger",
   },
 } as const;
 
@@ -138,22 +139,24 @@ export function CartaoDoAnuncio({
 
   return (
     <details open={aberto} className="group overflow-hidden rounded-2xl border border-line bg-panel">
-      <summary className="focus-ring grid cursor-pointer list-none grid-cols-[2.25rem_minmax(0,1fr)_auto] items-center gap-4 px-5 py-4 [&::-webkit-details-marker]:hidden">
-        <span aria-hidden className={`grid h-9 w-9 place-items-center rounded-xl font-bold ${estilo.fundo} ${estilo.cor}`}>
-          {estilo.icone}
-        </span>
+      <summary className="focus-ring grid cursor-pointer list-none grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-5 py-4 [&::-webkit-details-marker]:hidden">
         <span>
-          <span className={`block text-rotulo font-semibold uppercase tracking-wide ${estilo.cor}`}>{estilo.rotulo}</span>
-          <span className="mt-0.5 block text-lg font-medium leading-snug text-ink">{cartao.frase}</span>
+          <RotuloDaSecao as="span" tom={estilo.tom}>
+            {estilo.rotulo}
+          </RotuloDaSecao>
+          <span className="mt-2 block text-lg font-medium leading-snug text-ink">{cartao.frase}</span>
         </span>
         <span className="flex items-center gap-1 whitespace-nowrap text-apoio text-ink-mute group-open:text-ink">
           <span className="hidden sm:inline">{estilo.abrir}</span>
           <Seta />
         </span>
       </summary>
-      <div className="border-t border-line bg-panel-soft/50 px-5 py-5 sm:pl-[4.5rem]">
+      <div className="border-t border-line bg-panel-soft/50 px-5 py-5">
         <p className="max-w-2xl text-corpo text-ink-soft">{cartao.explicacao}</p>
-        <ol className="mt-4 grid max-w-2xl grid-cols-2 overflow-hidden rounded-xl border border-line sm:grid-flow-col sm:grid-cols-none" aria-label="Caminho até o cliente">
+        <ol
+          className="mt-4 grid max-w-2xl grid-cols-2 overflow-hidden rounded-xl border border-line sm:grid-flow-col sm:grid-cols-none"
+          aria-label="Caminho até o cliente"
+        >
           {passos.map((p, i) => (
             <li
               key={p.rotulo}
@@ -170,17 +173,24 @@ export function CartaoDoAnuncio({
           Investido: <span className="tabular-nums text-ink">{reais(c.gastoCentavos)}</span>
           {cartao.custoPorClienteCentavos !== null ? (
             <>
-              {" · "}Cada cliente: <span className="tabular-nums text-ink">{reais(cartao.custoPorClienteCentavos)}</span>
+              {" · "}Cada cliente:{" "}
+              <span className="tabular-nums text-ink">{reais(cartao.custoPorClienteCentavos)}</span>
             </>
           ) : null}
         </p>
         <div className="mt-4 flex flex-wrap gap-2">
           {anuncios ? (
-            <Link href={anuncios} className="focus-ring rounded-xl border border-line bg-panel px-4 py-2 text-apoio font-medium text-ink hover:border-ink-mute">
+            <Link
+              href={anuncios}
+              className="focus-ring rounded-xl border border-line bg-panel px-4 py-2 text-apoio font-medium text-ink hover:border-ink-mute"
+            >
               {tipo === "funciona" ? "Ver o anúncio" : "Rever o anúncio"}
             </Link>
           ) : null}
-          <Link href="/vendas/conversas" className="focus-ring rounded-xl border border-line bg-panel px-4 py-2 text-apoio font-medium text-ink hover:border-ink-mute">
+          <Link
+            href="/vendas/conversas"
+            className="focus-ring rounded-xl border border-line bg-panel px-4 py-2 text-apoio font-medium text-ink hover:border-ink-mute"
+          >
             Ver as conversas
           </Link>
         </div>
@@ -208,7 +218,9 @@ function TabelaDeAnuncios({ campanhas }: { campanhas: CampanhaDoInicio[] }) {
             <tr key={c.externalId}>
               <td className="px-4 py-3 text-ink">
                 {c.nome}
-                <span className="block text-rotulo text-ink-mute">{c.plataforma === "GOOGLE" ? "Google Ads" : c.plataforma === "META" ? "Meta" : c.plataforma}</span>
+                <span className="block text-rotulo text-ink-mute">
+                  {c.plataforma === "GOOGLE" ? "Google Ads" : c.plataforma === "META" ? "Meta" : c.plataforma}
+                </span>
               </td>
               <td className="px-4 py-3 text-right tabular-nums">{reais(c.gastoCentavos)}</td>
               <td className="px-4 py-3 text-right tabular-nums">{c.conversas.toLocaleString("pt-BR")}</td>
@@ -226,7 +238,14 @@ function TabelaDeAnuncios({ campanhas }: { campanhas: CampanhaDoInicio[] }) {
 
 function Seta() {
   return (
-    <svg viewBox="0 0 16 16" className="h-3.5 w-3.5 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" strokeWidth={1.8} aria-hidden>
+    <svg
+      viewBox="0 0 16 16"
+      className="h-3.5 w-3.5 transition-transform group-open:rotate-180"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      aria-hidden
+    >
       <path d="m4 6 4 4 4-4" />
     </svg>
   );

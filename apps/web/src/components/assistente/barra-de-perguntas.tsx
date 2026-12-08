@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { ConsultaDaIa, MotivoDaIa, periodoCurto, textoDoMotivo } from "@/lib/ia";
+import { EVENTO_DE_PERGUNTA } from "./pergunta-do-inicio";
 
 interface Achado {
   tipo: "mensagem" | "lead" | "link";
@@ -40,7 +41,9 @@ function Destacado({ texto }: { texto: string }) {
     <>
       {partes.map((p, i) =>
         p.startsWith("«") ? (
-          <mark key={i} className="rounded bg-accent/15 px-0.5 text-ink">{p.slice(1, -1)}</mark>
+          <mark key={i} className="rounded bg-accent/15 px-0.5 text-ink">
+            {p.slice(1, -1)}
+          </mark>
         ) : (
           <span key={i}>{p}</span>
         ),
@@ -78,6 +81,19 @@ export function BarraDePerguntas() {
     if (aberta) setTimeout(() => campo.current?.focus(), 30);
   }, [aberta]);
 
+  // A pergunta escrita no centro do Início abre aqui, já perguntada.
+  const perguntaAtual = useRef<(p: string) => Promise<void>>(async () => {});
+  useEffect(() => {
+    const ouvir = (e: Event) => {
+      const texto = (e as CustomEvent<string>).detail;
+      if (typeof texto !== "string") return;
+      setAberta(true);
+      void perguntaAtual.current(texto);
+    };
+    window.addEventListener(EVENTO_DE_PERGUNTA, ouvir);
+    return () => window.removeEventListener(EVENTO_DE_PERGUNTA, ouvir);
+  }, []);
+
   useEffect(() => {
     fim.current?.scrollIntoView({ block: "end", behavior: "smooth" });
   }, [itens]);
@@ -103,7 +119,9 @@ export function BarraDePerguntas() {
         body: JSON.stringify({ pergunta, historico }),
       });
       if (!r.ok) {
-        atualiza({ erro: r.status === 429 ? "Muitas perguntas seguidas. Espere um minuto." : "Não deu para buscar agora." });
+        atualiza({
+          erro: r.status === 429 ? "Muitas perguntas seguidas. Espere um minuto." : "Não deu para buscar agora.",
+        });
         return;
       }
       atualiza({ resposta: (await r.json()) as Resposta });
@@ -111,6 +129,8 @@ export function BarraDePerguntas() {
       atualiza({ erro: "Sem conexão com o servidor." });
     }
   }
+
+  perguntaAtual.current = pergunta;
 
   const envia = (e: FormEvent) => {
     e.preventDefault();
@@ -208,7 +228,14 @@ export function BarraDePerguntas() {
                   className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-accent text-white transition disabled:opacity-30"
                   aria-label="Perguntar"
                 >
-                  <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden>
+                  <svg
+                    viewBox="0 0 24 24"
+                    className="h-4 w-4"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={2}
+                    aria-hidden
+                  >
                     <path d="M12 19V5M5 12l7-7 7 7" />
                   </svg>
                 </button>
@@ -228,8 +255,8 @@ function RespostaDaBusca({ r, fechar }: { r: Resposta; fechar: () => void }) {
         <p className="whitespace-pre-line text-apoio leading-relaxed text-ink">{r.resposta}</p>
       ) : (
         <p className="text-apoio text-ink">
-          Nos últimos 7 dias chegaram <b>{r.numeros.leads7}</b> contatos; em 30 dias, <b>{r.numeros.leads30}</b>
-          {" "}({r.numeros.qualificados30} qualificados, {r.numeros.clientes30} clientes).
+          Nos últimos 7 dias chegaram <b>{r.numeros.leads7}</b> contatos; em 30 dias, <b>{r.numeros.leads30}</b> (
+          {r.numeros.qualificados30} qualificados, {r.numeros.clientes30} clientes).
           {r.achados.length ? " Veja o que encontrei:" : " Não achei nada com esses termos."}
         </p>
       )}
@@ -254,7 +281,11 @@ function RespostaDaBusca({ r, fechar }: { r: Resposta; fechar: () => void }) {
             return (
               <li key={i}>
                 {a.leadId ? (
-                  <Link href={`/vendas/contato/${a.leadId}`} onClick={fechar} className="block rounded-xl border border-line px-3 py-2 hover:border-accent/40">
+                  <Link
+                    href={`/vendas/contato/${a.leadId}`}
+                    onClick={fechar}
+                    className="block rounded-xl border border-line px-3 py-2 hover:border-accent/40"
+                  >
                     {corpo}
                   </Link>
                 ) : (

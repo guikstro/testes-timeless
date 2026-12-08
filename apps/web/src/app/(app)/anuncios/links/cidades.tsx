@@ -39,6 +39,38 @@ const GRADE: Record<string, [number, number]> = {
   RS: [1, 6],
 };
 
+/** A etapa mais avançada que o lugar alcançou no funil. */
+export type EtapaDoLugar = "clique" | "conversa" | "qualificado" | "agendamento" | "venda";
+
+/**
+ * Uma cor só, a da marca, ficando mais forte a cada etapa: lê-se como
+ * "quanto mais escuro, mais longe foi", sem paleta nova para decorar.
+ */
+export const ETAPAS_DO_MAPA: { etapa: EtapaDoLugar; rotulo: string; forca: number }[] = [
+  { etapa: "clique", rotulo: "Só clique", forca: 0.16 },
+  { etapa: "conversa", rotulo: "Conversa", forca: 0.36 },
+  { etapa: "qualificado", rotulo: "Qualificado", forca: 0.56 },
+  { etapa: "agendamento", rotulo: "Agendamento", forca: 0.78 },
+  { etapa: "venda", rotulo: "Venda", forca: 1 },
+];
+const FORCA_DA_ETAPA = new Map(ETAPAS_DO_MAPA.map((e) => [e.etapa, e.forca]));
+const ROTULO_DA_ETAPA = new Map(ETAPAS_DO_MAPA.map((e) => [e.etapa, e.rotulo]));
+
+interface Estado {
+  uf: string;
+  total: number;
+  etapa?: EtapaDoLugar;
+}
+
+interface Local {
+  nome: string;
+  total: number;
+  cliques?: number;
+  conversas?: number;
+  contratos?: number;
+  etapa?: EtapaDoLugar;
+}
+
 const LADO = 40;
 const VAO = 4;
 
@@ -48,9 +80,10 @@ function porCento(parte: number, todo: number): string {
   return p > 0 && p < 1 ? "<1%" : `${Math.round(p)}%`;
 }
 
-export function MapaDosEstados({ estados }: { estados: { uf: string; total: number }[] }) {
+export function MapaDosEstados({ estados }: { estados: Estado[] }) {
   const reduzido = useReducedMotion();
   const totais = new Map(estados.map((e) => [e.uf, e.total]));
+  const etapas = new Map(estados.map((e) => [e.uf, e.etapa]));
   const maximo = Math.max(1, ...estados.map((e) => e.total));
   const soma = estados.reduce((s, e) => s + e.total, 0);
   const largura = 7 * (LADO + VAO) - VAO;
@@ -65,8 +98,12 @@ export function MapaDosEstados({ estados }: { estados: { uf: string; total: numb
     >
       {Object.entries(GRADE).map(([uf, [col, lin]], i) => {
         const total = totais.get(uf) ?? 0;
-        // Raiz quadrada: um estado com muito clique não apaga os outros.
-        const forca = total > 0 ? 0.18 + 0.82 * Math.sqrt(total / maximo) : 0;
+        const etapa = etapas.get(uf);
+        // Com a etapa, a cor diz até onde o estado foi no funil. Sem ela (API
+        // anterior), a força segue o volume, com raiz quadrada para um estado
+        // com muito clique não apagar os outros.
+        const forca =
+          total <= 0 ? 0 : etapa ? (FORCA_DA_ETAPA.get(etapa) ?? 0.16) : 0.18 + 0.82 * Math.sqrt(total / maximo);
         return (
           <motion.g
             key={uf}
@@ -77,7 +114,7 @@ export function MapaDosEstados({ estados }: { estados: { uf: string; total: numb
           >
             <title>
               {total > 0
-                ? `${uf}: ${total} ${total === 1 ? "clique" : "cliques"} (${porCento(total, soma)})`
+                ? `${uf}: ${total} ${total === 1 ? "clique" : "cliques"} (${porCento(total, soma)})${etapa ? `, chegou a ${ROTULO_DA_ETAPA.get(etapa)?.toLowerCase()}` : ""}`
                 : `${uf}: nenhum clique`}
             </title>
             <rect
@@ -105,13 +142,7 @@ export function MapaDosEstados({ estados }: { estados: { uf: string; total: numb
   );
 }
 
-export function RankingDeCidades({
-  locais,
-  limite = 8,
-}: {
-  locais: { nome: string; total: number }[];
-  limite?: number;
-}) {
+export function RankingDeCidades({ locais, limite = 8 }: { locais: Local[]; limite?: number }) {
   const reduzido = useReducedMotion();
   const soma = locais.reduce((s, l) => s + l.total, 0);
   const maximo = Math.max(1, ...locais.map((l) => l.total));
@@ -123,9 +154,24 @@ export function RankingDeCidades({
       {visiveis.map((l, i) => (
         <li key={l.nome}>
           <div className="flex items-baseline justify-between gap-3 text-corpo">
-            <span className="truncate text-ink">{l.nome}</span>
+            <span className="inline-flex min-w-0 items-center gap-2">
+              {l.etapa ? (
+                <span
+                  aria-hidden
+                  className="h-2 w-2 shrink-0 self-center rounded-full"
+                  style={{ background: `rgb(var(--accent) / ${FORCA_DA_ETAPA.get(l.etapa) ?? 0.16})` }}
+                />
+              ) : null}
+              <span className="truncate text-ink">{l.nome}</span>
+            </span>
             <span className="shrink-0 tabular-nums text-ink-mute">{porCento(l.total, soma)}</span>
           </div>
+          {l.etapa ? (
+            <p className="mt-0.5 text-rotulo tabular-nums text-ink-mute">
+              {resumoDoLocal(l)}
+              <span className="sr-only">. Chegou a {ROTULO_DA_ETAPA.get(l.etapa)?.toLowerCase()}.</span>
+            </p>
+          ) : null}
           <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-ink/5">
             <motion.div
               className="h-full rounded-full bg-accent"
@@ -146,8 +192,53 @@ export function RankingDeCidades({
   );
 }
 
+/** "12 cliques · 3 conversas · 1 venda". */
+function resumoDoLocal(l: Local): string {
+  const partes = [`${l.cliques ?? l.total} ${(l.cliques ?? l.total) === 1 ? "clique" : "cliques"}`];
+  if (l.conversas) partes.push(`${l.conversas} ${l.conversas === 1 ? "conversa" : "conversas"}`);
+  if (l.contratos) partes.push(`${l.contratos} ${l.contratos === 1 ? "venda" : "vendas"}`);
+  return partes.join(" · ");
+}
+
+/** A legenda do mapa: cada etapa com o ponto da cor e quantas pessoas chegaram nela. */
+function LegendaDasEtapas({ total }: { total?: Funil }) {
+  const contagem: Record<EtapaDoLugar, number | null> = {
+    clique: total?.cliques ?? null,
+    conversa: total?.conversas ?? null,
+    qualificado: total?.qualificados ?? null,
+    agendamento: total?.reunioes ?? null,
+    venda: total?.contratos ?? null,
+  };
+  return (
+    <ul
+      className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-rotulo text-ink-mute"
+      aria-label="Até onde cada lugar chegou"
+    >
+      {ETAPAS_DO_MAPA.map((e) => (
+        <li key={e.etapa} className="inline-flex items-center gap-1.5">
+          <span
+            aria-hidden
+            className="h-2 w-2 rounded-full"
+            style={{ background: `rgb(var(--accent) / ${e.forca})` }}
+          />
+          {e.rotulo}
+          {contagem[e.etapa] !== null ? <span className="tabular-nums text-ink-soft">{contagem[e.etapa]}</span> : null}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+interface Funil {
+  cliques: number;
+  conversas: number;
+  qualificados: number;
+  reunioes: number;
+  contratos: number;
+}
+
 /** "Fortaleza, CE" → CE. Serve quando a API ainda não manda os estados. */
-export function estadosDosLocais(locais: { nome: string; total: number }[]): { uf: string; total: number }[] {
+export function estadosDosLocais(locais: { nome: string; total: number }[]): Estado[] {
   const mapa = new Map<string, number>();
   for (const l of locais) {
     const partes = l.nome.split(", ");
@@ -162,12 +253,16 @@ export function DeOndeClicaram({
   locais,
   estados,
   semLocal,
+  total,
 }: {
-  locais?: { nome: string; total: number }[];
-  estados?: { uf: string; total: number }[];
+  locais?: Local[];
+  estados?: Estado[];
   semLocal?: number;
+  /** O funil inteiro, para a legenda contar cada etapa. */
+  total?: Funil;
 }) {
   const doMapa = estados ?? (locais ? estadosDosLocais(locais) : []);
+  const comEtapa = doMapa.some((e) => e.etapa) || Boolean(locais?.some((l) => l.etapa));
   return (
     <section className="surface p-5 sm:p-6">
       <h2 className="font-display text-lg font-semibold tracking-tight text-ink">De onde clicaram</h2>
@@ -177,6 +272,7 @@ export function DeOndeClicaram({
             {doMapa.length > 0 ? <MapaDosEstados estados={doMapa} /> : null}
             <RankingDeCidades locais={locais} />
           </div>
+          {comEtapa ? <LegendaDasEtapas total={total} /> : null}
           {semLocal ? (
             <p className="mt-5 text-apoio text-ink-mute">
               {semLocal} {semLocal === 1 ? "clique" : "cliques"} sem cidade (anteriores à medição ou não identificados).

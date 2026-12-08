@@ -1,3 +1,4 @@
+import { RotuloDaSecao } from "@/components/ui/rotulo-da-secao";
 import Link from "next/link";
 import { apiFetch } from "@/lib/api-client";
 import { attributionSourceLabel } from "@/lib/attribution";
@@ -58,8 +59,10 @@ export default async function ListaDeContatosPage({ searchParams }: { searchPara
     <div className="w-full max-w-7xl">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <p className="text-apoio font-medium text-ink-mute">{todos ? "Todos os períodos" : `Quem chegou ${periodoNaFrase(periodo)}`}</p>
-          <h1 className="mt-1 font-display text-2xl font-semibold tracking-tight text-ink">Contatos</h1>
+          <RotuloDaSecao className="mb-2.5">
+            {todos ? "Todos os períodos" : `Quem chegou ${periodoNaFrase(periodo)}`}
+          </RotuloDaSecao>
+          <h1 className="font-display text-2xl font-semibold tracking-tight text-ink">Contatos</h1>
         </div>
         <SeletorDePeriodo periodo={periodo} comTodos todosAtivo={todos} />
       </div>
@@ -69,14 +72,19 @@ export default async function ListaDeContatosPage({ searchParams }: { searchPara
           legenda="Contatos do período"
           linhas={items}
           chaveDaLinha={(lead) => lead.id}
-          vazio={<EmptyState title="Nenhum contato neste período" description="Troque o período para ver outros contatos." />}
+          vazio={
+            <EmptyState title="Nenhum contato neste período" description="Troque o período para ver outros contatos." />
+          }
           colunas={[
             {
               chave: "nome",
               titulo: "Contato",
               principal: true,
               celula: (lead) => (
-                <Link href={`/vendas/contato/${lead.id}`} className="focus-ring rounded font-medium text-ink hover:underline">
+                <Link
+                  href={`/vendas/contato/${lead.id}`}
+                  className="focus-ring rounded font-medium text-ink hover:underline"
+                >
                   {lead.name ?? formataTelefone(lead.normalizedPhone)}
                 </Link>
               ),

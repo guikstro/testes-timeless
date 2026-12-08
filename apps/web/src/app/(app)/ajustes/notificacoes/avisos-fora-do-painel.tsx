@@ -6,12 +6,33 @@ import { tempoRelativo } from "@/lib/relative-time";
 import { Destinatario, SituacaoDosAvisos, TipoDeAviso, salvarAvisos, testarAviso } from "./acoes-dos-avisos";
 
 const EVENTOS: { tipo: TipoDeAviso; rotulo: string; dica: string }[] = [
-  { tipo: "contato_novo", rotulo: "Contato novo", dica: "Quando alguém manda a primeira mensagem, com nome, telefone e de onde veio." },
-  { tipo: "esperando", rotulo: "Esperando resposta", dica: "Quando a última mensagem é do contato e ninguém respondeu dentro do tempo escolhido." },
+  {
+    tipo: "contato_novo",
+    rotulo: "Contato novo",
+    dica: "Quando alguém manda a primeira mensagem, com nome, telefone e de onde veio.",
+  },
+  {
+    tipo: "esperando",
+    rotulo: "Esperando resposta",
+    dica: "Quando a última mensagem é do contato e ninguém respondeu dentro do tempo escolhido.",
+  },
+  {
+    tipo: "retorno",
+    rotulo: "Hora de retomar",
+    dica: "No dia marcado para retomar o contato, no início do expediente. Nada é enviado ao contato.",
+  },
   { tipo: "reuniao", rotulo: "Reunião marcada", dica: "Quando o contato vai para Reunião, pela equipe ou pela IA." },
-  { tipo: "venda_provavel", rotulo: "Venda vista pela IA", dica: "Quando a IA lê pagamento ou contrato fechado na conversa. A venda fica para confirmar em Vendas." },
+  {
+    tipo: "venda_provavel",
+    rotulo: "Venda vista pela IA",
+    dica: "Quando a IA lê pagamento ou contrato fechado na conversa. A venda fica para confirmar em Vendas.",
+  },
   { tipo: "venda", rotulo: "Venda confirmada", dica: "Quando a venda é confirmada no painel." },
-  { tipo: "whatsapp_caiu", rotulo: "WhatsApp desconectou", dica: "Quando o WhatsApp do painel cai e as conversas param de chegar." },
+  {
+    tipo: "whatsapp_caiu",
+    rotulo: "WhatsApp desconectou",
+    dica: "Quando o WhatsApp do painel cai e as conversas param de chegar.",
+  },
 ];
 
 const ROTULO_DO_TIPO: Record<string, string> = {
@@ -19,7 +40,7 @@ const ROTULO_DO_TIPO: Record<string, string> = {
   teste: "Teste",
 };
 
-const PADRAO: TipoDeAviso[] = ["contato_novo", "esperando", "venda_provavel", "whatsapp_caiu"];
+const PADRAO: TipoDeAviso[] = ["contato_novo", "esperando", "retorno", "venda_provavel", "whatsapp_caiu"];
 
 function novaPessoa(): Destinatario {
   return { nome: "", email: "", whatsapp: "", eventos: [...PADRAO], esperaMinutos: 30, ativo: true };
@@ -33,12 +54,16 @@ function novaPessoa(): Destinatario {
 export function AvisosForaDoPainel({ inicial, podeMudar }: { inicial: SituacaoDosAvisos; podeMudar: boolean }) {
   const [situacao, setSituacao] = useState(inicial);
   const [pessoas, setPessoas] = useState<Destinatario[]>(
-    inicial.destinatarios.length ? inicial.destinatarios.map((d) => ({ ...d, email: d.email ?? "", whatsapp: d.whatsapp ?? "" })) : [],
+    inicial.destinatarios.length
+      ? inicial.destinatarios.map((d) => ({ ...d, email: d.email ?? "", whatsapp: d.whatsapp ?? "" }))
+      : [],
   );
   const [mensagem, setMensagem] = useState<{ texto: string; erro?: boolean } | null>(null);
   const [testes, setTestes] = useState<Record<string, string>>({});
   const [pendente, inicia] = useTransition();
-  const mudou = JSON.stringify(pessoas) !== JSON.stringify(situacao.destinatarios.map((d) => ({ ...d, email: d.email ?? "", whatsapp: d.whatsapp ?? "" })));
+  const mudou =
+    JSON.stringify(pessoas) !==
+    JSON.stringify(situacao.destinatarios.map((d) => ({ ...d, email: d.email ?? "", whatsapp: d.whatsapp ?? "" })));
 
   const altera = (i: number, parte: Partial<Destinatario>) =>
     setPessoas((lista) => lista.map((p, j) => (j === i ? { ...p, ...parte } : p)));
@@ -68,20 +93,25 @@ export function AvisosForaDoPainel({ inicial, podeMudar }: { inicial: SituacaoDo
       <div>
         <h2 className="text-corpo font-semibold text-ink">Avisos fora do painel</h2>
         <p className="mt-0.5 max-w-2xl text-apoio text-ink-mute">
-          Quem recebe por e-mail ou WhatsApp quando algo importante acontece, mesmo com o painel fechado. O WhatsApp sai do número da
-          Timeless e não manda nada das 22h às 7h: o que chegar à noite vai num resumo de manhã.
+          Quem recebe por e-mail ou WhatsApp quando algo importante acontece, mesmo com o painel fechado. O WhatsApp sai
+          do número da Timeless e não manda nada das 22h às 7h: o que chegar à noite vai num resumo de manhã.
         </p>
         <div className="mt-2 flex flex-wrap gap-2 text-rotulo">
           <Situacao ok={situacao.emailPronto} sim="E-mail pronto" nao="E-mail ainda não ligado pela Timeless" />
           {situacao.whatsappLiberado ? (
-            <Situacao ok={situacao.whatsappPronto} sim="WhatsApp da Timeless conectado" nao="WhatsApp da Timeless ainda não conectado" />
+            <Situacao
+              ok={situacao.whatsappPronto}
+              sim="WhatsApp da Timeless conectado"
+              nao="WhatsApp da Timeless ainda não conectado"
+            />
           ) : (
             <Situacao ok={false} sim="" nao="WhatsApp ainda não liberado pela Timeless" />
           )}
         </div>
         {!situacao.whatsappLiberado ? (
           <p className="mt-2 max-w-2xl text-apoio text-ink-mute">
-            O WhatsApp dos avisos ainda não foi liberado pela Timeless para esta conta. Por enquanto, os avisos saem por e-mail.
+            O WhatsApp dos avisos ainda não foi liberado pela Timeless para esta conta. Por enquanto, os avisos saem por
+            e-mail.
           </p>
         ) : null}
       </div>
@@ -96,8 +126,21 @@ export function AvisosForaDoPainel({ inicial, podeMudar }: { inicial: SituacaoDo
           return (
             <li key={pessoa.id ?? `nova-${i}`} className="rounded-xl border border-line p-4">
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <Campo rotulo="Nome" valor={pessoa.nome} aoMudar={(v) => altera(i, { nome: v })} desabilitado={!podeMudar} placeholder="Ex.: Dr. Quezado" />
-                <Campo rotulo="E-mail" valor={pessoa.email ?? ""} aoMudar={(v) => altera(i, { email: v })} desabilitado={!podeMudar} placeholder="nome@empresa.com.br" tipo="email" />
+                <Campo
+                  rotulo="Nome"
+                  valor={pessoa.nome}
+                  aoMudar={(v) => altera(i, { nome: v })}
+                  desabilitado={!podeMudar}
+                  placeholder="Ex.: Dr. Quezado"
+                />
+                <Campo
+                  rotulo="E-mail"
+                  valor={pessoa.email ?? ""}
+                  aoMudar={(v) => altera(i, { email: v })}
+                  desabilitado={!podeMudar}
+                  placeholder="nome@empresa.com.br"
+                  tipo="email"
+                />
                 <Campo
                   rotulo="WhatsApp"
                   valor={pessoa.whatsapp ?? ""}
@@ -120,10 +163,16 @@ export function AvisosForaDoPainel({ inicial, podeMudar }: { inicial: SituacaoDo
                           disabled={!podeMudar}
                           aria-pressed={marcado}
                           onClick={() =>
-                            altera(i, { eventos: marcado ? pessoa.eventos.filter((e) => e !== evento.tipo) : [...pessoa.eventos, evento.tipo] })
+                            altera(i, {
+                              eventos: marcado
+                                ? pessoa.eventos.filter((e) => e !== evento.tipo)
+                                : [...pessoa.eventos, evento.tipo],
+                            })
                           }
                           className={`focus-ring rounded-full border px-3 py-1 text-rotulo font-medium transition-colors disabled:opacity-60 ${
-                            marcado ? "border-accent bg-accent/10 text-accent" : "border-line text-ink-mute hover:text-ink"
+                            marcado
+                              ? "border-accent bg-accent/10 text-accent"
+                              : "border-line text-ink-mute hover:text-ink"
                           }`}
                         >
                           {evento.rotulo}
@@ -162,7 +211,13 @@ export function AvisosForaDoPainel({ inicial, podeMudar }: { inicial: SituacaoDo
                 </label>
                 <span className="ml-auto flex items-center gap-1">
                   {id && podeMudar ? (
-                    <Tooltip conteudo={mudou ? "Salve antes de testar" : "Manda agora um aviso de exemplo para esta pessoa, no e-mail e no WhatsApp"}>
+                    <Tooltip
+                      conteudo={
+                        mudou
+                          ? "Salve antes de testar"
+                          : "Manda agora um aviso de exemplo para esta pessoa, no e-mail e no WhatsApp"
+                      }
+                    >
                       <button
                         type="button"
                         disabled={pendente || mudou}
@@ -186,7 +241,11 @@ export function AvisosForaDoPainel({ inicial, podeMudar }: { inicial: SituacaoDo
                   ) : null}
                 </span>
               </div>
-              {id && testes[id] ? <p className="mt-2 text-rotulo text-ink-soft" role="status">{testes[id]}</p> : null}
+              {id && testes[id] ? (
+                <p className="mt-2 text-rotulo text-ink-soft" role="status">
+                  {testes[id]}
+                </p>
+              ) : null}
             </li>
           );
         })}
@@ -279,7 +338,9 @@ function Campo({
 
 function Situacao({ ok, sim, nao }: { ok: boolean; sim: string; nao: string }) {
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-medium ${ok ? "bg-success-soft text-success" : "bg-panel-soft text-ink-mute"}`}>
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-medium ${ok ? "bg-success-soft text-success" : "bg-panel-soft text-ink-mute"}`}
+    >
       <span className={`h-1.5 w-1.5 rounded-full ${ok ? "bg-success" : "bg-ink-mute"}`} aria-hidden />
       {ok ? sim : nao}
     </span>
@@ -287,7 +348,10 @@ function Situacao({ ok, sim, nao }: { ok: boolean; sim: string; nao: string }) {
 }
 
 function EstadoDoAviso({ aviso }: { aviso: SituacaoDosAvisos["historico"][number] }) {
-  if (aviso.situacao === "ENVIADO") return <span className="rounded-full bg-success-soft px-2 py-0.5 text-rotulo font-medium text-success">Enviado</span>;
+  if (aviso.situacao === "ENVIADO")
+    return (
+      <span className="rounded-full bg-success-soft px-2 py-0.5 text-rotulo font-medium text-success">Enviado</span>
+    );
   if (aviso.situacao === "FALHOU")
     return (
       <Tooltip conteudo={aviso.erro ?? "Não saiu depois de três tentativas."}>
@@ -297,7 +361,9 @@ function EstadoDoAviso({ aviso }: { aviso: SituacaoDosAvisos["historico"][number
       </Tooltip>
     );
   return (
-    <Tooltip conteudo={`Sai ${new Date(aviso.enviarEm) > new Date() ? `às ${new Date(aviso.enviarEm).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}` : "em instantes"}, junto com os outros pendentes.`}>
+    <Tooltip
+      conteudo={`Sai ${new Date(aviso.enviarEm) > new Date() ? `às ${new Date(aviso.enviarEm).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}` : "em instantes"}, junto com os outros pendentes.`}
+    >
       <span tabIndex={0} className="rounded-full bg-panel-soft px-2 py-0.5 text-rotulo font-medium text-ink-mute">
         Aguardando
       </span>

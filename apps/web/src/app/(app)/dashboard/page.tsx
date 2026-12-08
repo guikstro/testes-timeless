@@ -10,7 +10,13 @@ import { periodoGlobal, type PeriodoGlobal } from "@/lib/periodo-global";
 import { parametrosDoPeriodo, periodoNaFrase } from "@/lib/periodo-global-calculo";
 import { SeletorDePeriodo } from "@/components/seletor-de-periodo";
 import { FraseDoInicio, InicioSimples } from "./inicio/inicio-simples";
-import { fraseDoTopo, fraseSemMedicao, oQueFunciona, oQueTrocar, type NumerosDoPeriodo } from "@/lib/inicio/leitura-simples";
+import {
+  fraseDoTopo,
+  fraseSemMedicao,
+  oQueFunciona,
+  oQueTrocar,
+  type NumerosDoPeriodo,
+} from "@/lib/inicio/leitura-simples";
 import type { Metricas } from "@/lib/metricas";
 import { CampanhasPorResultado } from "../anuncios/campanhas-por-resultado";
 import { campanhasParaOInicio } from "../anuncios/leitura";
@@ -26,6 +32,7 @@ import { leMetricas } from "@/lib/campanhas/metricas";
 import { Alert } from "@/components/ui/alert";
 import { Frescor, FrescorDosDados } from "@/components/ui/frescor";
 import { sessaoAtual } from "@/lib/sessao";
+import { podeVer } from "@/lib/areas";
 import { Foco, temPresencaLocal } from "@/lib/foco";
 import { concluiPresencaLocal, PainelPresencaLocal, PresencaLocal } from "./painel-presenca-local";
 import { FILTRO_DE_RESPONSAVEL } from "@/lib/leads/acompanhamento";
@@ -86,7 +93,7 @@ export default async function DashboardPage({
   // O período vai para a API como de/ate: é o mesmo em todas as abas.
   const noPeriodo = `days=${days}&${periodo.consulta}`;
   const doPeriodo = new URLSearchParams(parametrosDoPeriodo(periodo)).toString();
-  const { organization, impersonating } = await sessaoAtual();
+  const { organization, impersonating, areas } = await sessaoAtual();
 
   // Início → Personalizar: arrastar, remover e salvar os blocos.
   if (params.personalizar === "1") {
@@ -191,7 +198,8 @@ export default async function DashboardPage({
           gastoCentavos: c.atual!.gastoCentavos,
           conversas: Math.max(c.atual!.leads, c.atual!.conversasNaPlataforma ?? 0),
         })),
-      esperandoMaisDeUmDia: (espera?.conversations ?? []).filter((c) => (c.esperandoHaSegundos ?? 0) > 24 * 3600).length,
+      esperandoMaisDeUmDia: (espera?.conversations ?? []).filter((c) => (c.esperandoHaSegundos ?? 0) > 24 * 3600)
+        .length,
       diasDeVerba: verba ? diasAte(verba.acabaEm, new Date()) : null,
     });
     const comLocal = temPresencaLocal(organization.foco);
@@ -205,9 +213,14 @@ export default async function DashboardPage({
           className="mb-2"
           sobre={
             <>
-              {periodo.chave === "hoje" ? `Hoje, ${formataDia(ate)}` : `${periodo.rotulo}, de ${formataDia(de)} a ${formataDia(ate)}`}
+              {periodo.chave === "hoje"
+                ? `Hoje, ${formataDia(ate)}`
+                : `${periodo.rotulo}, de ${formataDia(de)} a ${formataDia(ate)}`}
               {comLocal ? (
-                <Link href={paraAba("local")} className="ml-3 font-medium text-ink-soft underline underline-offset-2 hover:text-ink">
+                <Link
+                  href={paraAba("local")}
+                  className="ml-3 font-medium text-ink-soft underline underline-offset-2 hover:text-ink"
+                >
                   Ver presença local
                 </Link>
               ) : null}
@@ -230,7 +243,11 @@ export default async function DashboardPage({
         />
         {medicao === "medido" ? (
           <InicioSimples
-            frase={fraseDoTopo(numerosDoTopo(overview.metricas), overview.metricasAnteriores ? numerosDoTopo(overview.metricasAnteriores) : null, periodoNaFrase(periodo))}
+            frase={fraseDoTopo(
+              numerosDoTopo(overview.metricas),
+              overview.metricasAnteriores ? numerosDoTopo(overview.metricasAnteriores) : null,
+              periodoNaFrase(periodo),
+            )}
             funciona={funciona}
             trocar={oQueTrocar(campanhasDoInicio, funciona)}
             campanhas={campanhasDoInicio}
@@ -242,6 +259,7 @@ export default async function DashboardPage({
             referencia={days === 1 ? "ontem" : "período anterior"}
             relatorioCompleto={paraAba("funil")}
             anuncios={`/anuncios?${doPeriodo}`}
+            podePerguntar={podeVer(areas, "/vendas/conversas")}
           />
         ) : (
           /*
@@ -251,28 +269,31 @@ export default async function DashboardPage({
             sabe o que conectou.
           */
           <>
-          <div className="max-w-4xl">
-            <FraseDoInicio frase={fraseSemMedicao(overview.metricas, periodoNaFrase(periodo))} />
-          </div>
-          <div className="mt-8">
-            {busca ? (
-              <>
-                {/* A mesma lista de Campanhas, com o mesmo detalhe: um desenho só no sistema inteiro. */}
-                <CampanhasPorResultado
-                  linhas={montaLinhas(busca, { medido: false, foco: organization.foco })}
-                  objetivoInicial={null}
-                  medido={false}
-                  rotuloDoPeriodo={periodo.chave === "hoje" ? "hoje" : periodo.rotulo.toLowerCase()}
-                  rotuloDaComparacao={days === 1 ? "ontem" : `os ${days} dias anteriores`}
-                />
-                <Link href="/anuncios" className="mt-4 inline-flex text-corpo font-medium text-accent underline underline-offset-2">
-                  Ver todas as campanhas
-                </Link>
-              </>
-            ) : (
-              <p className="py-10 text-center text-destaque text-ink-mute">Nenhum gasto em anúncios neste período.</p>
-            )}
-          </div>
+            <div className="max-w-4xl">
+              <FraseDoInicio frase={fraseSemMedicao(overview.metricas, periodoNaFrase(periodo))} />
+            </div>
+            <div className="mt-8">
+              {busca ? (
+                <>
+                  {/* A mesma lista de Campanhas, com o mesmo detalhe: um desenho só no sistema inteiro. */}
+                  <CampanhasPorResultado
+                    linhas={montaLinhas(busca, { medido: false, foco: organization.foco })}
+                    objetivoInicial={null}
+                    medido={false}
+                    rotuloDoPeriodo={periodo.chave === "hoje" ? "hoje" : periodo.rotulo.toLowerCase()}
+                    rotuloDaComparacao={days === 1 ? "ontem" : `os ${days} dias anteriores`}
+                  />
+                  <Link
+                    href="/anuncios"
+                    className="mt-4 inline-flex text-corpo font-medium text-accent underline underline-offset-2"
+                  >
+                    Ver todas as campanhas
+                  </Link>
+                </>
+              ) : (
+                <p className="py-10 text-center text-destaque text-ink-mute">Nenhum gasto em anúncios neste período.</p>
+              )}
+            </div>
           </>
         )}
         {/*
@@ -301,9 +322,7 @@ export default async function DashboardPage({
             <p className="text-apoio font-medium text-ink-mute">
               {formataDia(periodo.de)} a {formataDia(periodo.ate)}
             </p>
-            <h1 className="mt-1 font-display text-2xl font-semibold tracking-tight text-ink">
-              {escolhida.rotulo}
-            </h1>
+            <h1 className="mt-1 font-display text-2xl font-semibold tracking-tight text-ink">{escolhida.rotulo}</h1>
             {/*
               O subtítulo conclui, não pergunta.
 
@@ -348,7 +367,9 @@ export default async function DashboardPage({
         ) : null}
       </header>
 
-      {local ? <PainelPresencaLocal dados={local} campanhas={await listaLocal(local, periodo, organization.foco)} /> : null}
+      {local ? (
+        <PainelPresencaLocal dados={local} campanhas={await listaLocal(local, periodo, organization.foco)} />
+      ) : null}
 
       {naPagina ? (
         pagina ? (
@@ -384,13 +405,15 @@ export default async function DashboardPage({
       {!local && !naPagina && medicao === "medido" && maioriaSemOrigem ? (
         <Alert tom="warning" className="mt-6" titulo="A maior parte dos contatos está sem origem identificada.">
           <p>
-            A origem só é registrada quando a pessoa chega por um anúncio Click-to-WhatsApp ou por um link
-            rastreável. Quem manda mensagem direto para o número não carrega essa evidência, e ela nunca é deduzida
-            por aproximação.
+            A origem só é registrada quando a pessoa chega por um anúncio Click-to-WhatsApp ou por um link rastreável.
+            Quem manda mensagem direto para o número não carrega essa evidência, e ela nunca é deduzida por aproximação.
           </p>
           {setup.trackingLinkCount === 0 ? (
             <p className="mt-2">
-              <Link href="/anuncios/links" className="underline">Crie um link rastreável</Link> para usar na bio e nas campanhas.
+              <Link href="/anuncios/links" className="underline">
+                Crie um link rastreável
+              </Link>{" "}
+              para usar na bio e nas campanhas.
             </p>
           ) : null}
         </Alert>
@@ -531,4 +554,3 @@ function numerosDoTopo(m: Metricas): NumerosDoPeriodo {
     custoPorClienteCentavos: m.custoPorClienteCentavos,
   };
 }
-

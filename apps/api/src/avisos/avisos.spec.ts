@@ -1,4 +1,13 @@
-import { emSilencio, fimDoSilencio, textoDoAviso, textoDoResumo, tipoDoAviso, whatsappValido, emailValido, telefoneLegivel } from "./avisos";
+import {
+  emSilencio,
+  fimDoSilencio,
+  textoDoAviso,
+  textoDoResumo,
+  tipoDoAviso,
+  whatsappValido,
+  emailValido,
+  telefoneLegivel,
+} from "./avisos";
 
 const FUSO = "America/Fortaleza"; // UTC-3, sem horário de verão
 
@@ -41,8 +50,31 @@ describe("avisos", () => {
     expect(texto).not.toMatch(/!/);
   });
 
+  it("o lembrete de retorno diz o que foi combinado", () => {
+    const { assunto, texto } = textoDoAviso({
+      tipo: "retorno",
+      cliente: "Quezado",
+      contato: {
+        nome: "Maria",
+        telefone: "5585999990000",
+        fonte: null,
+        campanha: null,
+        anuncio: null,
+        termo: null,
+        linkNoPainel: null,
+      },
+      proximaAcao: "Retomar o contato",
+    });
+    expect(assunto).toBe("Quezado: hora de retomar o contato, Maria");
+    expect(texto).toContain("Combinado: Retomar o contato");
+    expect(texto).not.toMatch(/!/);
+  });
+
   it("junta vários avisos numa mensagem só", () => {
-    const { texto } = textoDoResumo("Quezado", ["Timeless | Quezado: novo contato\nAna", "Timeless | Quezado: novo contato\nBia"]);
+    const { texto } = textoDoResumo("Quezado", [
+      "Timeless | Quezado: novo contato\nAna",
+      "Timeless | Quezado: novo contato\nBia",
+    ]);
     expect(texto).toContain("2 avisos");
     expect(texto).toContain("- novo contato\nAna");
   });
@@ -63,10 +95,14 @@ describe("liberação do WhatsApp dos avisos", () => {
     const criados: { canal: string }[] = [];
     const prisma = {
       destinatarioDeAviso: {
-        findMany: jest.fn().mockResolvedValue([{ id: "d1", email: "a@b.com.br", whatsapp: "5585999990000", ativo: true }]),
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ id: "d1", email: "a@b.com.br", whatsapp: "5585999990000", ativo: true }]),
       },
       organization: {
-        findUnique: jest.fn().mockResolvedValue({ name: "Cliente", timezone: "America/Fortaleza", avisosWhatsappLiberado: liberado }),
+        findUnique: jest
+          .fn()
+          .mockResolvedValue({ name: "Cliente", timezone: "America/Fortaleza", avisosWhatsappLiberado: liberado }),
       },
       avisoEnviado: {
         count: jest.fn().mockResolvedValue(0),

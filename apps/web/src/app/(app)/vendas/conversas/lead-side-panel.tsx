@@ -11,7 +11,9 @@ import { dataCompleta, tempoRelativo } from "@/lib/relative-time";
 import { formataTelefone } from "@/lib/telefone";
 import { Tooltip } from "@/components/ui/tooltip";
 import { AvatarDoContato } from "@/components/contato/avatar-do-contato";
-import { moverEstagio } from "../(funil)/funil/actions";
+import { marcarRetorno, moverEstagio, type PrazoDoRetorno } from "../(funil)/funil/actions";
+import { situacaoDaProximaAcao } from "@/lib/leads/acompanhamento";
+import { formataDia } from "@/lib/periodo";
 
 const ROTULO_DO_EVENTO: Record<string, string> = {
   LEAD_CREATED: "Chegou",
@@ -100,10 +102,17 @@ export function LeadSidePanel({
 
         <Etapas ficha={ficha} aoMudar={aoMudar} />
 
+        <Retorno ficha={ficha} aoMudar={aoMudar} />
+
         <Painel titulo="De onde veio">
           <Linha rotulo="Origem" valor={attributionSourceLabel(ficha.attribution)} />
-          <Linha rotulo="Campanha" valor={ficha.adReferences.campaign?.name ?? attributionCampaignLabel(ficha.attribution)} />
-          {ficha.adReferences.ad ? <Linha rotulo="Anúncio" valor={ficha.adReferences.ad.name ?? ficha.adReferences.ad.externalId} /> : null}
+          <Linha
+            rotulo="Campanha"
+            valor={ficha.adReferences.campaign?.name ?? attributionCampaignLabel(ficha.attribution)}
+          />
+          {ficha.adReferences.ad ? (
+            <Linha rotulo="Anúncio" valor={ficha.adReferences.ad.name ?? ficha.adReferences.ad.externalId} />
+          ) : null}
           {ficha.attribution?.trackingClick?.trackingLink ? (
             <Linha rotulo="Link" valor={ficha.attribution.trackingClick.trackingLink.name} />
           ) : null}
@@ -111,7 +120,11 @@ export function LeadSidePanel({
 
         <Painel titulo="Atendimento">
           <div className="grid grid-cols-2 gap-3">
-            <Numero rotulo="Primeira resposta" valor={formatDuration(metrics.firstResponseSeconds)} classe={tomDaResposta} />
+            <Numero
+              rotulo="Primeira resposta"
+              valor={formatDuration(metrics.firstResponseSeconds)}
+              classe={tomDaResposta}
+            />
             <Numero rotulo="Mensagens" valor={`${metrics.inboundCount + metrics.outboundCount}`} />
           </div>
           {ficha.responsavel ? <Linha rotulo="Responsável" valor={ficha.responsavel.name} /> : null}
@@ -127,14 +140,19 @@ export function LeadSidePanel({
               </span>
             </summary>
             <ol className="mt-2.5 space-y-2">
-              {[...ficha.events].reverse().slice(0, 12).map((evento) => (
-                <li key={evento.id} className="flex items-baseline justify-between gap-3">
-                  <span className="min-w-0 truncate text-apoio text-ink-soft">{ROTULO_DO_EVENTO[evento.type] ?? evento.type}</span>
-                  <span className="shrink-0 text-rotulo text-ink-mute" title={dataCompleta(evento.occurredAt)}>
-                    {tempoRelativo(evento.occurredAt)}
-                  </span>
-                </li>
-              ))}
+              {[...ficha.events]
+                .reverse()
+                .slice(0, 12)
+                .map((evento) => (
+                  <li key={evento.id} className="flex items-baseline justify-between gap-3">
+                    <span className="min-w-0 truncate text-apoio text-ink-soft">
+                      {ROTULO_DO_EVENTO[evento.type] ?? evento.type}
+                    </span>
+                    <span className="shrink-0 text-rotulo text-ink-mute" title={dataCompleta(evento.occurredAt)}>
+                      {tempoRelativo(evento.occurredAt)}
+                    </span>
+                  </li>
+                ))}
             </ol>
           </details>
         ) : null}
@@ -164,7 +182,10 @@ function LeituraDaIaCard({
         </h3>
         {temperatura ? (
           <Tooltip conteudo={temperatura.dica}>
-            <span tabIndex={0} className={`focus-ring inline-flex items-center gap-1 rounded-full bg-panel px-2 py-0.5 text-rotulo font-semibold ${temperatura.texto}`}>
+            <span
+              tabIndex={0}
+              className={`focus-ring inline-flex items-center gap-1 rounded-full bg-panel px-2 py-0.5 text-rotulo font-semibold ${temperatura.texto}`}
+            >
               <span className={`h-1.5 w-1.5 rounded-full ${temperatura.ponto}`} aria-hidden />
               {temperatura.rotulo}
             </span>
@@ -190,7 +211,10 @@ function LeituraDaIaCard({
                 Venda provável{leitura.valorCentavos ? ` de ${formatCentsAsBRL(leitura.valorCentavos)}` : ""}
               </span>
               <Tooltip conteudo="A IA não conta a venda sozinha. Confirme para ela entrar no resultado.">
-                <Link href="/vendas/a-confirmar" className="focus-ring rounded-md bg-success px-2 py-1 text-rotulo font-semibold text-white">
+                <Link
+                  href="/vendas/a-confirmar"
+                  className="focus-ring rounded-md bg-success px-2 py-1 text-rotulo font-semibold text-white"
+                >
                   Confirmar
                 </Link>
               </Tooltip>
@@ -241,16 +265,26 @@ function Etapas({ ficha, aoMudar }: { ficha: FichaDoLead; aoMudar: () => void })
             <>
               <span
                 className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border text-[9px] ${
-                  aqui ? "border-accent bg-accent text-accent-contrast" : feita ? "border-accent/50 bg-accent/15 text-accent" : "border-line bg-panel"
+                  aqui
+                    ? "border-accent bg-accent text-accent-contrast"
+                    : feita
+                      ? "border-accent/50 bg-accent/15 text-accent"
+                      : "border-line bg-panel"
                 }`}
                 aria-hidden
               >
                 {feita ? "✓" : ""}
               </span>
-              <span className={`flex-1 text-left ${aqui ? "font-semibold text-ink" : feita ? "text-ink-soft" : "text-ink-mute"}`}>
+              <span
+                className={`flex-1 text-left ${aqui ? "font-semibold text-ink" : feita ? "text-ink-soft" : "text-ink-mute"}`}
+              >
                 {nomeDaEtapa(etapa.chave)}
               </span>
-              {podeIr ? <span className="text-rotulo text-ink-mute opacity-0 transition-opacity group-hover:opacity-100">Mover</span> : null}
+              {podeIr ? (
+                <span className="text-rotulo text-ink-mute opacity-0 transition-opacity group-hover:opacity-100">
+                  Mover
+                </span>
+              ) : null}
             </>
           );
           return (
@@ -278,6 +312,90 @@ function Etapas({ ficha, aoMudar }: { ficha: FichaDoLead; aoMudar: () => void })
       {erro ? <p className="mt-1.5 text-rotulo text-danger">{erro}</p> : null}
     </Painel>
   );
+}
+
+const PRAZOS: { prazo: Exclude<PrazoDoRetorno, "limpar">; rotulo: string }[] = [
+  { prazo: "amanha", rotulo: "Amanhã" },
+  { prazo: "dois-dias", rotulo: "Em 2 dias" },
+  { prazo: "semana", rotulo: "Em 1 semana" },
+];
+
+/**
+ * Lembrar de retomar o contato. Só marca a data: no dia, no início do
+ * expediente, a equipe recebe o aviso. Nada é enviado ao contato.
+ */
+function Retorno({ ficha, aoMudar }: { ficha: FichaDoLead; aoMudar: () => void }) {
+  const [pendente, iniciar] = useTransition();
+  const [erro, setErro] = useState<string | null>(null);
+  const [marcado, setMarcado] = useState<{ proximaAcaoEm: string | null; leadId: string }>({
+    proximaAcaoEm: ficha.proximaAcaoEm,
+    leadId: ficha.id,
+  });
+  // Trocou de conversa: vale o que veio na ficha nova.
+  const proximaAcaoEm = marcado.leadId === ficha.id ? marcado.proximaAcaoEm : ficha.proximaAcaoEm;
+  const situacao = situacaoDaProximaAcao(proximaAcaoEm, hojeEmBrasilia());
+
+  function marcar(prazo: PrazoDoRetorno) {
+    setErro(null);
+    iniciar(async () => {
+      const resultado = await marcarRetorno(ficha.id, prazo);
+      if ("error" in resultado) {
+        setErro(resultado.error);
+        return;
+      }
+      setMarcado({ proximaAcaoEm: resultado.proximaAcaoEm, leadId: ficha.id });
+      aoMudar();
+    });
+  }
+
+  return (
+    <Painel titulo="Retomar o contato">
+      {proximaAcaoEm && situacao ? (
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <p className="inline-flex items-center gap-1.5 text-apoio text-ink">
+            <span
+              aria-hidden
+              className={`h-1.5 w-1.5 rounded-full ${situacao === "atrasada" ? "bg-danger" : situacao === "hoje" ? "bg-warning" : "bg-accent"}`}
+            />
+            {situacao === "atrasada"
+              ? `Atrasado desde ${formataDia(proximaAcaoEm.slice(0, 10))}`
+              : situacao === "hoje"
+                ? "Retomar hoje"
+                : `Lembrete para ${formataDia(proximaAcaoEm.slice(0, 10))}`}
+          </p>
+          <button
+            type="button"
+            disabled={pendente}
+            onClick={() => marcar("limpar")}
+            className="focus-ring rounded-md px-1.5 py-0.5 text-rotulo text-ink-mute hover:text-ink"
+          >
+            Tirar
+          </button>
+        </div>
+      ) : null}
+      <div className={`flex flex-wrap gap-1.5 ${pendente ? "opacity-60" : ""}`}>
+        {PRAZOS.map(({ prazo, rotulo }) => (
+          <button
+            key={prazo}
+            type="button"
+            disabled={pendente}
+            onClick={() => marcar(prazo)}
+            className="focus-ring rounded-full border border-line px-2.5 py-1 text-rotulo text-ink-soft transition-colors hover:border-ink-mute hover:text-ink"
+          >
+            {rotulo}
+          </button>
+        ))}
+      </div>
+      <p className="mt-2 text-rotulo text-ink-mute">
+        O aviso chega à equipe no início do expediente. Nada é enviado ao contato.
+      </p>
+      {erro ? <p className="mt-1.5 text-rotulo text-danger">{erro}</p> : null}
+    </Painel>
+  );
+}
+
+function hojeEmBrasilia(): string {
+  return new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
 }
 
 function Painel({ titulo, children }: { titulo: string; children: ReactNode }) {
@@ -309,7 +427,16 @@ function Linha({ rotulo, valor }: { rotulo: string; valor: ReactNode }) {
 
 export function IconeIa() {
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" className="h-3.5 w-3.5" aria-hidden>
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.9}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="h-3.5 w-3.5"
+      aria-hidden
+    >
       <path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z" />
       <path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" />
     </svg>
@@ -318,7 +445,16 @@ export function IconeIa() {
 
 export function IconeWhatsApp() {
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" className="h-3.5 w-3.5" aria-hidden>
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.9}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="h-3.5 w-3.5"
+      aria-hidden
+    >
       <path d="M21 11.5a8.4 8.4 0 01-12.4 7.4L3 21l2.1-5.4A8.4 8.4 0 1121 11.5z" />
     </svg>
   );

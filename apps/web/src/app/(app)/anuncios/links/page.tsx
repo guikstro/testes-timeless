@@ -121,7 +121,7 @@ export default async function LinksPage({
 
       {funil?.locais && funil.total.cliques > 0 ? (
         <div className="mt-6">
-          <DeOndeClicaram locais={funil.locais} estados={funil.estados} semLocal={funil.semLocal} />
+          <DeOndeClicaram locais={funil.locais} estados={funil.estados} semLocal={funil.semLocal} total={funil.total} />
         </div>
       ) : null}
 

@@ -1,4 +1,5 @@
 import { ReactNode } from "react";
+import { RotuloDaSecao } from "@/components/ui/rotulo-da-secao";
 
 /**
  * As duas larguras do painel, sempre alinhadas à esquerda, junto do menu.
@@ -37,8 +38,8 @@ export function CabecalhoDaArea({
     <header className={className}>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          {sobre ? <p className="text-apoio font-medium text-ink-mute">{sobre}</p> : null}
-          <h1 className="mt-1 font-display text-2xl font-semibold tracking-tight text-ink">{titulo}</h1>
+          {sobre ? <RotuloDaSecao className="mb-2.5">{sobre}</RotuloDaSecao> : null}
+          <h1 className="font-display text-2xl font-semibold tracking-tight text-ink">{titulo}</h1>
         </div>
         {acoes ? <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">{acoes}</div> : null}
       </div>

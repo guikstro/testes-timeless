@@ -22,6 +22,7 @@ import { computeLeadMetrics } from "./lead-metrics";
 import { expedienteDa, SELECAO_DE_EXPEDIENTE } from "../common/expediente-da-organizacao";
 import { AuditoriaService } from "../auditoria/auditoria.service";
 import { AdIds, AdReferences, extractAdIds } from "./ad-references";
+import { EXPEDIENTE_PADRAO, horarioDoRetorno, PrazoDeRetorno, TEXTO_DO_RETORNO } from "./retorno";
 
 /**
  * A ordem do funil vive aqui, não na ordem do enum no Postgres: `ADD VALUE`
@@ -48,7 +49,10 @@ function comUltimaMensagem<T extends ComConversas>(lead: T) {
 
   return {
     ...resto,
-    sale: (lead as T & { sales?: { status: string; needsReview: boolean }[] }).sales?.find((s) => s.status === "CONFIRMED" && !s.needsReview) ?? null,
+    sale:
+      (lead as T & { sales?: { status: string; needsReview: boolean }[] }).sales?.find(
+        (s) => s.status === "CONFIRMED" && !s.needsReview,
+      ) ?? null,
     lastMessage: ultima ? { text: ultima.text, direction: ultima.direction, timestamp: ultima.timestamp } : null,
     awaitingReply: ultima?.direction === "INBOUND",
   };
@@ -114,7 +118,18 @@ export class LeadsService {
           attribution: true,
           sales: { where: { deletedAt: null }, orderBy: { createdAt: "desc" }, take: 100 },
           responsavel: { select: { id: true, name: true } },
-          leituraDaIa: { select: { resumo: true, proximoPasso: true, alerta: true, temperatura: true, vendaProvavel: true, valorCentavos: true, etapa: true, updatedAt: true } },
+          leituraDaIa: {
+            select: {
+              resumo: true,
+              proximoPasso: true,
+              alerta: true,
+              temperatura: true,
+              vendaProvavel: true,
+              valorCentavos: true,
+              etapa: true,
+              updatedAt: true,
+            },
+          },
           conversations: { select: { messages: { orderBy: { timestamp: "desc" }, take: 1 } } },
         },
         orderBy: { lastContactAt: "desc" },
@@ -139,7 +154,18 @@ export class LeadsService {
           attribution: true,
           sales: { where: { deletedAt: null }, orderBy: { createdAt: "desc" }, take: 100 },
           responsavel: { select: { id: true, name: true } },
-          leituraDaIa: { select: { resumo: true, proximoPasso: true, alerta: true, temperatura: true, vendaProvavel: true, valorCentavos: true, etapa: true, updatedAt: true } },
+          leituraDaIa: {
+            select: {
+              resumo: true,
+              proximoPasso: true,
+              alerta: true,
+              temperatura: true,
+              vendaProvavel: true,
+              valorCentavos: true,
+              etapa: true,
+              updatedAt: true,
+            },
+          },
           // A última mensagem de cada conversa. É o que faz decidir se vale
           // abrir o lead, e sem ela a lista obriga a entrar em cada um para
           // descobrir do que se trata.
@@ -211,7 +237,14 @@ export class LeadsService {
       expedienteDa(organizacao),
     );
 
-    return { ...lead, sale: lead.sales?.find((s) => s.status === "CONFIRMED" && !s.needsReview) ?? null, events, messages, metrics, adReferences };
+    return {
+      ...lead,
+      sale: lead.sales?.find((s) => s.status === "CONFIRMED" && !s.needsReview) ?? null,
+      events,
+      messages,
+      metrics,
+      adReferences,
+    };
   }
 
   /**
@@ -268,8 +301,48 @@ export class LeadsService {
    * errou. Every change is audited (Section 65) and mirrored into the
    * lead's timeline so it's visible in the same place as automatic events.
    */
+  /**
+   * Marca (ou tira) o lembrete de retomar o contato, no começo do expediente
+   * do escritório. O texto que a equipe escreveu na próxima ação fica; sem
+   * texto, vira "Retomar o contato".
+   */
+  async marcaRetorno(organizationId: string, id: string, prazo: PrazoDeRetorno | "limpar") {
+    const lead = await this.prisma.lead.findFirst({
+      where: { id, organizationId },
+      select: { id: true, proximaAcao: true },
+    });
+    if (!lead) throw new AppException("NOT_FOUND", "Contato não encontrado.", HttpStatus.NOT_FOUND);
+
+    if (prazo === "limpar") {
+      return this.prisma.lead.update({
+        where: { id },
+        data: { proximaAcaoEm: null, ...(lead.proximaAcao === TEXTO_DO_RETORNO ? { proximaAcao: null } : {}) },
+        select: { proximaAcao: true, proximaAcaoEm: true },
+      });
+    }
+
+    const organizacao = await this.prisma.organization.findUniqueOrThrow({
+      where: { id: organizationId },
+      select: SELECAO_DE_EXPEDIENTE,
+    });
+    const expediente = organizacao.expedienteAtivo
+      ? { dias: organizacao.expedienteDias, inicioMinutos: organizacao.expedienteInicio, fuso: organizacao.timezone }
+      : { ...EXPEDIENTE_PADRAO, fuso: organizacao.timezone };
+    return this.prisma.lead.update({
+      where: { id },
+      data: {
+        proximaAcaoEm: horarioDoRetorno(new Date(), prazo, expediente),
+        proximaAcao: lead.proximaAcao?.trim() || TEXTO_DO_RETORNO,
+      },
+      select: { proximaAcao: true, proximaAcaoEm: true },
+    });
+  }
+
   async update(organizationId: string, id: string, userId: string, dto: UpdateLeadDto, impersonating = false) {
-    const lead = await this.prisma.lead.findFirst({ where: { id, organizationId }, include: { sales: { where: { deletedAt: null }, orderBy: { createdAt: "desc" }, take: 100 } } });
+    const lead = await this.prisma.lead.findFirst({
+      where: { id, organizationId },
+      include: { sales: { where: { deletedAt: null }, orderBy: { createdAt: "desc" }, take: 100 } },
+    });
     if (!lead) {
       throw new AppException("NOT_FOUND", "Lead não encontrado.", HttpStatus.NOT_FOUND);
     }
@@ -296,7 +369,11 @@ export class LeadsService {
 
     const now = new Date();
     if (dto.revenueCents !== undefined && lead.sales.length > 1) {
-      throw new AppException("SALE_SELECTION_REQUIRED", "Este lead tem mais de uma venda. Escolha a venda na tela Vendas e receita.", HttpStatus.BAD_REQUEST);
+      throw new AppException(
+        "SALE_SELECTION_REQUIRED",
+        "Este lead tem mais de uma venda. Escolha a venda na tela Vendas e receita.",
+        HttpStatus.BAD_REQUEST,
+      );
     }
     const beforeStatus = lead.status;
     const data: Prisma.LeadUpdateInput = {};
@@ -378,7 +455,8 @@ export class LeadsService {
     // Acompanhamento. `undefined` mantém, `null` limpa.
     let novoResponsavel: { id: string; name: string } | null | undefined;
     if (dto.responsavelId !== undefined && dto.responsavelId !== lead.responsavelId) {
-      novoResponsavel = dto.responsavelId === null ? null : await this.pessoaDaOrganizacao(organizationId, dto.responsavelId);
+      novoResponsavel =
+        dto.responsavelId === null ? null : await this.pessoaDaOrganizacao(organizationId, dto.responsavelId);
       data.responsavel = novoResponsavel ? { connect: { id: novoResponsavel.id } } : { disconnect: true };
     }
     if (dto.valorPotencialCentavos !== undefined) data.valorPotencialCentavos = dto.valorPotencialCentavos;
@@ -391,7 +469,13 @@ export class LeadsService {
 
     if (comecouAtendimento) {
       await this.prisma.leadEvent.create({
-        data: { organizationId, leadId: id, type: "ATTENDANCE_STARTED", occurredAt: now, metadata: { userId, manual: true } },
+        data: {
+          organizationId,
+          leadId: id,
+          type: "ATTENDANCE_STARTED",
+          occurredAt: now,
+          metadata: { userId, manual: true },
+        },
       });
     }
 
@@ -425,13 +509,16 @@ export class LeadsService {
     }
 
     if (mudouForaDasMetricas) {
-      await this.auditoria.registra({ organizationId, userId, impersonating }, {
-        acao: mudouForaDasMetricas === "saiu" ? "LEAD_EXCLUDED_FROM_METRICS" : "LEAD_INCLUDED_IN_METRICS",
-        entidade: "Lead",
-        entidadeId: id,
-        antes: { motivo: lead.motivoForaDasMetricas },
-        depois: { motivo: mudouForaDasMetricas === "saiu" ? dto.foraDasMetricas : null },
-      });
+      await this.auditoria.registra(
+        { organizationId, userId, impersonating },
+        {
+          acao: mudouForaDasMetricas === "saiu" ? "LEAD_EXCLUDED_FROM_METRICS" : "LEAD_INCLUDED_IN_METRICS",
+          entidade: "Lead",
+          entidadeId: id,
+          antes: { motivo: lead.motivoForaDasMetricas },
+          depois: { motivo: mudouForaDasMetricas === "saiu" ? dto.foraDasMetricas : null },
+        },
+      );
     }
 
     if (data.disqualifiedAt instanceof Date) {
@@ -444,12 +531,15 @@ export class LeadsService {
           metadata: { userId, reason: data.disqualifiedReason ?? null },
         },
       });
-      await this.auditoria.registra({ organizationId, userId, impersonating }, {
-        acao: "LEAD_DISQUALIFIED",
-        entidade: "Lead",
-        entidadeId: id,
-        depois: { reason: data.disqualifiedReason ?? null },
-      });
+      await this.auditoria.registra(
+        { organizationId, userId, impersonating },
+        {
+          acao: "LEAD_DISQUALIFIED",
+          entidade: "Lead",
+          entidadeId: id,
+          depois: { reason: data.disqualifiedReason ?? null },
+        },
+      );
     }
 
     if (data.disqualifiedAt === null && lead.disqualifiedAt) {
@@ -462,12 +552,15 @@ export class LeadsService {
           metadata: { userId, byProgress: reactivatedByProgress },
         },
       });
-      await this.auditoria.registra({ organizationId, userId, impersonating }, {
-        acao: "LEAD_REACTIVATED",
-        entidade: "Lead",
-        entidadeId: id,
-        antes: { reason: lead.disqualifiedReason },
-      });
+      await this.auditoria.registra(
+        { organizationId, userId, impersonating },
+        {
+          acao: "LEAD_REACTIVATED",
+          entidade: "Lead",
+          entidadeId: id,
+          antes: { reason: lead.disqualifiedReason },
+        },
+      );
     }
 
     if (becameQualified) {
@@ -489,21 +582,35 @@ export class LeadsService {
       const existing = lead.sales?.[0];
       const organization = await this.prisma.organization.findUniqueOrThrow({ where: { id: organizationId } });
       await this.sales.record({
-        organizationId, leadId: id, saleId: existing?.id, eventKey: `lead-manual:${randomUUID()}`,
-        source: "MANUAL", type: "MANUAL_CONFIRMATION", status: "CONFIRMED",
-        valueCents: dto.revenueCents, currency: organization.currency, occurredAt: now, actorId: userId, impersonating,
-        ...(existing ? { payload: { saleOccurredAt: (existing.occurredAt ?? existing.detectedAt).toISOString() } } : {}),
+        organizationId,
+        leadId: id,
+        saleId: existing?.id,
+        eventKey: `lead-manual:${randomUUID()}`,
+        source: "MANUAL",
+        type: "MANUAL_CONFIRMATION",
+        status: "CONFIRMED",
+        valueCents: dto.revenueCents,
+        currency: organization.currency,
+        occurredAt: now,
+        actorId: userId,
+        impersonating,
+        ...(existing
+          ? { payload: { saleOccurredAt: (existing.occurredAt ?? existing.detectedAt).toISOString() } }
+          : {}),
       });
     }
 
     if (data.status) {
-      await this.auditoria.registra({ organizationId, userId, impersonating }, {
-        acao: "LEAD_STATUS_CHANGED",
-        entidade: "Lead",
-        entidadeId: id,
-        antes: { status: beforeStatus },
-        depois: { status: data.status },
-      });
+      await this.auditoria.registra(
+        { organizationId, userId, impersonating },
+        {
+          acao: "LEAD_STATUS_CHANGED",
+          entidade: "Lead",
+          entidadeId: id,
+          antes: { status: beforeStatus },
+          depois: { status: data.status },
+        },
+      );
 
       // O mesmo aviso que a mudança automática produz. Para quem está com o
       // quadro aberto do outro lado, um cartão movido pelo colega e um movido
@@ -511,16 +618,17 @@ export class LeadsService {
       // avisa: é a própria equipe trabalhando, e o aviso seria ruído.
       const anuncio = ANUNCIO_POR_ESTAGIO[data.status as "QUALIFIED" | "MEETING_SCHEDULED" | "WON"];
       const nome = lead.name ?? lead.rawPhone;
-      if (anuncio) await this.notifications.notificar({
-        type: anuncio.tipo,
-        organizationId,
-        leadId: id,
-        leadName: nome,
-        phone: lead.rawPhone,
-        stage: data.status as string,
-        title: `${anuncio.titulo}: ${nome}`,
-        timestamp: now.toISOString(),
-      });
+      if (anuncio)
+        await this.notifications.notificar({
+          type: anuncio.tipo,
+          organizationId,
+          leadId: id,
+          leadName: nome,
+          phone: lead.rawPhone,
+          stage: data.status as string,
+          title: `${anuncio.titulo}: ${nome}`,
+          timestamp: now.toISOString(),
+        });
     }
 
     return this.findOne(organizationId, id);
@@ -534,7 +642,13 @@ export class LeadsService {
    * falhar, existe uma linha concreta para marcar como FAILED e mostrar o
    * motivo — em vez de a mensagem simplesmente sumir.
    */
-  async sendMessage(organizationId: string, leadId: string, dto: SendMessageDto, userId?: string, impersonating = false) {
+  async sendMessage(
+    organizationId: string,
+    leadId: string,
+    dto: SendMessageDto,
+    userId?: string,
+    impersonating = false,
+  ) {
     const lead = await this.prisma.lead.findFirst({ where: { id: leadId, organizationId } });
     if (!lead) {
       throw new AppException("NOT_FOUND", "Lead não encontrado.", HttpStatus.NOT_FOUND);
@@ -617,7 +731,12 @@ export class LeadsService {
    * torna isto atômico: duas respostas ao mesmo tempo não disputam o lead, e
    * só a que ganhou registra o evento.
    */
-  private async assumeSeForOPrimeiro(organizationId: string, leadId: string, userId: string, quando: Date): Promise<void> {
+  private async assumeSeForOPrimeiro(
+    organizationId: string,
+    leadId: string,
+    userId: string,
+    quando: Date,
+  ): Promise<void> {
     const membro = await this.prisma.membership.findFirst({
       where: { organizationId, userId },
       select: { user: { select: { name: true } } },

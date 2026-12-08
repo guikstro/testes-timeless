@@ -1,3 +1,4 @@
+import { RotuloDaSecao } from "@/components/ui/rotulo-da-secao";
 import { apiFetch } from "@/lib/api-client";
 import { AvisoDeMedicao } from "@/components/aviso-de-medicao";
 import { conexaoDoWhatsApp } from "@/lib/conexao-do-whatsapp";
@@ -41,7 +42,15 @@ const DESCRICAO_DA_REGRA = {
 export default async function LeadsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ search?: string; aguardando?: string; responsavel?: string; periodo?: string; de?: string; ate?: string; days?: string }>;
+  searchParams: Promise<{
+    search?: string;
+    aguardando?: string;
+    responsavel?: string;
+    periodo?: string;
+    de?: string;
+    ate?: string;
+    days?: string;
+  }>;
 }) {
   const params = await searchParams;
   const soAguardando = params.aguardando === "1";
@@ -77,7 +86,9 @@ export default async function LeadsPage({
   // A regra muda o que "lead" quer dizer nesta tela, então ela é dita aqui.
   // Uma falha na leitura só tira a frase, e não a tela.
   const [regra, pendentesDaIa] = await Promise.all([
-    apiFetch<{ origemDosLeads: "TRAFEGO_PAGO" | "RASTREADO" | "TODOS" }>("/integrations/whatsapp/regra").catch(() => null),
+    apiFetch<{ origemDosLeads: "TRAFEGO_PAGO" | "RASTREADO" | "TODOS" }>("/integrations/whatsapp/regra").catch(
+      () => null,
+    ),
     apiFetch<{ pendentes: number }>("/ia/leitura-das-conversas")
       .then((r) => r.pendentes)
       .catch(() => null),
@@ -93,11 +104,17 @@ export default async function LeadsPage({
     <div className="w-full max-w-7xl">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <p className="text-apoio font-medium text-ink-mute">{todos ? "Todos os períodos" : `Quem chegou ${periodoNaFrase(periodo)}`}</p>
-          <h1 className="mt-1 font-display text-2xl font-semibold tracking-tight text-ink">
+          <RotuloDaSecao className="mb-2.5">
+            {todos ? "Todos os períodos" : `Quem chegou ${periodoNaFrase(periodo)}`}
+          </RotuloDaSecao>
+          <h1 className="font-display text-2xl font-semibold tracking-tight text-ink">
             Caminho até virar cliente
             <Info
-              texto={regra ? DESCRICAO_DA_REGRA[regra.origemDosLeads] : "Cada pessoa que chamou no WhatsApp, da primeira mensagem ao fechamento, com a origem comprovada."}
+              texto={
+                regra
+                  ? DESCRICAO_DA_REGRA[regra.origemDosLeads]
+                  : "Cada pessoa que chamou no WhatsApp, da primeira mensagem ao fechamento, com a origem comprovada."
+              }
             />
           </h1>
         </div>
@@ -133,8 +150,7 @@ export default async function LeadsPage({
 
           {colunas.some((coluna) => coluna.total > coluna.itens.length) ? (
             <p className="mt-4 text-center text-apoio text-ink-mute">
-              Cada coluna mostra até {POR_COLUNA} contatos, do contato mais recente. Use a busca para chegar nos
-              outros.
+              Cada coluna mostra até {POR_COLUNA} contatos, do contato mais recente. Use a busca para chegar nos outros.
             </p>
           ) : null}
         </>

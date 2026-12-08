@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { RotuloDaSecao } from "@/components/ui/rotulo-da-secao";
 import { variacao } from "@/lib/copy/numeros";
 import { tempoRelativo } from "@/lib/relative-time";
 import { formataDia } from "@/lib/periodo";
@@ -76,12 +77,20 @@ export function Dinheiro({
 }) {
   if (investido <= 0 && receita <= 0) return null;
   const retorno = investido > 0 && receita > 0 ? receita / investido : null;
-  const retornoAntes = investidoAntes && receitaAntes && investidoAntes > 0 && receitaAntes > 0 ? receitaAntes / investidoAntes : null;
+  const retornoAntes =
+    investidoAntes && receitaAntes && investidoAntes > 0 && receitaAntes > 0 ? receitaAntes / investidoAntes : null;
 
   const numeros: NumeroDoDinheiro[] = [];
-  if (investido > 0) numeros.push({ rotulo: "investido", valor: reais(investido), atual: investido, anterior: investidoAntes });
+  if (investido > 0)
+    numeros.push({ rotulo: "investido", valor: reais(investido), atual: investido, anterior: investidoAntes });
   if (custoPorCliente !== null)
-    numeros.push({ rotulo: "por cliente de anúncio", valor: reais(custoPorCliente), atual: custoPorCliente, anterior: custoPorClienteAntes, invertido: true });
+    numeros.push({
+      rotulo: "por cliente de anúncio",
+      valor: reais(custoPorCliente),
+      atual: custoPorCliente,
+      anterior: custoPorClienteAntes,
+      invertido: true,
+    });
   if (retorno !== null)
     numeros.push({
       rotulo: "de retorno",
@@ -101,10 +110,14 @@ export function Dinheiro({
         const ruim = v && (n.invertido ? v.sentido === "sobe" : v.sentido === "desce");
         return (
           <div key={n.rotulo} className="px-3 sm:px-6">
-            <p className="font-display text-2xl font-semibold tracking-tight tabular-nums text-ink sm:text-3xl">{n.valor}</p>
+            <p className="font-display text-2xl font-semibold tracking-tight tabular-nums text-ink sm:text-3xl">
+              {n.valor}
+            </p>
             <p className="mt-0.5 text-apoio text-ink-mute">{n.rotulo}</p>
             {v && v.sentido !== "novo" ? (
-              <p className={`mt-1 text-rotulo font-medium tabular-nums ${bom ? "text-success" : ruim ? "text-danger" : "text-ink-mute"}`}>
+              <p
+                className={`mt-1 text-rotulo font-medium tabular-nums ${bom ? "text-success" : ruim ? "text-danger" : "text-ink-mute"}`}
+              >
                 {v.texto.replace(` vs. ${referencia}`, "")}
               </p>
             ) : null}
@@ -120,20 +133,26 @@ export function OQueFazer({ itens, titulo = "O que fazer" }: { itens: Recomendac
   if (itens.length === 0) return null;
   return (
     <section>
-      <h2 className="font-display text-lg font-semibold tracking-tight text-ink">{titulo}</h2>
-      <ul className="mt-3 divide-y divide-line overflow-hidden rounded-2xl border border-line bg-panel">
+      <RotuloDaSecao as="h2">{titulo}</RotuloDaSecao>
+      <ul className="mt-3.5 divide-y divide-line overflow-hidden rounded-2xl border border-line bg-panel">
         {itens.map((r) => (
           <li key={r.chave} className="flex items-center gap-4 px-5 py-3.5">
             <p className="flex-1 text-corpo text-ink">
               {r.texto}
               {r.daIa ? (
-                <span className="ml-2 align-middle text-rotulo text-ink-mute" title="Leitura da IA sobre os números do período">
+                <span
+                  className="ml-2 align-middle text-rotulo text-ink-mute"
+                  title="Leitura da IA sobre os números do período"
+                >
                   IA
                 </span>
               ) : null}
             </p>
             {r.acao ? (
-              <Link href={r.acao.href} className="focus-ring shrink-0 rounded text-corpo font-medium text-accent hover:underline">
+              <Link
+                href={r.acao.href}
+                className="focus-ring shrink-0 rounded text-corpo font-medium text-accent hover:underline"
+              >
                 {r.acao.rotulo}
               </Link>
             ) : null}
@@ -145,7 +164,15 @@ export function OQueFazer({ itens, titulo = "O que fazer" }: { itens: Recomendac
 }
 
 /** Saldo do combinado do mês e até quando ele dura no ritmo atual. */
-export function Verba({ saldoCentavos, acabaEm, consumidoPorCento }: { saldoCentavos: number; acabaEm: string | null; consumidoPorCento: number | null }) {
+export function Verba({
+  saldoCentavos,
+  acabaEm,
+  consumidoPorCento,
+}: {
+  saldoCentavos: number;
+  acabaEm: string | null;
+  consumidoPorCento: number | null;
+}) {
   return (
     <Link
       href="/anuncios/verba"
@@ -153,11 +180,17 @@ export function Verba({ saldoCentavos, acabaEm, consumidoPorCento }: { saldoCent
     >
       <div>
         <p className="text-apoio text-ink-mute">Verba do mês</p>
-        <p className="font-display text-2xl font-semibold tracking-tight tabular-nums text-ink">{reais(Math.max(saldoCentavos, 0))}</p>
+        <p className="font-display text-2xl font-semibold tracking-tight tabular-nums text-ink">
+          {reais(Math.max(saldoCentavos, 0))}
+        </p>
       </div>
       <div className="text-right">
-        <p className="text-corpo text-ink">{acabaEm ? `Dura até ${formataDia(acabaEm.slice(0, 10))}` : "Sem projeção ainda"}</p>
-        {consumidoPorCento !== null ? <p className="text-apoio tabular-nums text-ink-mute">{consumidoPorCento}% usado</p> : null}
+        <p className="text-corpo text-ink">
+          {acabaEm ? `Dura até ${formataDia(acabaEm.slice(0, 10))}` : "Sem projeção ainda"}
+        </p>
+        {consumidoPorCento !== null ? (
+          <p className="text-apoio tabular-nums text-ink-mute">{consumidoPorCento}% usado</p>
+        ) : null}
       </div>
     </Link>
   );

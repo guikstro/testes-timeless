@@ -1,7 +1,15 @@
 import type { NotificationEvent } from "../notifications/notification-event";
 
 /** Os avisos que cada pessoa escolhe receber. */
-export const TIPOS_DE_AVISO = ["contato_novo", "esperando", "reuniao", "venda_provavel", "venda", "whatsapp_caiu"] as const;
+export const TIPOS_DE_AVISO = [
+  "contato_novo",
+  "esperando",
+  "retorno",
+  "reuniao",
+  "venda_provavel",
+  "venda",
+  "whatsapp_caiu",
+] as const;
 export type TipoDeAviso = (typeof TIPOS_DE_AVISO)[number];
 
 export const ESPERAS_EM_MINUTOS = [15, 30, 60] as const;
@@ -80,6 +88,7 @@ export function deOndeVeio(contato: ContatoDoAviso): string | null {
 const TITULOS: Record<TipoDeAviso, string> = {
   contato_novo: "novo contato",
   esperando: "contato esperando resposta",
+  retorno: "hora de retomar o contato",
   reuniao: "reunião marcada",
   venda_provavel: "a IA viu uma venda para confirmar",
   venda: "venda confirmada",
@@ -97,6 +106,8 @@ export function textoDoAviso(entrada: {
   minutosEsperando?: number;
   ultimaMensagem?: string | null;
   linkDoPainel?: string | null;
+  /** No lembrete de retorno: o que a equipe combinou fazer. */
+  proximaAcao?: string | null;
 }): { assunto: string; texto: string } {
   const { tipo, cliente, contato } = entrada;
   const titulo = TITULOS[tipo];
@@ -113,8 +124,11 @@ export function textoDoAviso(entrada: {
   const linhas = [`Timeless | ${cliente}: ${titulo}`, `${nome}, ${telefoneLegivel(contato.telefone)}`];
   const origem = deOndeVeio(contato);
   if (origem) linhas.push(`De onde veio: ${origem}${contato.termo ? `, pesquisou "${contato.termo}"` : ""}`);
-  if (tipo === "esperando" && entrada.minutosEsperando) linhas.push(`Sem resposta há ${entrada.minutosEsperando} minutos`);
-  if (entrada.ultimaMensagem) linhas.push(`Mensagem: "${entrada.ultimaMensagem.replace(/\s+/g, " ").trim().slice(0, 160)}"`);
+  if (tipo === "esperando" && entrada.minutosEsperando)
+    linhas.push(`Sem resposta há ${entrada.minutosEsperando} minutos`);
+  if (tipo === "retorno" && entrada.proximaAcao) linhas.push(`Combinado: ${entrada.proximaAcao.trim().slice(0, 160)}`);
+  if (entrada.ultimaMensagem)
+    linhas.push(`Mensagem: "${entrada.ultimaMensagem.replace(/\s+/g, " ").trim().slice(0, 160)}"`);
   if (contato.linkNoPainel) linhas.push(`Abrir: ${contato.linkNoPainel}`);
   return { assunto: `${cliente}: ${titulo}, ${nome}`, texto: linhas.join("\n") };
 }

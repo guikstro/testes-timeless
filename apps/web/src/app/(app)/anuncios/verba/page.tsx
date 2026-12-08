@@ -11,6 +11,8 @@ import { HistoricoDeVerbas } from "./historico-de-verbas";
 import { Procedencia } from "./procedencia";
 import { SaldoDasContas } from "./saldo-das-contas";
 import { ParaOndeFoi } from "./para-onde-foi";
+import { SimuladorDeVerba } from "./simulador";
+import type { BaseDoSimulador } from "@/lib/simulador-de-verba";
 import { Anuncios, Recargas, SaudeDaConta, SituacaoDaVerba, Verba } from "./tipos";
 import { buscaCampanhas, comparacaoDoDetalhe, montaLinhas } from "../dados-por-resultado";
 import { conexaoDoWhatsApp } from "@/lib/conexao-do-whatsapp";
@@ -64,13 +66,16 @@ export default async function VerbaPage({ searchParams }: { searchParams: Promis
     metaEmUso ? apiFetch<SaudeDaConta | null>("/integrations/meta/saude") : Promise.resolve(null),
     // Opcionais: sem eles a tela continua, só sem o saldo do Google e sem a lista por campanha.
     apiFetch<Recargas>("/verbas/recargas").catch(() => null),
-    buscaCampanhas({ periodo, comparacao: comparacaoDoDetalhe(periodo, null), foco: organization.foco }).catch(() => null),
+    buscaCampanhas({ periodo, comparacao: comparacaoDoDetalhe(periodo, null), foco: organization.foco }).catch(
+      () => null,
+    ),
     conexaoDoWhatsApp(),
     vocabularioAtual(),
   ]);
   const medido =
     busca !== null &&
-    medicaoDeLeads({ conexao, ate: periodo.ate, leads: busca.dados.totais.leads + busca.dados.semCampanha.atual }) === "medido";
+    medicaoDeLeads({ conexao, ate: periodo.ate, leads: busca.dados.totais.leads + busca.dados.semCampanha.atual }) ===
+      "medido";
   const linhas = busca ? montaLinhas(busca, { medido, foco: organization.foco, vocabulario }) : [];
 
   /*
@@ -83,7 +88,9 @@ export default async function VerbaPage({ searchParams }: { searchParams: Promis
   const hoje = hojeEmBrasilia();
   // O ritmo de gasto só faz sentido no período que inclui hoje.
   const diasDecorridos =
-    hoje >= periodo.de && hoje <= periodo.ate ? Math.round((Date.parse(hoje) - Date.parse(periodo.de)) / 86_400_000) + 1 : null;
+    hoje >= periodo.de && hoje <= periodo.ate
+      ? Math.round((Date.parse(hoje) - Date.parse(periodo.de)) / 86_400_000) + 1
+      : null;
 
   return (
     <div className="w-full max-w-7xl space-y-6">
@@ -122,6 +129,8 @@ export default async function VerbaPage({ searchParams }: { searchParams: Promis
       <PainelDaVerba situacao={situacao} gastoDeHoje={gastoDeHoje(dados, hoje)} />
 
       <ParaOndeFoi linhas={linhas} />
+
+      <SimuladorDeVerba base={baseDoSimulador(dados, linhas)} rotuloDoPeriodo={global.rotulo.toLowerCase()} />
 
       <ExtratoDiario dias={dados.porDia} />
 
@@ -179,6 +188,23 @@ function resumoEmUmaLinha(dados: Anuncios, linhas: LinhaDeCampanha[], vocabulari
   const porLead = formatCentsAsBRL(Math.round(gastoCentavos / leads));
   const venda = vendas > 0 ? `, ${vendas} ${vendas === 1 ? "virou cliente" : "viraram clientes"}` : "";
   return `${formatCentsAsBRL(gastoCentavos)} investidos, ${leads} ${leads === 1 ? "conversa" : "conversas"} a ${porLead} cada${venda}.`;
+}
+
+/**
+ * A base do simulador: o mesmo critério do resumo, vale a fonte que enxerga mais.
+ */
+function baseDoSimulador(dados: Anuncios, linhas: LinhaDeCampanha[]): BaseDoSimulador {
+  const porCampanha = linhas.reduce((s, l) => s + l.gastoCentavos, 0);
+  const { gastoCentavos, leads, vendas, receitaCentavos } = dados.totais;
+  if (porCampanha > gastoCentavos) {
+    return {
+      gastoCentavos: porCampanha,
+      conversas: linhas.reduce((s, l) => s + l.numeros.leads, 0),
+      vendas: linhas.reduce((s, l) => s + l.numeros.vendas, 0),
+      receitaCentavos,
+    };
+  }
+  return { gastoCentavos, conversas: leads, vendas, receitaCentavos };
 }
 
 /**

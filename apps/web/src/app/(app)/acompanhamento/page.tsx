@@ -1,3 +1,4 @@
+import { RotuloDaSecao } from "@/components/ui/rotulo-da-secao";
 import { apiFetch } from "@/lib/api-client";
 import { formatCentsAsBRL } from "@/lib/currency";
 import type { Metricas } from "@/lib/metricas";
@@ -9,6 +10,8 @@ import { SeletorDePeriodo } from "@/components/seletor-de-periodo";
 import { periodoGlobal } from "@/lib/periodo-global";
 import { periodoNaFrase } from "@/lib/periodo-global-calculo";
 import { AcoesDoRegistro, NovoRegistro } from "./registro-da-equipe";
+import { CardDoMes } from "./card-do-mes";
+import { mesDoCard } from "@/lib/card-do-mes";
 import {
   diaDaSemana,
   diaEMes,
@@ -110,9 +113,9 @@ export default async function AcompanhamentoPage({
       </p>
 
       {aguardando.length ? (
-        <div className="rounded-2xl border border-warning-line/70 bg-warning-soft p-5">
-          <p className="text-corpo font-semibold text-warning">Aguardando você</p>
-          <ul className="mt-2 flex flex-col gap-2">
+        <div className="rounded-2xl border border-line bg-panel p-5">
+          <RotuloDaSecao tom="warning">Aguardando você</RotuloDaSecao>
+          <ul className="mt-3 flex flex-col gap-2">
             {aguardando.map((r) => (
               <li key={r.id} className="text-corpo text-ink">
                 <span className="font-medium">{r.titulo ?? ROTULO_DA_TRILHA[r.trilha]}</span>
@@ -199,6 +202,8 @@ export default async function AcompanhamentoPage({
           ) : null}
         </Card>
       </div>
+
+      <CardDoMes anterior={mesDoCard(null, hoje)} corrente={mesDoCard(hoje.slice(0, 7), hoje)} />
     </div>
   );
 }

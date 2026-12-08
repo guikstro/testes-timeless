@@ -483,6 +483,8 @@ describe("Isolamento entre organizações (e2e)", () => {
       "POST /api/publico/whatsapp/:token/codigo": "código de conexão pelo mesmo token aleatório do link",
       // Rotas da Fase 6: cada serviço busca o registro com o id E o organizationId
       // da sessão antes de agir, e responde 404 quando é de outra organização.
+      "POST /api/leads/:id/retorno":
+        "lead buscado com id e organizationId da sessão antes do lembrete (leads.service marcaRetorno)",
       "POST /api/leads/:id/leitura":
         "lead buscado com id e organizationId da sessão (leitura-das-conversas.service leUma)",
       "POST /api/avisos/:id/teste": "destinatário buscado com id e organizationId da sessão (avisos.service testa)",

@@ -1,3 +1,4 @@
+import type { EtapaDoLugar } from "./cidades";
 import Link from "next/link";
 import type { Vocabulario } from "@/lib/vocabulario";
 
@@ -26,8 +27,17 @@ export interface FunilPorLink {
   repetidos: number;
   links: FunilDoLink[];
   /** Cidades e estados de todos os links; ausentes na API anterior. */
-  locais?: { nome: string; total: number }[];
-  estados?: { uf: string; total: number }[];
+  locais?: {
+    nome: string;
+    total: number;
+    cliques?: number;
+    conversas?: number;
+    qualificados?: number;
+    reunioes?: number;
+    contratos?: number;
+    etapa?: EtapaDoLugar;
+  }[];
+  estados?: { uf: string; total: number; etapa?: EtapaDoLugar }[];
   semLocal?: number;
 }
 

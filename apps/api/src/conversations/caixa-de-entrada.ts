@@ -38,6 +38,8 @@ export interface LinhaDaCaixa {
   ultimaEm: Date | null;
   fotoUrl: string | null;
   fotoEm: Date | null;
+  /** O dia marcado para retomar o contato. */
+  proximaAcaoEm: Date | null;
   origem: string;
   /** Do clique rastreado: diz de onde a pessoa veio sem abrir a ficha. */
   gclid: string | null;
@@ -127,9 +129,7 @@ export async function buscaCaixaDeEntrada(
     de escrever e empurra para o fim quem foi esquecido.
   */
   const ordem =
-    filtro === "awaiting"
-      ? Prisma.sql`ORDER BY p.espera_desde ASC`
-      : Prisma.sql`ORDER BY c.last_message_at DESC`;
+    filtro === "awaiting" ? Prisma.sql`ORDER BY p.espera_desde ASC` : Prisma.sql`ORDER BY c.last_message_at DESC`;
 
   return prisma.$queryRaw<LinhaDaCaixa[]>(Prisma.sql`
     WITH conversa AS (
@@ -144,6 +144,7 @@ export async function buscaCaixaDeEntrada(
              l.fora_das_metricas,
              l.foto_url,
              l.foto_em,
+             l.proxima_acao_em,
              l.origem
       FROM conversations c
       JOIN leads l ON l.id = c.lead_id
@@ -191,6 +192,7 @@ export async function buscaCaixaDeEntrada(
            u.timestamp                    AS "ultimaEm",
            c.foto_url                     AS "fotoUrl",
            c.foto_em                      AS "fotoEm",
+           c.proxima_acao_em              AS "proximaAcaoEm",
            c.origem::text                 AS "origem",
            tc.gclid                       AS "gclid",
            tc.fbclid                      AS "fbclid",

@@ -45,3 +45,28 @@ export async function responderRapido(leadId: string, texto: string): Promise<{ 
   revalidatePath("/vendas");
   revalidatePath(`/vendas/contato/${leadId}`);
 }
+
+export type PrazoDoRetorno = "amanha" | "dois-dias" | "semana" | "limpar";
+
+/**
+ * Marca quando retomar o contato. A API escolhe a hora: o início do
+ * expediente do dia, pulando os dias sem atendimento. Nenhuma mensagem sai
+ * sozinha; quem recebe o aviso é a equipe.
+ */
+export async function marcarRetorno(
+  leadId: string,
+  prazo: PrazoDoRetorno,
+): Promise<{ error: string } | { proximaAcao: string | null; proximaAcaoEm: string | null }> {
+  try {
+    const resposta = await apiFetch<{ proximaAcao: string | null; proximaAcaoEm: string | null }>(
+      rota`/leads/${leadId}/retorno`,
+      { method: "POST", body: JSON.stringify({ prazo }) },
+    );
+    revalidatePath("/vendas");
+    revalidatePath(`/vendas/contato/${leadId}`);
+    return resposta;
+  } catch (error) {
+    if (error instanceof ApiRequestError) return { error: error.body.message };
+    return { error: "Não foi possível marcar o retorno." };
+  }
+}

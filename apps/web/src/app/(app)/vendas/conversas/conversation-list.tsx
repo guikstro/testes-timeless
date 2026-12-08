@@ -5,6 +5,7 @@ import { useNomeDaEtapa } from "@/components/vocabulario-contexto";
 import { ATRASO_SEGUNDOS, FiltroDaCaixa, ItemDaCaixa, nomeDoLead, TEMPERATURA_VISUAL } from "@/lib/conversas/tipos";
 import { AvatarDoContato } from "@/components/contato/avatar-do-contato";
 import { tempoRelativo } from "@/lib/relative-time";
+import { situacaoDaProximaAcao } from "@/lib/leads/acompanhamento";
 import { GrupoDePilulas } from "@/components/ui/pill-group";
 import { LinhaDeConversaEsqueleto } from "@/components/ui/skeleton";
 
@@ -14,7 +15,11 @@ const FILTROS: { valor: FiltroDaCaixa; rotulo: string; explicacao: string }[] = 
   // A especificação pedia "Aguardando", mas pela definição de não lida os dois
   // filtros seriam a mesma coisa: toda não lida está aguardando. Aqui este
   // significa "espera há mais de trinta minutos", que é o ponto vermelho.
-  { valor: "awaiting", rotulo: "Atrasadas", explicacao: "Sem resposta há mais de trinta minutos, com a espera começada no período escolhido" },
+  {
+    valor: "awaiting",
+    rotulo: "Atrasadas",
+    explicacao: "Sem resposta há mais de trinta minutos, com a espera começada no período escolhido",
+  },
 ];
 
 /**
@@ -34,6 +39,17 @@ function estado(item: ItemDaCaixa): { texto: string | null; cor: string; descric
   }
   if (item.awaitingReply) return { texto: null, cor: "", descricao: "Aguardando resposta" };
   return { texto: null, cor: "", descricao: "Em dia" };
+}
+
+/** Só o retorno de hoje ou atrasado aparece na lista; o futuro fica na ficha. */
+function retornoDoItem(item: ItemDaCaixa): "hoje" | "atrasada" | null {
+  if (item.lead.disqualifiedAt) return null;
+  const situacao = situacaoDaProximaAcao(item.proximaAcaoEm ?? null, hojeEmBrasilia());
+  return situacao === "futura" ? null : situacao;
+}
+
+function hojeEmBrasilia(): string {
+  return new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
 }
 
 /** "40 min", "2 h", "3 d": quanto tempo a pessoa está esperando. */
@@ -122,6 +138,7 @@ export function ConversationList({
           <ul>
             {itens.map((item) => {
               const marca = estado(item);
+              const retorno = retornoDoItem(item);
               const ativo = item.lead.id === selecionado;
               const naoLida = item.unreadCount > 0;
 
@@ -154,7 +171,9 @@ export function ConversationList({
                             {marca.texto}
                           </span>
                         ) : item.lastMessage ? (
-                          <span className={`shrink-0 text-rotulo ${naoLida ? "font-medium text-accent" : "text-ink-mute"}`}>
+                          <span
+                            className={`shrink-0 text-rotulo ${naoLida ? "font-medium text-accent" : "text-ink-mute"}`}
+                          >
                             {tempoRelativo(item.lastMessage.timestamp)}
                           </span>
                         ) : null}
@@ -163,10 +182,27 @@ export function ConversationList({
                       <span className="mt-0.5 flex items-center gap-1.5 text-rotulo text-ink-mute">
                         <span className="min-w-0 truncate">{item.origem ?? "Origem não identificada"}</span>
                         <span aria-hidden>·</span>
-                        <span className="shrink-0">{item.lead.disqualifiedAt ? "Perdido" : nomeDaEtapa(item.lead.status)}</span>
+                        <span className="shrink-0">
+                          {item.lead.disqualifiedAt ? "Perdido" : nomeDaEtapa(item.lead.status)}
+                        </span>
+                        {retorno ? (
+                          <>
+                            <span aria-hidden>·</span>
+                            <span
+                              className={`shrink-0 font-medium ${retorno === "atrasada" ? "text-danger" : "text-warning"}`}
+                            >
+                              {retorno === "atrasada" ? "Retorno atrasado" : "Retomar hoje"}
+                            </span>
+                          </>
+                        ) : null}
                         {item.ia?.temperatura ? (
-                          <span className={`ml-auto inline-flex shrink-0 items-center gap-1 font-medium ${TEMPERATURA_VISUAL[item.ia.temperatura].texto}`}>
-                            <span className={`h-1.5 w-1.5 rounded-full ${TEMPERATURA_VISUAL[item.ia.temperatura].ponto}`} aria-hidden />
+                          <span
+                            className={`ml-auto inline-flex shrink-0 items-center gap-1 font-medium ${TEMPERATURA_VISUAL[item.ia.temperatura].texto}`}
+                          >
+                            <span
+                              className={`h-1.5 w-1.5 rounded-full ${TEMPERATURA_VISUAL[item.ia.temperatura].ponto}`}
+                              aria-hidden
+                            />
                             {TEMPERATURA_VISUAL[item.ia.temperatura].rotulo}
                           </span>
                         ) : null}

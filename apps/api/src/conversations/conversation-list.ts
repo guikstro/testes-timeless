@@ -30,6 +30,8 @@ export interface ItemDaLista {
   awaitingReply: boolean;
   /** Há quantos segundos o lead espera. Null quando não há ninguém esperando. */
   esperandoHaSegundos: number | null;
+  /** O dia marcado para retomar o contato, quando há. */
+  proximaAcaoEm: string | null;
 }
 
 /**
@@ -53,7 +55,9 @@ function previa(direcao: string | null, tipo: string | null, texto: string | nul
 }
 
 /** "Google · Campanha", "Meta", "Instagram", "Direto" ou null quando não se sabe. */
-export function origemCurta(linha: Pick<LinhaDaCaixa, "gclid" | "fbclid" | "utmSource" | "utmCampaign" | "origem">): string | null {
+export function origemCurta(
+  linha: Pick<LinhaDaCaixa, "gclid" | "fbclid" | "utmSource" | "utmCampaign" | "origem">,
+): string | null {
   const campanha = linha.utmCampaign?.replace(/^\[TMLS\]\s*/, "").trim() || null;
   const fonte = linha.gclid
     ? "Google"
@@ -89,7 +93,11 @@ export function montaItem(linha: LinhaDaCaixa, agora: Date): ItemDaLista {
     },
     origem: origemCurta(linha),
     ia: linha.iaResumo
-      ? { resumo: linha.iaResumo, temperatura: linha.iaTemperatura ?? null, vendaProvavel: Boolean(linha.iaVendaProvavel) }
+      ? {
+          resumo: linha.iaResumo,
+          temperatura: linha.iaTemperatura ?? null,
+          vendaProvavel: Boolean(linha.iaVendaProvavel),
+        }
       : null,
     lastMessage: linha.ultimaDirecao
       ? {
@@ -105,5 +113,6 @@ export function montaItem(linha: LinhaDaCaixa, agora: Date): ItemDaLista {
     esperandoHaSegundos: linha.esperaDesde
       ? Math.max(0, Math.round((agora.getTime() - linha.esperaDesde.getTime()) / 1000))
       : null,
+    proximaAcaoEm: linha.proximaAcaoEm?.toISOString() ?? null,
   };
 }
