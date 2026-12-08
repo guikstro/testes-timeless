@@ -32,25 +32,33 @@ const TELAS = [
   "/dashboard",
   // Com os recortes, que chegam pela URL e vão conferidos para a API.
   "/dashboard?aba=funil&campanha=nenhuma&responsavel=eu",
-  "/leads",
-  "/campanhas",
-  "/verba",
+  // As cinco áreas da Fase 2 em diante. Os endereços antigos (/leads,
+  // /campanhas, /settings...) só redirecionam para estes.
+  "/vendas",
+  "/vendas/conversas",
+  "/vendas/lista",
+  "/vendas/confirmadas",
+  "/vendas/a-confirmar",
+  "/anuncios",
+  "/anuncios/verba",
   // Com período, porque é onde o extrato diário e a identificação são montados.
-  "/verba?de=2026-09-01&ate=2026-09-30",
-  "/conversas",
+  "/anuncios/verba?de=2026-09-01&ate=2026-09-30",
+  "/anuncios/links",
+  "/acompanhamento",
   "/relatorio",
   // Com parâmetro também: é por ali que a janela de período é lida, e foi
   // exatamente essa leitura que quebrou.
   "/relatorio?days=7",
-  "/links",
-  "/settings",
-  "/settings?aba=seguranca",
-  "/settings?aba=auditoria",
-  "/notifications",
-  "/integrations",
-  "/integrations/google",
-  "/integrations/meta",
-  "/integrations/whatsapp",
+  "/ajustes",
+  "/ajustes?aba=perfil",
+  "/ajustes?aba=seguranca",
+  "/ajustes?aba=auditoria",
+  "/ajustes?aba=aparencia",
+  "/ajustes/notificacoes",
+  "/ajustes/conexoes",
+  "/ajustes/conexoes/google",
+  "/ajustes/conexoes/meta",
+  "/ajustes/conexoes/whatsapp",
 ];
 
 /** Telas públicas: sem sessão, e por isso conferidas à parte. */
