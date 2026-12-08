@@ -40,7 +40,7 @@ export function CabecalhoDaArea({
           {sobre ? <p className="text-apoio font-medium text-ink-mute">{sobre}</p> : null}
           <h1 className="mt-1 font-display text-2xl font-semibold tracking-tight text-ink">{titulo}</h1>
         </div>
-        {acoes ? <div className="flex min-w-0 flex-wrap items-center gap-2">{acoes}</div> : null}
+        {acoes ? <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">{acoes}</div> : null}
       </div>
       {frase ? <div className="mt-4">{frase}</div> : null}
     </header>

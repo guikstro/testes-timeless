@@ -83,11 +83,11 @@ Tinta (texto e ícone), fundo suave e borda, com um valor por tema.
 | Papel | Token | Claro | Escuro |
 |---|---|---|---|
 | Erro, tinta | `danger` | `#DC2626` | `#F87171` |
-| Erro, fundo | `danger-soft` | `#FEF2F2` | `#28100F` |
-| Erro, borda | `danger-line` | `#FCA5A5` | `#541919` |
-| Atenção, tinta | `warning` | `#78350F` | `#FEF3C7` |
-| Atenção, fundo | `warning-soft` | `#FFFBEB` | `#28160D` |
-| Atenção, borda | `warning-line` | `#FCD34D` | `#502811` |
+| Erro, fundo | `danger-soft` | `#FEF2F2` | `#1D1E21` |
+| Erro, borda | `danger-line` | `#FCA5A5` | `#3A3C41` |
+| Atenção, tinta | `warning` | `#B45309` | `#FBBF24` |
+| Atenção, fundo | `warning-soft` | `#F6F6F4` | `#1D1E21` |
+| Atenção, borda | `warning-line` | `#E1E1DC` | `#3A3C41` |
 | Sucesso, tinta | `success` | `#047857` | `#34D399` |
 | Sucesso, fundo | `success-soft` | `#ECFDF5` | `#0D1E19` |
 | Sucesso, borda | `success-line` | `#A7F3D0` | `#064E3B` |
@@ -99,7 +99,10 @@ Tinta (texto e ícone), fundo suave e borda, com um valor por tema.
 | Trabalho "levar ao WhatsApp", tinta | `trabalho-conversa` | `#0E7490` | `#67E8F9` |
 | Trabalho "levar ao WhatsApp", fundo | `trabalho-conversa-soft` | `#ECFEFF` | `#083344` |
 | Trabalho "trazer à loja", tinta | `trabalho-loja` | `#B45309` | `#FBBF24` |
-| Trabalho "trazer à loja", fundo | `trabalho-loja-soft` | `#FFF7ED` | `#341E08` |
+| Trabalho "trazer à loja", fundo | `trabalho-loja-soft` | `#FFF7ED` | `#1D1E21` |
+
+Fundos de atenção e de erro são neutros: a ênfase vem da tinta e do ícone,
+nunca de uma caixa pintada de marrom ou vinho.
 
 **Exceção:** pontos sólidos de status (bolinha de 6 a 8px) usam
 `bg-emerald-500`, `bg-amber-500` e `bg-red-500`, que funcionam nos dois temas.

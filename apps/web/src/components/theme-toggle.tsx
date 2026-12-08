@@ -28,8 +28,11 @@ export const TEMA_DA_CONTA = { light: "claro", dark: "escuro", system: "sistema"
 export function ThemeToggle({
   className = "",
   aoEscolher,
+  comRotulo = false,
 }: {
   className?: string;
+  /** O nome ao lado do ícone, onde há espaço (Seu perfil). Três ícones sem nome não diziam o que eram. */
+  comRotulo?: boolean;
   /** Chamado só quando a pessoa clica, para salvar na conta. */
   aoEscolher?: (tema: (typeof TEMA_DA_CONTA)[Theme]) => void;
 }) {
@@ -86,11 +89,12 @@ export function ThemeToggle({
               setTheme(option.value);
               aoEscolher?.(TEMA_DA_CONTA[option.value]);
             }}
-            className={`focus-ring flex h-7 w-7 items-center justify-center rounded-full transition-all duration-200 ease-soft active:scale-90 ${
+            className={`focus-ring flex h-7 items-center justify-center gap-1.5 rounded-full transition-all ${comRotulo ? "px-3 text-apoio font-medium" : "w-7"} duration-200 ease-soft active:scale-90 ${
               active ? "bg-ink text-canvas shadow-subtle" : "text-ink-mute hover:bg-ink/5 hover:text-ink"
             }`}
           >
             {option.icon}
+            {comRotulo ? option.label : null}
           </button>
         );
       })}

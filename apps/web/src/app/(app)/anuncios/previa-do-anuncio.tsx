@@ -8,7 +8,10 @@ const NOME: Record<string, string> = { META: "Meta Ads", GOOGLE: "Google Ads", T
 export function NomeDoCanal({ plataforma }: { plataforma: string }) {
   return (
     <span className="inline-flex items-center gap-2 text-corpo text-ink-soft">
-      <span className="[&_svg]:h-[18px] [&_svg]:w-[18px]" style={plataforma === "META" ? { color: COR_DA_MARCA.meta } : undefined}>
+      <span
+        className="[&_svg]:h-[18px] [&_svg]:w-[18px]"
+        style={plataforma === "META" ? { color: COR_DA_MARCA.meta } : undefined}
+      >
         {plataforma === "META" ? <LogoMeta /> : plataforma === "GOOGLE" ? <LogoGoogleAds /> : null}
       </span>
       {NOME[plataforma] ?? plataforma}
@@ -48,15 +51,19 @@ export function Previa({
     );
   }
 
+  // Sem capa, só o ícone da rede, centrado: a caixa com o nome do canal em texto parecia imagem quebrada.
   return (
     <span
-      className={`flex aspect-[4/3] flex-col justify-between rounded-lg border border-line bg-panel-soft p-2 ${className}`}
+      className={`flex aspect-[4/3] items-center justify-center rounded-lg border border-line bg-panel-soft ${className}`}
+      title={formato}
       aria-hidden
     >
-      <span className="[&_svg]:h-4 [&_svg]:w-4" style={linha.plataforma === "META" ? { color: COR_DA_MARCA.meta } : undefined}>
+      <span
+        className="[&_svg]:h-6 [&_svg]:w-6"
+        style={linha.plataforma === "META" ? { color: COR_DA_MARCA.meta } : undefined}
+      >
         {linha.plataforma === "META" ? <LogoMeta /> : linha.plataforma === "GOOGLE" ? <LogoGoogleAds /> : null}
       </span>
-      <span className="line-clamp-2 text-rotulo leading-tight text-ink-mute">{formato}</span>
     </span>
   );
 }

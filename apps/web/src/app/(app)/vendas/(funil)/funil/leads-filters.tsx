@@ -101,7 +101,7 @@ export function LeadsFilters({ total, pessoas = [] }: { total: number; pessoas?:
           aria-pressed={soAguardando}
           className={`focus-ring inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-corpo transition-all duration-200 ease-soft active:scale-95 ${
             soAguardando
-              ? "bg-amber-500/15 text-warning ring-1 ring-inset ring-amber-500/30"
+              ? "bg-warning-soft text-warning ring-1 ring-inset ring-warning-line"
               : "border border-line bg-panel text-ink-soft hover:border-ink/20 hover:text-ink"
           }`}
         >

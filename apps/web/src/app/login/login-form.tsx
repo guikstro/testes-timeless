@@ -196,15 +196,18 @@ export function LoginForm({ marca = null }: { marca?: MarcaPublica | null }) {
             por mais bem espaçada que estivesse.
           */}
           <h1 className="font-display text-[clamp(2.6rem,7vw,3.9rem)] font-extrabold uppercase leading-[0.92] tracking-[-0.03em] text-ink">
-            Bem-vindo
-            <br />
-            de volta{nome ? "," : ""}
+            {/* "De volta" só para quem já entrou neste navegador; para quem chega pela primeira vez, só "Entrar". */}
             {nome ? (
               <>
+                Bem-vindo
+                <br />
+                de volta,
                 <br />
                 <span className="text-accent">{nome}</span>
               </>
-            ) : null}
+            ) : (
+              "Entrar"
+            )}
           </h1>
 
           {nome ? (
@@ -259,10 +262,7 @@ export function LoginForm({ marca = null }: { marca?: MarcaPublica | null }) {
             */
             <form onSubmit={confirmarCodigo} className="animate-rise-in mt-10 flex flex-col gap-7">
               <div>
-                <label
-                  htmlFor="login-codigo"
-                  className="mb-1.5 block text-apoio font-medium text-ink-mute"
-                >
+                <label htmlFor="login-codigo" className="mb-1.5 block text-apoio font-medium text-ink-mute">
                   Código de verificação
                 </label>
                 <input
@@ -325,109 +325,118 @@ export function LoginForm({ marca = null }: { marca?: MarcaPublica | null }) {
               </button>
             </form>
           ) : (
-          <form onSubmit={handleSubmit} className="mt-10 flex flex-col gap-7">
-            <div className="relative">
-              <label htmlFor="login-email" className="mb-1.5 block text-apoio font-medium text-ink-mute">
-                E-mail
-              </label>
-              <input
-                id="login-email"
-                type="email"
-                autoComplete="email"
-                required
-                placeholder="voce@empresa.com"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                className={field}
-              />
-            </div>
-
-            <div className="relative">
-              <label htmlFor="login-password" className="mb-1.5 block text-apoio font-medium text-ink-mute">
-                Senha
-              </label>
+            <form onSubmit={handleSubmit} className="mt-10 flex flex-col gap-7">
               <div className="relative">
+                <label htmlFor="login-email" className="mb-1.5 block text-apoio font-medium text-ink-mute">
+                  E-mail
+                </label>
                 <input
-                  id="login-password"
-                  type={revealed ? "text" : "password"}
-                  autoComplete="current-password"
+                  id="login-email"
+                  type="email"
+                  autoComplete="email"
                   required
-                  placeholder="••••••••"
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  className={`${field} pr-11`}
+                  placeholder="voce@empresa.com"
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                  className={field}
                 />
-                <button
-                  type="button"
-                  onClick={() => setRevealed((current) => !current)}
-                  // O rótulo descreve o estado atual, não o que o clique fará —
-                  // sem ele o leitor de tela anuncia apenas "botão".
-                  aria-label={revealed ? "Ocultar senha" : "Mostrar senha"}
-                  aria-pressed={revealed}
-                  className="focus-ring absolute right-0 top-1 flex h-10 w-10 items-center justify-center rounded-full text-ink-mute transition-colors hover:text-ink"
-                >
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" className="h-[18px] w-[18px]" aria-hidden>
-                    {revealed ? (
-                      <>
-                        <path d="M3 3l18 18M10.6 10.6a3 3 0 004.2 4.2" />
-                        <path d="M9.4 5.2A9.5 9.5 0 0112 5c5 0 9 4.5 9 7a12 12 0 01-2.4 3.3M6.2 6.7C3.9 8.2 3 10.4 3 12c0 2.5 4 7 9 7a9.7 9.7 0 003.4-.6" />
-                      </>
-                    ) : (
-                      <>
-                        <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z" />
-                        <circle cx="12" cy="12" r="3" />
-                      </>
-                    )}
-                  </svg>
-                </button>
               </div>
-            </div>
 
-            {/*
+              <div className="relative">
+                <label htmlFor="login-password" className="mb-1.5 block text-apoio font-medium text-ink-mute">
+                  Senha
+                </label>
+                <div className="relative">
+                  <input
+                    id="login-password"
+                    type={revealed ? "text" : "password"}
+                    autoComplete="current-password"
+                    required
+                    placeholder="••••••••"
+                    value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                    className={`${field} pr-11`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setRevealed((current) => !current)}
+                    // O rótulo descreve o estado atual, não o que o clique fará —
+                    // sem ele o leitor de tela anuncia apenas "botão".
+                    aria-label={revealed ? "Ocultar senha" : "Mostrar senha"}
+                    aria-pressed={revealed}
+                    className="focus-ring absolute right-0 top-1 flex h-10 w-10 items-center justify-center rounded-full text-ink-mute transition-colors hover:text-ink"
+                  >
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth={1.7}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      className="h-[18px] w-[18px]"
+                      aria-hidden
+                    >
+                      {revealed ? (
+                        <>
+                          <path d="M3 3l18 18M10.6 10.6a3 3 0 004.2 4.2" />
+                          <path d="M9.4 5.2A9.5 9.5 0 0112 5c5 0 9 4.5 9 7a12 12 0 01-2.4 3.3M6.2 6.7C3.9 8.2 3 10.4 3 12c0 2.5 4 7 9 7a9.7 9.7 0 003.4-.6" />
+                        </>
+                      ) : (
+                        <>
+                          <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z" />
+                          <circle cx="12" cy="12" r="3" />
+                        </>
+                      )}
+                    </svg>
+                  </button>
+                </div>
+              </div>
+
+              {/*
               O caminho de volta fica junto do campo de senha, que é onde a
               pessoa descobre que não lembra dela. Sem este link a recuperação
               existia no servidor e não existia para quem precisa.
             */}
-            <Link
-              href="/esqueci-senha"
-              className="focus-ring -mt-4 self-start rounded text-corpo text-ink-mute underline decoration-line underline-offset-4 transition-colors hover:text-ink"
-            >
-              Esqueci a senha
-            </Link>
+              <Link
+                href="/esqueci-senha"
+                className="focus-ring -mt-4 self-start rounded text-corpo text-ink-mute underline decoration-line underline-offset-4 transition-colors hover:text-ink"
+              >
+                Esqueci a senha
+              </Link>
 
-            {error ? (
-              <p role="alert" className="animate-rise-in border-l-2 border-danger pl-3 text-corpo text-danger">
-                {error}
-              </p>
-            ) : null}
-
-            <button
-              type="submit"
-              disabled={loading}
-              aria-busy={loading || undefined}
-              className="focus-ring group mt-1 inline-flex h-14 items-center justify-center gap-3 rounded-full bg-accent px-7 text-destaque font-semibold text-accent-contrast transition-all duration-200 ease-soft hover:brightness-110 active:scale-[0.99] disabled:pointer-events-none disabled:opacity-60"
-            >
-              <span>{loading ? "Entrando" : "Entrar"}</span>
-              {loading ? (
-                <svg className="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden>
-                  <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="3" className="opacity-30" />
-                  <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
-                </svg>
+              {error ? (
+                <p role="alert" className="animate-rise-in border-l-2 border-danger pl-3 text-corpo text-danger">
+                  {error}
+                </p>
               ) : null}
-            </button>
-          </form>
+
+              <button
+                type="submit"
+                disabled={loading}
+                aria-busy={loading || undefined}
+                className="focus-ring group mt-1 inline-flex h-14 items-center justify-center gap-3 rounded-full bg-accent px-7 text-destaque font-semibold text-accent-contrast transition-all duration-200 ease-soft hover:brightness-110 active:scale-[0.99] disabled:pointer-events-none disabled:opacity-60"
+              >
+                <span>{loading ? "Entrando" : "Entrar"}</span>
+                {loading ? (
+                  <svg className="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden>
+                    <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="3" className="opacity-30" />
+                    <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+                  </svg>
+                ) : null}
+              </button>
+            </form>
           )}
 
           {pedindoCodigo ? null : (
-          <div className="mt-8 flex flex-col gap-3">
-            <p className="text-corpo text-ink-mute">Não tem conta?</p>
-            <Link
-              href="/register"
-              className="focus-ring inline-flex h-14 items-center justify-center rounded-full border border-line px-7 text-destaque font-semibold text-ink transition-colors duration-200 ease-soft hover:border-accent"
-            >
-              Criar conta
-            </Link>
-          </div>
+            <div className="mt-8 flex flex-col gap-3">
+              <p className="text-corpo text-ink-mute">Não tem conta?</p>
+              <Link
+                href="/register"
+                className="focus-ring inline-flex h-14 items-center justify-center rounded-full border border-line px-7 text-destaque font-semibold text-ink transition-colors duration-200 ease-soft hover:border-accent"
+              >
+                Criar conta
+              </Link>
+            </div>
           )}
         </div>
       </main>
@@ -435,8 +444,12 @@ export function LoginForm({ marca = null }: { marca?: MarcaPublica | null }) {
       <footer className="relative z-10 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-rotulo text-ink-mute">
         <span>Do anúncio à venda, cada cliente com a origem provada.</span>
         <span className="flex gap-4">
-          <Link href="/termos" className="underline decoration-line underline-offset-4 hover:text-ink">Termos de uso</Link>
-          <Link href="/privacidade" className="underline decoration-line underline-offset-4 hover:text-ink">Privacidade</Link>
+          <Link href="/termos" className="underline decoration-line underline-offset-4 hover:text-ink">
+            Termos de uso
+          </Link>
+          <Link href="/privacidade" className="underline decoration-line underline-offset-4 hover:text-ink">
+            Privacidade
+          </Link>
         </span>
       </footer>
     </div>

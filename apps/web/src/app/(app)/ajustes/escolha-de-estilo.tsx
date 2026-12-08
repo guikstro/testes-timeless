@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { ESTILOS, Estilo, variaveisDoEstilo } from "@/lib/estilos";
+import { ESTILOS, Estilo, variaveisDaMiniatura, variaveisDoEstilo } from "@/lib/estilos";
 import { updateEstilo } from "./actions";
 
 /**
@@ -57,7 +57,15 @@ export function EscolhaDeEstilo({ atual }: { atual: Estilo }) {
                 ativo ? "border-accent ring-2 ring-accent/30" : "border-line hover:border-ink-mute"
               }`}
             >
-              <Miniatura />
+              {/* Claro e escuro lado a lado: no tema escuro, "papel creme" aparecia marrom. */}
+              <div className="grid grid-cols-2">
+                <div style={variaveisDaMiniatura(e.valor, false) as React.CSSProperties} className="bg-canvas">
+                  <Miniatura modo="Claro" />
+                </div>
+                <div style={variaveisDaMiniatura(e.valor, true) as React.CSSProperties} className="bg-canvas">
+                  <Miniatura modo="Escuro" />
+                </div>
+              </div>
               <div className="border-t border-line bg-panel px-3.5 py-3">
                 <p className="font-display text-corpo font-semibold text-ink">{e.nome}</p>
                 <p className="mt-0.5 text-rotulo text-ink-mute">{e.descricao}</p>
@@ -75,22 +83,34 @@ export function EscolhaDeEstilo({ atual }: { atual: Estilo }) {
   );
 }
 
-/** Um Início em miniatura: o número grande, três valores e um gráfico. */
-function Miniatura() {
+/** Um Início em miniatura: o número grande, dois valores e um gráfico. */
+function Miniatura({ modo }: { modo: string }) {
   return (
-    <div className="space-y-2 p-3.5" aria-hidden>
-      <p className="font-display text-3xl font-semibold leading-none tracking-tight text-ink">28</p>
-      <p className="text-rotulo text-ink-soft">novos clientes em novembro</p>
-      <div className="grid grid-cols-3 gap-1.5 pt-1">
-        {["R$ 1.108", "R$ 74", "37x"].map((v) => (
-          <div key={v} className="rounded-lg border border-line bg-panel px-2 py-1.5">
-            <p className="font-display text-[11px] font-semibold tabular-nums text-ink">{v}</p>
+    <div className="space-y-2 p-3" aria-hidden>
+      <p className="text-[10px] font-medium uppercase tracking-wide text-ink-mute">{modo}</p>
+      <p className="font-display text-2xl font-semibold leading-none tracking-tight text-ink">28</p>
+      <p className="text-rotulo text-ink-soft">clientes</p>
+      <div className="grid grid-cols-2 gap-1.5 pt-1">
+        {["R$ 1.108", "37x"].map((v) => (
+          <div key={v} className="rounded-lg border border-line bg-panel px-1.5 py-1">
+            <p className="font-display text-[10px] font-semibold tabular-nums text-ink">{v}</p>
           </div>
         ))}
       </div>
       <svg viewBox="0 0 120 30" className="h-8 w-full">
-        <path d="M0 24 L15 18 L30 21 L45 12 L60 15 L75 8 L90 11 L105 5 L120 7" fill="none" stroke="rgb(var(--accent))" strokeWidth={1.8} />
-        <path d="M0 26 L15 23 L30 24 L45 19 L60 21 L75 17 L90 19 L105 15 L120 16" fill="none" stroke="rgb(var(--ink-mute))" strokeWidth={1} strokeDasharray="3 3" />
+        <path
+          d="M0 24 L15 18 L30 21 L45 12 L60 15 L75 8 L90 11 L105 5 L120 7"
+          fill="none"
+          stroke="rgb(var(--accent))"
+          strokeWidth={1.8}
+        />
+        <path
+          d="M0 26 L15 23 L30 24 L45 19 L60 21 L75 17 L90 19 L105 15 L120 16"
+          fill="none"
+          stroke="rgb(var(--ink-mute))"
+          strokeWidth={1}
+          strokeDasharray="3 3"
+        />
       </svg>
     </div>
   );

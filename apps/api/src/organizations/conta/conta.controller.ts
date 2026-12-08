@@ -1,5 +1,6 @@
 import { Body, Controller, Delete, Patch, Post, UseGuards } from "@nestjs/common";
-import { IsIn } from "class-validator";
+import { IsIn, IsString, MaxLength, MinLength } from "class-validator";
+import { Transform } from "class-transformer";
 import { JwtAuthGuard } from "../../common/guards/jwt-auth.guard";
 import { CurrentUser } from "../../common/decorators/current-user.decorator";
 import { Requer } from "../../common/permissoes/requer.decorator";
@@ -12,7 +13,15 @@ class SalvaTemaDto {
   tema!: Tema;
 }
 
-/** Foto e tema de quem está logado; qualquer pessoa da conta mexe no que é seu. */
+class SalvaNomeDto {
+  @Transform(({ value }) => (typeof value === "string" ? value.trim().replace(/\s+/g, " ") : value))
+  @IsString()
+  @MinLength(2)
+  @MaxLength(80)
+  nome!: string;
+}
+
+/** Nome, foto e tema de quem está logado; qualquer pessoa da conta mexe no que é seu. */
 @Controller("conta")
 @UseGuards(JwtAuthGuard)
 export class ContaController {
@@ -22,6 +31,12 @@ export class ContaController {
   @Patch("tema")
   salvaTema(@CurrentUser() user: AuthenticatedUser, @Body() dto: SalvaTemaDto) {
     return this.conta.salvaTema(user.userId, dto.tema);
+  }
+
+  @Requer()
+  @Patch("nome")
+  salvaNome(@CurrentUser() user: AuthenticatedUser, @Body() dto: SalvaNomeDto) {
+    return this.conta.salvaNome(user.userId, dto.nome);
   }
 
   @Requer()

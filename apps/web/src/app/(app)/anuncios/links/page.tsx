@@ -43,7 +43,7 @@ interface PaginatedResult<T> {
   total: number;
 }
 
-type Aba = "todos" | Rede | "como-usar";
+type Aba = "todos" | Rede | "sem-rede" | "como-usar";
 
 /**
  * Links, com uma aba por rede.
@@ -68,13 +68,15 @@ export default async function LinksPage({
     vocabularioAtual(),
   ]);
 
-  const validas: Aba[] = ["todos", ...REDES.map((r) => r.chave), "como-usar"];
+  const validas: Aba[] = ["todos", ...REDES.map((r) => r.chave), "sem-rede", "como-usar"];
   const aba: Aba = validas.includes(params.aba as Aba) ? (params.aba as Aba) : items.length ? "todos" : "como-usar";
   const rede = REDES.find((r) => r.chave === aba) ?? null;
   const criando = params.criar === "1" || (aba !== "como-usar" && items.length === 0);
 
-  const daRede = (chave: Rede) => items.filter((item) => redeDe(item.defaultSource, item.defaultMedium) === chave);
-  const visiveis = rede ? daRede(rede.chave) : items;
+  const daRede = (chave: Rede | "sem-rede") =>
+    items.filter((item) => redeDe(item.defaultSource, item.defaultMedium) === chave);
+  const semRede = daRede("sem-rede");
+  const visiveis = rede ? daRede(rede.chave) : aba === "sem-rede" ? semRede : items;
   const hrefDaAba = (chave: Aba) => `/anuncios/links?aba=${chave}`;
   const funilDosVisiveis = funil ? new Map(funil.links.map((l) => [l.id, l])) : null;
 
@@ -93,7 +95,10 @@ export default async function LinksPage({
       />
 
       {funil && items.length > 0 ? (
-        <section className="mt-6 space-y-4 rounded-2xl border border-line bg-panel p-5 sm:p-6" aria-labelledby="titulo-do-funil">
+        <section
+          className="mt-6 space-y-4 rounded-2xl border border-line bg-panel p-5 sm:p-6"
+          aria-labelledby="titulo-do-funil"
+        >
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h2 id="titulo-do-funil" className="font-display text-xl font-semibold tracking-tight text-ink">
@@ -123,8 +128,18 @@ export default async function LinksPage({
       <nav className="mb-8 mt-6 flex gap-1 overflow-x-auto border-b border-line" aria-label="Redes">
         <Aba href={hrefDaAba("todos")} ativa={aba === "todos"} rotulo="Todos" quantos={items.length} />
         {REDES.map((r) => (
-          <Aba key={r.chave} href={hrefDaAba(r.chave)} ativa={aba === r.chave} rotulo={r.rotulo} quantos={daRede(r.chave).length} cor={r.cor} />
+          <Aba
+            key={r.chave}
+            href={hrefDaAba(r.chave)}
+            ativa={aba === r.chave}
+            rotulo={r.rotulo}
+            quantos={daRede(r.chave).length}
+            cor={r.cor}
+          />
         ))}
+        {semRede.length ? (
+          <Aba href={hrefDaAba("sem-rede")} ativa={aba === "sem-rede"} rotulo="Sem rede" quantos={semRede.length} />
+        ) : null}
         <span className="ml-auto" />
         <Aba href={hrefDaAba("como-usar")} ativa={aba === "como-usar"} rotulo="Como usar" />
       </nav>
@@ -135,9 +150,14 @@ export default async function LinksPage({
         <>
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="max-w-xl">
-              <h2 className="font-display text-xl font-semibold tracking-tight text-ink">{rede?.titulo ?? "Todos os links"}</h2>
+              <h2 className="font-display text-xl font-semibold tracking-tight text-ink">
+                {rede?.titulo ?? (aba === "sem-rede" ? "Links sem rede" : "Todos os links")}
+              </h2>
               <p className="mt-1 text-corpo leading-relaxed text-ink-mute">
-                {rede?.orientacao ?? "Os links de todas as redes. Abra a aba de uma rede para ver só os dela."}
+                {rede?.orientacao ??
+                  (aba === "sem-rede"
+                    ? "Links criados sem dizer onde seriam publicados. Por isso não entram no filtro de nenhuma rede. Para os próximos, a rede é escolhida ao criar."
+                    : "Os links de todas as redes. Abra a aba de uma rede para ver só os dela.")}
               </p>
             </div>
             {!criando ? (
@@ -154,7 +174,10 @@ export default async function LinksPage({
             <div className="mt-6">
               <CreateLinkForm key={aba} plataformas={rede?.plataformas} />
               {items.length ? (
-                <Link href={`/anuncios/links?aba=${aba}`} className="mt-3 inline-block text-apoio text-ink-mute underline underline-offset-2">
+                <Link
+                  href={`/anuncios/links?aba=${aba}`}
+                  className="mt-3 inline-block text-apoio text-ink-mute underline underline-offset-2"
+                >
                   Fechar
                 </Link>
               ) : null}
@@ -162,7 +185,12 @@ export default async function LinksPage({
           ) : null}
 
           <div className="mt-8">
-            <SeusLinks items={visiveis} rede={rede?.rotulo ?? null} funil={funilDosVisiveis} noPeriodo={periodoNaFrase(periodo)} />
+            <SeusLinks
+              items={visiveis}
+              rede={rede?.rotulo ?? null}
+              funil={funilDosVisiveis}
+              noPeriodo={periodoNaFrase(periodo)}
+            />
           </div>
         </>
       )}
@@ -170,7 +198,19 @@ export default async function LinksPage({
   );
 }
 
-function Aba({ href, ativa, rotulo, quantos, cor }: { href: string; ativa: boolean; rotulo: string; quantos?: number; cor?: string }) {
+function Aba({
+  href,
+  ativa,
+  rotulo,
+  quantos,
+  cor,
+}: {
+  href: string;
+  ativa: boolean;
+  rotulo: string;
+  quantos?: number;
+  cor?: string;
+}) {
   return (
     <Link
       href={href}
@@ -219,26 +259,34 @@ function SeusLinks({
   return (
     <div>
       <p className="max-w-2xl font-display text-xl font-medium leading-snug tracking-[-0.01em] text-ink">
-        {items.length} {items.length === 1 ? "link" : "links"}, {inteiro(cliques)} {cliques === 1 ? "clique" : "cliques"} e{" "}
+        {items.length} {items.length === 1 ? "link" : "links"}, {inteiro(cliques)}{" "}
+        {cliques === 1 ? "clique" : "cliques"} e{" "}
         <span className="text-accent">
           {inteiro(leads)} {leads === 1 ? "contato" : "contatos"}
         </span>{" "}
         {funil ? `${noPeriodo}.` : "até agora."}
       </p>
       <p className="mt-1 text-apoio text-ink-mute">
-        Um clique vira contato quando a pessoa manda a primeira mensagem.{funil ? " Abra um link para ver quando e de onde clicaram." : ""}
+        Um clique vira contato quando a pessoa manda a primeira mensagem.
+        {funil ? " Abra um link para ver quando e de onde clicaram." : ""}
       </p>
 
       <ul className="mt-6 border-t border-line/70">
         {items.map((item) => {
           const plataforma = plataformaDe(item.defaultSource, item.defaultMedium);
           return (
-            <li key={item.id} className="grid gap-3 border-b border-line/70 py-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)_9rem] md:items-center md:gap-6">
+            <li
+              key={item.id}
+              className="grid gap-3 border-b border-line/70 py-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)_9rem] md:items-center md:gap-6"
+            >
               <div className="min-w-0">
-                <Link href={`/anuncios/links/${item.id}`} className="focus-ring block truncate rounded text-destaque font-semibold text-ink hover:underline hover:underline-offset-4">
+                <Link
+                  href={`/anuncios/links/${item.id}`}
+                  className="focus-ring block truncate rounded text-destaque font-semibold text-ink hover:underline hover:underline-offset-4"
+                >
                   {item.name}
                   {funil?.get(item.id)?.alerta ? (
-                    <span className="ml-2 rounded-full bg-amber-500/15 px-2 py-0.5 align-middle text-rotulo font-medium text-amber-600 dark:text-amber-400">
+                    <span className="ml-2 rounded-full bg-warning-soft px-2 py-0.5 align-middle text-rotulo font-medium text-warning">
                       sem conversa
                     </span>
                   ) : null}
@@ -246,7 +294,11 @@ function SeusLinks({
                 <p className="mt-0.5 flex items-center gap-1.5 text-apoio text-ink-mute">
                   {plataforma || item.defaultSource ? (
                     <>
-                      <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: plataforma?.cor ?? "#9CA3AF" }} aria-hidden />
+                      <span
+                        className="h-2 w-2 shrink-0 rounded-full"
+                        style={{ backgroundColor: plataforma?.cor ?? "#9CA3AF" }}
+                        aria-hidden
+                      />
                       {plataforma?.rotulo ?? item.defaultSource}
                       <span aria-hidden>,</span>
                     </>
@@ -260,10 +312,7 @@ function SeusLinks({
 
               {/* O link existe para ser colado: copiar é o gesto principal da tela. */}
               <div className="flex min-w-0 items-center gap-2">
-                <code
-                  className="min-w-0 flex-1 truncate font-mono text-apoio text-ink-soft"
-                  title={item.publicUrl}
-                >
+                <code className="min-w-0 flex-1 truncate font-mono text-apoio text-ink-soft" title={item.publicUrl}>
                   <span className="text-ink-mute">…</span>/r/<span className="font-medium text-ink">{item.code}</span>
                 </code>
                 <BotaoCopiar texto={item.publicUrl} rotulo={`Copiar o link de ${item.name}`} comTexto />
@@ -271,11 +320,15 @@ function SeusLinks({
 
               <div className="flex gap-6 md:justify-end md:text-right">
                 <div>
-                  <p className="font-display text-2xl font-semibold tabular-nums text-ink">{inteiro(cliquesDe(item))}</p>
+                  <p className="font-display text-2xl font-semibold tabular-nums text-ink">
+                    {inteiro(cliquesDe(item))}
+                  </p>
                   <p className="text-apoio text-ink-mute">{cliquesDe(item) === 1 ? "clique" : "cliques"}</p>
                 </div>
                 <div>
-                  <p className="font-display text-2xl font-semibold tabular-nums text-accent">{inteiro(leadsDe(item))}</p>
+                  <p className="font-display text-2xl font-semibold tabular-nums text-accent">
+                    {inteiro(leadsDe(item))}
+                  </p>
                   <p className="text-apoio text-ink-mute">{leadsDe(item) === 1 ? "contato" : "contatos"}</p>
                 </div>
               </div>
@@ -310,15 +363,15 @@ function ComoUsar({ exemplo }: { exemplo: string | null }) {
           <div>
             <p className="font-semibold text-ink">Não precisa</p>
             <p className="mt-1">
-              Anúncio do Facebook ou Instagram que abre o WhatsApp direto. A Meta manda junto com a primeira mensagem qual
-              anúncio a pessoa clicou, e o sistema liga o lead à campanha sozinho.
+              Anúncio do Facebook ou Instagram que abre o WhatsApp direto. A Meta manda junto com a primeira mensagem
+              qual anúncio a pessoa clicou, e o sistema liga o lead à campanha sozinho.
             </p>
           </div>
           <div>
             <p className="font-semibold text-ink">Precisa</p>
             <p className="mt-1">
-              Google Ads, bio do Instagram, stories, status do WhatsApp, seu site ou landing page, e-mail. Nesses lugares
-              ninguém avisa de onde a pessoa veio, e o link faz esse papel.
+              Google Ads, bio do Instagram, stories, status do WhatsApp, seu site ou landing page, e-mail. Nesses
+              lugares ninguém avisa de onde a pessoa veio, e o link faz esse papel.
             </p>
           </div>
         </div>
@@ -342,9 +395,10 @@ function ComoUsar({ exemplo }: { exemplo: string | null }) {
 
       <Secao titulo="Na sua landing page">
         <p>
-          Use o link no botão de WhatsApp da página. Se a página recebe gente do Google Ads, o Google coloca no endereço da
-          página um código do clique (gclid). Para esse código chegar até aqui, o botão precisa repassá-lo. Cole este trecho
-          na página, no lugar do botão atual{exemplo ? ", já com o seu primeiro link" : ", trocando o endereço pelo seu link"}:
+          Use o link no botão de WhatsApp da página. Se a página recebe gente do Google Ads, o Google coloca no endereço
+          da página um código do clique (gclid). Para esse código chegar até aqui, o botão precisa repassá-lo. Cole este
+          trecho na página, no lugar do botão atual
+          {exemplo ? ", já com o seu primeiro link" : ", trocando o endereço pelo seu link"}:
         </p>
         <div className="relative mt-4">
           <pre className="overflow-x-auto rounded-xl border border-line bg-panel-soft p-4 font-mono text-rotulo leading-relaxed text-ink-soft">

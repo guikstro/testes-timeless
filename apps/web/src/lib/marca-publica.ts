@@ -17,3 +17,14 @@ export async function marcaPublica(id: string | undefined): Promise<MarcaPublica
     return null;
   }
 }
+
+/** A marca pelo apelido do cliente, para o link curto `/entrar/<apelido>`. */
+export async function marcaPeloApelido(apelido: string | undefined): Promise<MarcaPublica | null> {
+  if (!apelido || !/^[a-z0-9-]{1,80}$/.test(apelido)) return null;
+  try {
+    const resposta = await fetch(`${API_URL}/publico/marca/endereco/${apelido}`, { next: { revalidate: 300 } });
+    return resposta.ok ? ((await resposta.json()) as MarcaPublica) : null;
+  } catch {
+    return null;
+  }
+}

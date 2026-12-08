@@ -8,8 +8,16 @@ import { removerCrm, salvarCrm, SituacaoDoCrm, testarCrm } from "./acoes";
 
 const EVENTOS: { chave: string; rotulo: string; dica: string }[] = [
   { chave: "contato.novo", rotulo: "Contato novo", dica: "Quando alguém manda a primeira mensagem no WhatsApp." },
-  { chave: "contato.qualificado", rotulo: "Interesse real", dica: "Quando o contato passa para Qualificado, por alguém da equipe ou pela IA." },
-  { chave: "contato.reuniao_marcada", rotulo: "Reunião marcada", dica: "Quando um horário, consulta ou visita é combinado." },
+  {
+    chave: "contato.qualificado",
+    rotulo: "Interesse real",
+    dica: "Quando o contato passa para Qualificado, por alguém da equipe ou pela IA.",
+  },
+  {
+    chave: "contato.reuniao_marcada",
+    rotulo: "Reunião marcada",
+    dica: "Quando um horário, consulta ou visita é combinado.",
+  },
   { chave: "contato.virou_cliente", rotulo: "Virou cliente", dica: "Quando a venda é confirmada." },
 ];
 
@@ -32,7 +40,15 @@ const EXEMPLO = `{
   }
 }`;
 
-export function FormularioDoCrm({ inicial, podeMudar, daEquipe }: { inicial: SituacaoDoCrm; podeMudar: boolean; daEquipe: boolean }) {
+export function FormularioDoCrm({
+  inicial,
+  podeMudar,
+  daEquipe,
+}: {
+  inicial: SituacaoDoCrm;
+  podeMudar: boolean;
+  daEquipe: boolean;
+}) {
   const [situacao, setSituacao] = useState(inicial);
   const [url, setUrl] = useState(inicial.url ?? "");
   const [eventos, setEventos] = useState<string[]>(inicial.eventos);
@@ -72,7 +88,14 @@ export function FormularioDoCrm({ inicial, podeMudar, daEquipe }: { inicial: Sit
     iniciar(async () => {
       const r = await removerCrm();
       if (r.erro) return setMensagem({ texto: r.erro, erro: true });
-      setSituacao({ ...situacao, configurado: false, url: null, ultimoEnvioEm: null, ultimoErro: null, ultimoStatus: null });
+      setSituacao({
+        ...situacao,
+        configurado: false,
+        url: null,
+        ultimoEnvioEm: null,
+        ultimoErro: null,
+        ultimoStatus: null,
+      });
       setUrl("");
       setSegredo(null);
       setMensagem({ texto: "Conexão removida." });
@@ -90,7 +113,8 @@ export function FormularioDoCrm({ inicial, podeMudar, daEquipe }: { inicial: Sit
         <label className="block">
           <span className="text-apoio font-medium text-ink">Endereço do webhook do CRM</span>
           <span className="mt-0.5 block text-rotulo text-ink-mute">
-            No CRM, procure por webhook de entrada, integração por URL ou API. RD Station, Kommo, HubSpot, Pipedrive e Bitrix24 têm.
+            No CRM, procure por webhook de entrada, integração por URL ou API. RD Station, Kommo, HubSpot, Pipedrive e
+            Bitrix24 têm.
           </span>
           <input
             type="url"
@@ -113,7 +137,11 @@ export function FormularioDoCrm({ inicial, podeMudar, daEquipe }: { inicial: Sit
                     type="checkbox"
                     disabled={!podeMudar}
                     checked={eventos.includes(e.chave)}
-                    onChange={(ev) => setEventos((atual) => (ev.target.checked ? [...atual, e.chave] : atual.filter((x) => x !== e.chave)))}
+                    onChange={(ev) =>
+                      setEventos((atual) =>
+                        ev.target.checked ? [...atual, e.chave] : atual.filter((x) => x !== e.chave),
+                      )
+                    }
                     className="accent-[rgb(var(--accent))]"
                   />
                   {e.rotulo}
@@ -124,18 +152,26 @@ export function FormularioDoCrm({ inicial, podeMudar, daEquipe }: { inicial: Sit
         </fieldset>
 
         <label className="flex items-center gap-2 text-apoio text-ink-soft">
-          <input type="checkbox" disabled={!podeMudar} checked={ativo} onChange={(e) => setAtivo(e.target.checked)} className="accent-[rgb(var(--accent))]" />
+          <input
+            type="checkbox"
+            disabled={!podeMudar}
+            checked={ativo}
+            onChange={(e) => setAtivo(e.target.checked)}
+            className="accent-[rgb(var(--accent))]"
+          />
           Envio ligado
         </label>
 
         {segredo ? (
-          <div className="rounded-xl border border-warning/40 bg-warning/[0.06] p-3">
+          <div className="rounded-xl border border-warning-line bg-warning-soft p-3">
             <p className="text-apoio font-medium text-ink">Chave de assinatura</p>
             <p className="mt-0.5 text-rotulo text-ink-mute">
-              Aparece só agora. Cada envio leva o cabeçalho X-Timeless-Assinatura com o HMAC SHA-256 do corpo feito com esta chave; o CRM
-              ou o n8n podem conferir.
+              Aparece só agora. Cada envio leva o cabeçalho X-Timeless-Assinatura com o HMAC SHA-256 do corpo feito com
+              esta chave; o CRM ou o n8n podem conferir.
             </p>
-            <code className="mt-2 block select-all break-all rounded-lg bg-panel px-2.5 py-1.5 text-rotulo text-ink">{segredo}</code>
+            <code className="mt-2 block select-all break-all rounded-lg bg-panel px-2.5 py-1.5 text-rotulo text-ink">
+              {segredo}
+            </code>
           </div>
         ) : null}
 
@@ -157,16 +193,31 @@ export function FormularioDoCrm({ inicial, podeMudar, daEquipe }: { inicial: Sit
             {situacao.configurado ? (
               <>
                 <Tooltip conteudo="Manda um contato de exemplo para o CRM e mostra a resposta">
-                  <button type="button" onClick={testar} disabled={pendente} className="focus-ring rounded-xl border border-line px-4 py-2 text-apoio font-medium text-ink-soft hover:text-ink disabled:opacity-50">
+                  <button
+                    type="button"
+                    onClick={testar}
+                    disabled={pendente}
+                    className="focus-ring rounded-xl border border-line px-4 py-2 text-apoio font-medium text-ink-soft hover:text-ink disabled:opacity-50"
+                  >
                     Enviar teste
                   </button>
                 </Tooltip>
                 <Tooltip conteudo="Gera uma chave nova. A antiga para de valer na hora.">
-                  <button type="button" onClick={(e) => salvar(e as unknown as FormEvent, true)} disabled={pendente} className="focus-ring rounded-xl px-3 py-2 text-apoio text-ink-mute hover:text-ink disabled:opacity-50">
+                  <button
+                    type="button"
+                    onClick={(e) => salvar(e as unknown as FormEvent, true)}
+                    disabled={pendente}
+                    className="focus-ring rounded-xl px-3 py-2 text-apoio text-ink-mute hover:text-ink disabled:opacity-50"
+                  >
                     Trocar a chave
                   </button>
                 </Tooltip>
-                <button type="button" onClick={remover} disabled={pendente} className="focus-ring ml-auto rounded-xl px-3 py-2 text-apoio text-danger hover:bg-danger-soft disabled:opacity-50">
+                <button
+                  type="button"
+                  onClick={remover}
+                  disabled={pendente}
+                  className="focus-ring ml-auto rounded-xl px-3 py-2 text-apoio text-danger hover:bg-danger-soft disabled:opacity-50"
+                >
                   Remover
                 </button>
               </>
@@ -179,15 +230,24 @@ export function FormularioDoCrm({ inicial, podeMudar, daEquipe }: { inicial: Sit
 
       <details className="surface p-5">
         <summary className="cursor-pointer text-corpo font-semibold text-ink">O que o CRM recebe</summary>
-        <p className="mt-2 text-apoio text-ink-soft">Um POST em JSON por evento, com até três tentativas quando o CRM não responde.</p>
-        <pre className="mt-3 overflow-x-auto rounded-xl bg-panel-soft p-3 text-rotulo leading-relaxed text-ink-soft">{EXEMPLO}</pre>
+        <p className="mt-2 text-apoio text-ink-soft">
+          Um POST em JSON por evento, com até três tentativas quando o CRM não responde.
+        </p>
+        <pre className="mt-3 overflow-x-auto rounded-xl bg-panel-soft p-3 text-rotulo leading-relaxed text-ink-soft">
+          {EXEMPLO}
+        </pre>
       </details>
 
       {daEquipe ? (
-        <Link href="/ajustes/conexoes/sales" className="surface focus-ring flex items-center justify-between gap-4 p-5 hover:bg-panel">
+        <Link
+          href="/ajustes/conexoes/sales"
+          className="surface focus-ring flex items-center justify-between gap-4 p-5 hover:bg-panel"
+        >
           <span>
             <span className="block text-corpo font-semibold text-ink">E a volta: vendas do CRM para o painel</span>
-            <span className="mt-0.5 block text-apoio text-ink-mute">Quando o CRM marca a venda como ganha, ela entra aqui e conta no custo por cliente.</span>
+            <span className="mt-0.5 block text-apoio text-ink-mute">
+              Quando o CRM marca a venda como ganha, ela entra aqui e conta no custo por cliente.
+            </span>
           </span>
           <span className="shrink-0 text-corpo font-medium text-accent">Configurar</span>
         </Link>
@@ -197,8 +257,16 @@ export function FormularioDoCrm({ inicial, podeMudar, daEquipe }: { inicial: Sit
 }
 
 function EstadoDoEnvio({ situacao }: { situacao: SituacaoDoCrm }) {
-  if (!situacao.configurado) return <span className="rounded-full bg-panel-soft px-2.5 py-0.5 text-rotulo font-medium text-ink-mute">Não conectado</span>;
-  if (!situacao.ativo) return <span className="rounded-full bg-panel-soft px-2.5 py-0.5 text-rotulo font-medium text-ink-mute">Desligado</span>;
+  if (!situacao.configurado)
+    return (
+      <span className="rounded-full bg-panel-soft px-2.5 py-0.5 text-rotulo font-medium text-ink-mute">
+        Não conectado
+      </span>
+    );
+  if (!situacao.ativo)
+    return (
+      <span className="rounded-full bg-panel-soft px-2.5 py-0.5 text-rotulo font-medium text-ink-mute">Desligado</span>
+    );
   if (situacao.ultimoErro)
     return (
       <Tooltip conteudo={situacao.ultimoErro}>

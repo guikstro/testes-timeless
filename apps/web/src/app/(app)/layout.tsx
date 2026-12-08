@@ -44,78 +44,100 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   return (
     <NotificationProvider>
-    <AcessoProvider areas={session.areas}>
-    <ToastProvider>
-    <div className="flex min-h-screen flex-col">
-      {/* Não empurra nada: o fio flutua sobre a borda da janela. */}
-      {session.impersonating ? <ImpersonationHairline /> : null}
+      <AcessoProvider areas={session.areas}>
+        <ToastProvider>
+          <div className="flex min-h-screen flex-col">
+            {/* Não empurra nada: o fio flutua sobre a borda da janela. */}
+            {session.impersonating ? <ImpersonationHairline /> : null}
 
-      <BrandStyle brandColor={session.organization.brandColor} />
-      <EstiloStyle estilo={session.organization.estilo ?? null} />
-      <TemaDaConta tema={session.user.tema} />
-      <LivingBackground />
+            <BrandStyle brandColor={session.organization.brandColor} />
+            <EstiloStyle estilo={session.organization.estilo ?? null} />
+            <TemaDaConta tema={session.user.tema} />
+            <LivingBackground />
 
-      <div className="flex flex-1">
-        <AppNav
-          organizationName={session.organization.name}
-          logoUrl={session.organization.logoUrl}
-          // Só na sessão própria do operador: de dentro de um cliente, o
-          // caminho de volta é o botão "Sair do cliente".
-          showAdmin={areaDaTimeless}
-          socio={session.user.platformRole === "ADMIN"}
-          impersonating={session.impersonating}
-          areas={session.areas}
-          foco={session.organization.foco}
-          metaEmUso={Boolean(session.metaEmUso)}
-          soAcompanha={Boolean(session.soAcompanha)}
-          usuario={{ nome: session.user.name, avatarUrl: session.user.avatarUrl }}
-        />
-        <main className="min-w-0 flex-1 pb-20 md:pb-0">
-          {/*
+            <div className="flex flex-1">
+              <AppNav
+                organizationName={session.organization.name}
+                logoUrl={session.organization.logoUrl}
+                // Só na sessão própria do operador: de dentro de um cliente, o
+                // caminho de volta é o botão "Sair do cliente".
+                showAdmin={areaDaTimeless}
+                socio={session.user.platformRole === "ADMIN"}
+                impersonating={session.impersonating}
+                areas={session.areas}
+                foco={session.organization.foco}
+                metaEmUso={Boolean(session.metaEmUso)}
+                soAcompanha={Boolean(session.soAcompanha)}
+                usuario={{ nome: session.user.name, avatarUrl: session.user.avatarUrl }}
+              />
+              <main className="min-w-0 flex-1 pb-20 md:pb-0">
+                {/*
             Faixa fina no topo, grudada: o sino precisa estar visível de
             qualquer tela, porque o lead chega enquanto o operador está em
             outro lugar do sistema. Sem fundo sólido ela deixaria o conteúdo
             passar por baixo ao rolar.
           */}
-          {/*
+                {/*
             Faixa fina no topo, grudada. Antes gastava cinquenta e três pixels
             para carregar um sino e nada mais; agora tem quarenta e cinco e
             diz se o WhatsApp está no ar, que é o sinal que decide se leads
             estão entrando.
           */}
-          <div data-imprimir="esconder" className="sticky top-0 z-30 flex h-[var(--faixa-do-topo)] items-center justify-end gap-1 border-b border-line/60 bg-canvas/80 px-4 backdrop-blur-xl sm:px-6">
-            {/*
+                <div
+                  data-imprimir="esconder"
+                  className="sticky top-0 z-30 flex h-[var(--faixa-do-topo)] items-center justify-end gap-1 border-b border-line/60 bg-canvas/80 px-4 backdrop-blur-xl sm:px-6"
+                >
+                  {/*
               Ambos à direita, e não o estado à esquerda: a barra lateral
               expande sobre este canto, e um indicador que some quando o mouse
               passa no menu não serve como sinal permanente.
             */}
-            {/* No celular o menu lateral some: a logo do cliente fica aqui, para dizer onde se está. */}
-            <span className="mr-2 shrink-0 md:hidden" title={session.organization.name}>
-              <OrgLogo name={session.organization.name} logoUrl={session.organization.logoUrl} className="h-7 w-7 rounded-lg text-apoio" />
-            </span>
-            {!podeVer(session.areas, "/vendas/conversas") ? null : <BarraDePerguntas />}
-            {!mostraWhatsApp ? null : <ConnectionStatus conexao={conexao} podeAbrir={podeVer(session.areas, "/ajustes/conexoes")} />}
-            <NotificationBell />
-          </div>
+                  {/* No celular o menu lateral some: a logo do cliente fica aqui, para dizer onde se está. */}
+                  <span
+                    className="mr-2 flex min-w-0 shrink items-center gap-2 md:hidden"
+                    title={session.organization.name}
+                  >
+                    <OrgLogo
+                      name={session.organization.name}
+                      logoUrl={session.organization.logoUrl}
+                      className="h-7 w-7 shrink-0 rounded-lg text-apoio"
+                    />
+                    <span className="max-w-[6.5rem] truncate font-display text-apoio font-semibold text-ink">
+                      {session.organization.name}
+                    </span>
+                  </span>
+                  {!podeVer(session.areas, "/vendas/conversas") ? null : <BarraDePerguntas />}
+                  {!mostraWhatsApp ? null : (
+                    <ConnectionStatus conexao={conexao} podeAbrir={podeVer(session.areas, "/ajustes/conexoes")} />
+                  )}
+                  <NotificationBell />
+                </div>
 
-          {/* `key` na rota faz a entrada tocar a cada navegação, em vez de só
+                {/* `key` na rota faz a entrada tocar a cada navegação, em vez de só
               na primeira montagem do layout. */}
-          <AppMain
-            acesso={
-              areaDaTimeless
-                ? null
-                : { areas: session.areas, foco: session.organization.foco, impersonating: session.impersonating, metaEmUso: Boolean(session.metaEmUso), soAcompanha: Boolean(session.soAcompanha), capacidades: session.capacidades }
-            }
-          >
-            {children}
-          </AppMain>
-        </main>
-      </div>
+                <AppMain
+                  acesso={
+                    areaDaTimeless
+                      ? null
+                      : {
+                          areas: session.areas,
+                          foco: session.organization.foco,
+                          impersonating: session.impersonating,
+                          metaEmUso: Boolean(session.metaEmUso),
+                          soAcompanha: Boolean(session.soAcompanha),
+                          capacidades: session.capacidades,
+                        }
+                  }
+                >
+                  {children}
+                </AppMain>
+              </main>
+            </div>
 
-      <NotificationToasts />
-    </div>
-    </ToastProvider>
-    </AcessoProvider>
+            <NotificationToasts />
+          </div>
+        </ToastProvider>
+      </AcessoProvider>
     </NotificationProvider>
   );
 }

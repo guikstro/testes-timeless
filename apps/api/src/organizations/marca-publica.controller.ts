@@ -11,6 +11,22 @@ import { PrismaService } from "../common/prisma/prisma.service";
 export class MarcaPublicaController {
   constructor(private readonly prisma: PrismaService) {}
 
+  /**
+   * O mesmo, pelo apelido do cliente: o link curto `/entrar/<apelido>`.
+   * O apelido sai do nome, então pode ser adivinhado; por isso devolve só o
+   * que a tela de entrada já mostra a qualquer um, e nada da operação.
+   */
+  @Get("endereco/:slug")
+  async lePeloApelido(@Param("slug") slug: string) {
+    if (!/^[a-z0-9-]{1,80}$/.test(slug)) throw new NotFoundException();
+    const org = await this.prisma.organization.findFirst({
+      where: { slug, deletedAt: null },
+      select: { name: true, logoUrl: true, brandColor: true, estilo: true },
+    });
+    if (!org) throw new NotFoundException();
+    return { nome: org.name, logoUrl: org.logoUrl, brandColor: org.brandColor, estilo: org.estilo };
+  }
+
   @Get(":id")
   async le(@Param("id", ParseUUIDPipe) id: string) {
     const org = await this.prisma.organization.findFirst({

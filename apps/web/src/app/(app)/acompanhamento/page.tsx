@@ -21,7 +21,6 @@ import {
 
 export const metadata = { title: "Acompanhamento" };
 
-
 interface Overview {
   metricas: Metricas;
   byOrigin: {
@@ -77,8 +76,14 @@ export default async function AcompanhamentoPage({
   const entregas = registros.filter((r) => r.tipo === "ENTREGA");
   const posts = registros.filter((r) => r.tipo === "POST");
   const metricas = overview?.metricas ?? null;
-  const melhorOrigem = [...(overview?.byOrigin ?? [])].sort((a, b) => b.clientes - a.clientes || b.leads - a.leads)[0];
-  const frase = fraseDoPeriodo(naFrase.charAt(0).toUpperCase() + naFrase.slice(1), registros, metricas?.conversas ?? null);
+  const melhorOrigem = [...(overview?.byOrigin ?? [])]
+    .filter((o) => o.label !== "Sem origem identificada")
+    .sort((a, b) => b.clientes - a.clientes || b.leads - a.leads)[0];
+  const frase = fraseDoPeriodo(
+    naFrase.charAt(0).toUpperCase() + naFrase.slice(1),
+    registros,
+    metricas?.conversas ?? null,
+  );
 
   return (
     <div className="flex w-full max-w-7xl flex-col gap-6">

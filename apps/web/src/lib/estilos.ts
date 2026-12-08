@@ -87,6 +87,40 @@ export function variaveisDoEstilo(estilo: Estilo, escuro: boolean): Record<strin
   return vars;
 }
 
+/**
+ * As cores do Tech para as miniaturas da escolha de estilo. Na página o Tech
+ * vem do globals.css e não precisa disso, mas a miniatura do modo claro tem de
+ * sair clara mesmo com o painel no escuro. Mesmos valores do globals.css.
+ */
+const TECH: { claro: Record<string, string>; escuro: Record<string, string> } = {
+  claro: {
+    "--canvas": "247 247 245",
+    "--panel": "255 255 255",
+    "--panel-soft": "241 241 238",
+    "--line": "225 225 220",
+    "--ink": "18 19 21",
+    "--ink-soft": "72 75 80",
+    "--ink-mute": "110 113 119",
+    "--grade": "225 225 220",
+  },
+  escuro: {
+    "--canvas": "13 14 15",
+    "--panel": "21 22 24",
+    "--panel-soft": "29 30 33",
+    "--line": "45 47 51",
+    "--ink": "238 239 241",
+    "--ink-soft": "189 192 198",
+    "--ink-mute": "154 158 166",
+    "--grade": "45 47 51",
+  },
+};
+
+/** As variáveis de um estilo num tema fixo, para as miniaturas: inclui o Tech. */
+export function variaveisDaMiniatura(estilo: Estilo, escuro: boolean): Record<string, string> {
+  if (estilo === "tech") return escuro ? TECH.escuro : TECH.claro;
+  return variaveisDoEstilo(estilo, escuro);
+}
+
 /** A folha que aplica o estilo na página inteira, nos dois temas. Vazia no Tech. */
 export function folhaDoEstilo(estilo: Estilo): string {
   if (estilo === "tech") return "";

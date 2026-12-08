@@ -106,7 +106,9 @@ export default async function CampanhasPage({ searchParams }: { searchParams: Pr
   const linhasPorResultado = montaLinhas(busca, { medido: medicao === "medido", foco: organization.foco, vocabulario });
   const hoje = new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
   const diasDecorridos =
-    hoje >= periodo.de && hoje <= periodo.ate ? Math.round((Date.parse(hoje) - Date.parse(periodo.de)) / 86_400_000) + 1 : null;
+    hoje >= periodo.de && hoje <= periodo.ate
+      ? Math.round((Date.parse(hoje) - Date.parse(periodo.de)) / 86_400_000) + 1
+      : null;
 
   // A leitura do Início no topo: o anúncio que funciona e o que precisa
   // trocar. Só com o WhatsApp medindo, porque os cartões contam clientes.
@@ -116,51 +118,52 @@ export default async function CampanhasPage({ searchParams }: { searchParams: Pr
 
   return (
     <ExigeArea caminho="/anuncios">
-    <CampanhasView
-      leitura={
-        funciona || trocar ? (
-          <>
-            {funciona ? <CartaoDoAnuncio tipo="funciona" cartao={funciona} /> : null}
-            {trocar ? <CartaoDoAnuncio tipo="trocar" cartao={trocar} /> : null}
-          </>
-        ) : null
-      }
-      verba={
-        verba ? (
-          <>
-            <SaldoDasContas
-              saude={verba.saude}
-              metaEmUso={Boolean(metaEmUso)}
-              recargas={verba.recargas}
-              linhas={linhasPorResultado}
-              vocabulario={vocabulario}
-              diasDecorridos={diasDecorridos}
-              podeRegistrar={pode(sessao, "budget.manage")}
-            />
-            <PainelDaVerba
-              situacao={verba.situacao}
-              gastoDeHoje={verba.anuncios.porDia.find((dia) => dia.dia === hoje)?.gastoCentavos ?? null}
-            />
-          </>
-        ) : null
-      }
-      dados={dados}
-      medicao={medicao}
-      desdeDoWhatsApp={conexao ? inicioDaMedicao(conexao) : null}
-      frescor={frescor}
-      metricas={escolhidas ?? metricasDoConjunto(sugestao.conjunto)}
-      escolhaManual={escolhidas !== null}
-      sugestao={sugestao}
-      busca={query.toString()}
-      linhas={linhasPorResultado}
-      objetivoInicial={leObjetivo(params.objetivo)}
-      comparacaoEscolhida={comparacao}
-      periodoGlobal={global}
-      metaEmUso={Boolean(metaEmUso)}
-      perfilDoNegocio={resumoDoPerfil(perfil)}
-      vocabulario={vocabulario}
-      controleDoGoogle={controleDoGoogle}
-    />
+      <CampanhasView
+        leitura={
+          funciona || trocar ? (
+            <>
+              {funciona ? <CartaoDoAnuncio tipo="funciona" cartao={funciona} /> : null}
+              {trocar ? <CartaoDoAnuncio tipo="trocar" cartao={trocar} /> : null}
+            </>
+          ) : null
+        }
+        verba={
+          verba ? (
+            <>
+              <SaldoDasContas
+                saude={verba.saude}
+                metaEmUso={Boolean(metaEmUso)}
+                recargas={verba.recargas}
+                linhas={linhasPorResultado}
+                vocabulario={vocabulario}
+                diasDecorridos={diasDecorridos}
+                podeRegistrar={pode(sessao, "budget.manage")}
+              />
+              <PainelDaVerba
+                compacto
+                situacao={verba.situacao}
+                gastoDeHoje={verba.anuncios.porDia.find((dia) => dia.dia === hoje)?.gastoCentavos ?? null}
+              />
+            </>
+          ) : null
+        }
+        dados={dados}
+        medicao={medicao}
+        desdeDoWhatsApp={conexao ? inicioDaMedicao(conexao) : null}
+        frescor={frescor}
+        metricas={escolhidas ?? metricasDoConjunto(sugestao.conjunto)}
+        escolhaManual={escolhidas !== null}
+        sugestao={sugestao}
+        busca={query.toString()}
+        linhas={linhasPorResultado}
+        objetivoInicial={leObjetivo(params.objetivo)}
+        comparacaoEscolhida={comparacao}
+        periodoGlobal={global}
+        metaEmUso={Boolean(metaEmUso)}
+        perfilDoNegocio={resumoDoPerfil(perfil)}
+        vocabulario={vocabulario}
+        controleDoGoogle={controleDoGoogle}
+      />
     </ExigeArea>
   );
 }

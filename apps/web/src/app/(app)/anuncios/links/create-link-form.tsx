@@ -6,7 +6,17 @@ import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/input";
 import { GrupoDePilulas } from "@/components/ui/pill-group";
 import { destinoDoWhatsApp } from "./destino";
-import { PLATAFORMAS } from "./plataformas";
+import { Plataforma, PLATAFORMAS } from "./plataformas";
+
+/** Enquanto a rede não foi escolhida: os textos do formulário seguem legíveis. */
+const SEM_ESCOLHA: Plataforma = {
+  chave: "",
+  rotulo: "anúncio",
+  source: "",
+  medium: "",
+  cor: "",
+  descricao: "Escolha onde o link vai ser publicado. É isso que põe o link no filtro certo.",
+};
 
 const initialState: CreateLinkState = {};
 
@@ -24,8 +34,11 @@ export function CreateLinkForm({ plataformas: chaves }: { plataformas?: string[]
   // Aberto de dentro de uma rede, o formulário só oferece as plataformas dela.
   const opcoes = chaves?.length ? PLATAFORMAS.filter((p) => chaves.includes(p.chave)) : PLATAFORMAS;
   const [state, formAction, pending] = useActionState(createTrackingLink, initialState);
-  const [inicial] = useState(() => opcoes[0]);
-  const [plataforma, setPlataforma] = useState(inicial);
+  // Com mais de uma opção, nada vem marcado: a rede é escolha de quem cria. Marcada por
+  // padrão, ficava a primeira, e os links saíam sem a rede certa nos filtros.
+  const [inicial] = useState<Plataforma | null>(() => (opcoes.length === 1 ? opcoes[0] : null));
+  const [escolhida, setPlataforma] = useState<Plataforma | null>(inicial);
+  const plataforma = escolhida ?? SEM_ESCOLHA;
   const [destino, setDestino] = useState<Destino>("whatsapp");
   const [telefone, setTelefone] = useState("");
   const [mensagem, setMensagem] = useState("");
@@ -200,7 +213,7 @@ export function CreateLinkForm({ plataformas: chaves }: { plataformas?: string[]
       </details>
 
       <div className="flex flex-wrap items-center gap-3">
-        <Button type="submit" loading={pending} disabled={!endereco}>
+        <Button type="submit" loading={pending} disabled={!endereco || !escolhida}>
           {pending ? "Criando..." : "Criar link"}
         </Button>
         {state.error ? (

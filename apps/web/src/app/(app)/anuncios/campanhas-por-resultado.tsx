@@ -4,14 +4,7 @@ import type { Vocabulario } from "@/lib/vocabulario";
 import { nomeLegivelDaCampanha } from "@/lib/campanhas/nome-legivel";
 import { useMemo, useState } from "react";
 import { Drawer } from "@/components/ui/dialog";
-import {
-  contagem,
-  Objetivo,
-  OBJETIVOS,
-  reais,
-  ROTULO_DO_OBJETIVO,
-  Tom,
-} from "@/lib/campanhas/resultado";
+import { contagem, Objetivo, OBJETIVOS, reais, ROTULO_DO_OBJETIVO, Tom } from "@/lib/campanhas/resultado";
 import type { LinhaDeCampanha } from "./linhas-por-resultado";
 import { DetalheDaCampanha } from "./detalhe-da-campanha";
 import { Previa } from "./previa-do-anuncio";
@@ -91,7 +84,11 @@ export function CampanhasPorResultado({
         {objetivo ? (
           <p className="flex items-center gap-2 text-corpo text-ink-soft">
             Mostrando só {ROTULO_DO_OBJETIVO[objetivo].toLowerCase()}
-            <button type="button" onClick={() => escolhe(null)} className="focus-ring rounded font-medium text-accent hover:underline">
+            <button
+              type="button"
+              onClick={() => escolhe(null)}
+              className="focus-ring rounded font-medium text-accent hover:underline"
+            >
               Ver todas
             </button>
           </p>
@@ -125,7 +122,9 @@ export function CampanhasPorResultado({
 
       {grupos.length === 0 ? (
         <p className="mt-4 rounded-xl border border-line bg-panel px-6 py-10 text-center text-corpo text-ink-mute">
-          {termo ? "Nenhuma campanha com esse nome." : `Nenhuma campanha de ${ROTULO_DO_OBJETIVO[objetivo!].toLowerCase()} neste período.`}
+          {termo
+            ? "Nenhuma campanha com esse nome."
+            : `Nenhuma campanha de ${ROTULO_DO_OBJETIVO[objetivo!].toLowerCase()} neste período.`}
         </p>
       ) : (
         <div className="mt-4 overflow-hidden rounded-xl border border-line bg-panel">
@@ -136,7 +135,12 @@ export function CampanhasPorResultado({
           </div>
           {grupos.map((grupo) => (
             <section key={grupo.objetivo} aria-label={ROTULO_DO_OBJETIVO[grupo.objetivo]}>
-              <CabecalhoDoGrupo objetivo={grupo.objetivo} linhas={grupo.linhas} medido={medido} vocabulario={vocabulario} />
+              <CabecalhoDoGrupo
+                objetivo={grupo.objetivo}
+                linhas={grupo.linhas}
+                medido={medido}
+                vocabulario={vocabulario}
+              />
               <ul>
                 {grupo.linhas.map((linha) => (
                   <li key={linha.id} className="border-b border-line last:border-b-0">
@@ -160,7 +164,15 @@ export function CampanhasPorResultado({
         descricao={selecionada ? `Objetivo: ${ROTULO_DO_OBJETIVO[selecionada.objetivo].toLowerCase()}` : undefined}
         className="sm:max-w-lg"
       >
-        {selecionada ? <DetalheDaCampanha linha={selecionada} medido={medido} rotuloDoPeriodo={rotuloDoPeriodo} rotuloDaComparacao={rotuloDaComparacao} perfilDoNegocio={perfilDoNegocio} /> : null}
+        {selecionada ? (
+          <DetalheDaCampanha
+            linha={selecionada}
+            medido={medido}
+            rotuloDoPeriodo={rotuloDoPeriodo}
+            rotuloDaComparacao={rotuloDaComparacao}
+            perfilDoNegocio={perfilDoNegocio}
+          />
+        ) : null}
       </Drawer>
     </div>
   );
@@ -197,14 +209,18 @@ function Linha({ linha, ativa, aoAbrir }: { linha: LinhaDeCampanha; ativa: boole
       </span>
 
       <span className="flex items-baseline gap-3 md:block">
-        <span className="font-display text-destaque font-semibold tabular-nums text-ink">{reais(linha.gastoCentavos)}</span>
+        <span className="font-display text-destaque font-semibold tabular-nums text-ink">
+          {reais(linha.gastoCentavos)}
+        </span>
         <span className="text-apoio text-ink-mute md:hidden">investidos</span>
       </span>
 
       <span className="col-start-2 min-w-0 md:col-start-auto">
         <ValorDoResultado resultado={resultado} />
         {resultado.conclusao ? (
-          <span className={`mt-1.5 inline-flex rounded-full px-2 py-0.5 text-apoio font-medium ${TOM[resultado.conclusao.tom]}`}>
+          <span
+            className={`mt-1.5 inline-flex rounded-full px-2 py-0.5 text-apoio font-medium ${TOM[resultado.conclusao.tom]}`}
+          >
             {resultado.conclusao.texto}
           </span>
         ) : null}
@@ -247,7 +263,12 @@ function CabecalhoDoGrupo({
   );
 }
 
-function resumoDoGrupo(objetivo: Objetivo, linhas: LinhaDeCampanha[], medido: boolean, vocabulario?: Vocabulario): string {
+function resumoDoGrupo(
+  objetivo: Objetivo,
+  linhas: LinhaDeCampanha[],
+  medido: boolean,
+  vocabulario?: Vocabulario,
+): string {
   const soma = (f: (l: LinhaDeCampanha) => number | null) => linhas.reduce((s, l) => s + (f(l) ?? 0), 0);
   if (objetivo === "audiencia") {
     const views = soma((l) => l.numeros.visualizacoesDeVideo);
@@ -262,5 +283,9 @@ function resumoDoGrupo(objetivo: Objetivo, linhas: LinhaDeCampanha[], medido: bo
   const vendas = soma((l) => l.numeros.vendas);
   const contatos = soma((l) => l.numeros.leads);
   const [um, varios] = vocabulario ? [vocabulario.fechado, vocabulario.fechados.toLowerCase()] : ["venda", "vendas"];
-  return `, ${contagem(contatos, "conversa", "conversas")} e ${contagem(vendas, um, varios)}`;
+  // Dois números de conversa existem: as que chegaram no WhatsApp medido e as que a plataforma registrou.
+  // O resumo diz qual é qual, para não brigar com o "a Meta registrou" da linha.
+  const naPlataforma = soma((l) => l.numeros.conversasNaPlataforma);
+  const daPlataforma = naPlataforma > contatos ? ` (a plataforma registrou ${naPlataforma})` : "";
+  return `, ${contagem(contatos, "conversa", "conversas")} no WhatsApp${daPlataforma} e ${contagem(vendas, um, varios)}`;
 }

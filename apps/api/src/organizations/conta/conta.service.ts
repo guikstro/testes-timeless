@@ -19,6 +19,11 @@ export class ContaService {
     private readonly armazenamento: ArmazenamentoService,
   ) {}
 
+  /** O nome que aparece no menu, na equipe e nas notas. O e-mail troca em Segurança, com confirmação. */
+  async salvaNome(userId: string, nome: string) {
+    return this.prisma.user.update({ where: { id: userId }, data: { name: nome }, select: { name: true } });
+  }
+
   async salvaTema(userId: string, tema: Tema) {
     return this.prisma.user.update({ where: { id: userId }, data: { tema }, select: { tema: true } });
   }
@@ -27,7 +32,11 @@ export class ContaService {
   async enviaFoto(userId: string, arquivo: string) {
     const resultado = validaImagem(arquivo);
     if (!resultado.ok) {
-      throw new AppException("IMAGEM_INVALIDA", "Envie uma imagem PNG, JPEG ou WebP de até 2 MB.", HttpStatus.BAD_REQUEST);
+      throw new AppException(
+        "IMAGEM_INVALIDA",
+        "Envie uma imagem PNG, JPEG ou WebP de até 2 MB.",
+        HttpStatus.BAD_REQUEST,
+      );
     }
     const atual = await this.prisma.user.findUnique({ where: { id: userId }, select: { avatarUrl: true } });
     const nome = await this.armazenamento.guardar(resultado.imagem);
