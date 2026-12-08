@@ -88,7 +88,9 @@ describe("Isolamento entre organizações (e2e)", () => {
     await app.init();
     prisma = moduleRef.get(PrismaService);
 
-    await prisma.organization.deleteMany({ where: { name: { in: [contaA.organizationName, contaB.organizationName] } } });
+    await prisma.organization.deleteMany({
+      where: { name: { in: [contaA.organizationName, contaB.organizationName] } },
+    });
     await prisma.user.deleteMany({ where: { email: { contains: "@isolamento-e2e.local" } } });
     await zeraLimites();
 
@@ -103,7 +105,12 @@ describe("Isolamento entre organizações (e2e)", () => {
     // sobre como o dado nasce.
     const agora = new Date();
     const whatsapp = await prisma.whatsAppConnection.create({
-      data: { organizationId: orgA, provider: "CLOUD_API", phoneNumberId: `${MARCA}-phone`, displayPhoneNumber: "+55 85 90000-7777" },
+      data: {
+        organizationId: orgA,
+        provider: "CLOUD_API",
+        phoneNumberId: `${MARCA}-phone`,
+        displayPhoneNumber: "+55 85 90000-7777",
+      },
     });
     const lead = await prisma.lead.create({
       data: {
@@ -117,11 +124,23 @@ describe("Isolamento entre organizações (e2e)", () => {
     });
     a.lead = lead.id;
     const conversa = await prisma.conversation.create({
-      data: { organizationId: orgA, leadId: lead.id, whatsappConnectionId: whatsapp.id, startedAt: agora, lastMessageAt: agora },
+      data: {
+        organizationId: orgA,
+        leadId: lead.id,
+        whatsappConnectionId: whatsapp.id,
+        startedAt: agora,
+        lastMessageAt: agora,
+      },
     });
     a.conversa = conversa.id;
     const mensagem = await prisma.message.create({
-      data: { conversationId: conversa.id, direction: "INBOUND", type: "TEXT", text: `${MARCA} mensagem`, timestamp: agora },
+      data: {
+        conversationId: conversa.id,
+        direction: "INBOUND",
+        type: "TEXT",
+        text: `${MARCA} mensagem`,
+        timestamp: agora,
+      },
     });
     a.mensagem = mensagem.id;
     const venda = await prisma.sale.create({
@@ -130,11 +149,21 @@ describe("Isolamento entre organizações (e2e)", () => {
     a.venda = venda.id;
 
     const link = await prisma.trackingLink.create({
-      data: { organizationId: orgA, name: `${MARCA} Link`, code: "isoA7Q2", destinationUrl: "https://wa.me/5585900007777" },
+      data: {
+        organizationId: orgA,
+        name: `${MARCA} Link`,
+        code: "isoA7Q2",
+        destinationUrl: "https://wa.me/5585900007777",
+      },
     });
     a.link = link.id;
     const clique = await prisma.trackingClick.create({
-      data: { organizationId: orgA, trackingLinkId: link.id, landingUrl: "https://wa.me/5585900007777", utmCampaign: MARCA },
+      data: {
+        organizationId: orgA,
+        trackingLinkId: link.id,
+        landingUrl: "https://wa.me/5585900007777",
+        utmCampaign: MARCA,
+      },
     });
     await prisma.attribution.create({
       data: {
@@ -172,16 +201,32 @@ describe("Isolamento entre organizações (e2e)", () => {
     a.campanhaMeta = meta.id;
     a.campanhaExterna = meta.externalId;
     const conjunto = await prisma.adSet.create({
-      data: { campaignId: meta.id, externalId: "iso-set-7q2", name: `${MARCA} Conjunto`, status: "ACTIVE", lastSyncedAt: agora },
+      data: {
+        campaignId: meta.id,
+        externalId: "iso-set-7q2",
+        name: `${MARCA} Conjunto`,
+        status: "ACTIVE",
+        lastSyncedAt: agora,
+      },
     });
     a.conjuntoExterno = conjunto.externalId;
     const anuncio = await prisma.ad.create({
-      data: { adSetId: conjunto.id, externalId: "iso-ad-7q2", name: `${MARCA} Anúncio`, status: "ACTIVE", lastSyncedAt: agora },
+      data: {
+        adSetId: conjunto.id,
+        externalId: "iso-ad-7q2",
+        name: `${MARCA} Anúncio`,
+        status: "ACTIVE",
+        lastSyncedAt: agora,
+      },
     });
     a.anuncioExterno = anuncio.externalId;
     const hoje = new Date(`${agora.toISOString().slice(0, 10)}T00:00:00.000Z`);
-    await prisma.adSpend.create({ data: { campaignId: meta.id, date: hoje, spendCents: 777700, conversasIniciadas: 7 } });
-    await prisma.adInsight.create({ data: { adId: anuncio.id, date: hoje, spendCents: 777700, impressions: 7, clicks: 7 } });
+    await prisma.adSpend.create({
+      data: { campaignId: meta.id, date: hoje, spendCents: 777700, conversasIniciadas: 7 },
+    });
+    await prisma.adInsight.create({
+      data: { adId: anuncio.id, date: hoje, spendCents: 777700, impressions: 7, clicks: 7 },
+    });
 
     const verba = await prisma.budget.create({
       data: { organizationId: orgA, startsOn: hoje, amountCents: 7777700, label: `${MARCA} Verba` },
@@ -196,19 +241,45 @@ describe("Isolamento entre organizações (e2e)", () => {
     });
     a.notificacao = notificacao.id;
     await prisma.metaConnection.create({
-      data: { organizationId: orgA, adAccountId: `act_${MARCA}`, accessTokenEncrypted: "x:y:z", pixelId: `${MARCA}-pixel` },
+      data: {
+        organizationId: orgA,
+        adAccountId: `act_${MARCA}`,
+        accessTokenEncrypted: "x:y:z",
+        pixelId: `${MARCA}-pixel`,
+      },
     });
     await prisma.conversionEvent.create({
-      data: { organizationId: orgA, leadId: lead.id, type: "LEAD", occurredAt: agora, deduplicationKey: `${lead.id}:LEAD` },
+      data: {
+        organizationId: orgA,
+        leadId: lead.id,
+        type: "LEAD",
+        occurredAt: agora,
+        deduplicationKey: `${lead.id}:LEAD`,
+      },
     });
     a.recarga = (
       await prisma.adTopUp.create({
-        data: { organizationId: orgA, platform: "META", amountCents: 1000, paidOn: new Date("2026-01-01T00:00:00.000Z"), note: `${MARCA} recarga` },
+        data: {
+          organizationId: orgA,
+          platform: "META",
+          amountCents: 1000,
+          paidOn: new Date("2026-01-01T00:00:00.000Z"),
+          note: `${MARCA} recarga`,
+        },
       })
     ).id;
-    a.fonte = (await prisma.salesSource.create({ data: { organizationId: orgA, name: `${MARCA} fonte`, type: "API" } })).id;
+    a.fonte = (
+      await prisma.salesSource.create({ data: { organizationId: orgA, name: `${MARCA} fonte`, type: "API" } })
+    ).id;
     await prisma.mudancaNoAnuncio.create({
-      data: { organizationId: orgA, userId: userA, nivel: "ANUNCIO", externalId: anuncio.externalId, nome: `${MARCA} Anúncio`, acao: "PAUSAR" },
+      data: {
+        organizationId: orgA,
+        userId: userA,
+        nivel: "ANUNCIO",
+        externalId: anuncio.externalId,
+        nome: `${MARCA} Anúncio`,
+        acao: "PAUSAR",
+      },
     });
   });
 
@@ -224,7 +295,11 @@ describe("Isolamento entre organizações (e2e)", () => {
   /** Toda tentativa de B sobre um recurso de A: o caminho e o corpo mandado. */
   const tentativas = (): { metodo: "get" | "post" | "patch" | "delete"; caminho: string; corpo?: object }[] => [
     { metodo: "get", caminho: `/sales/${a.venda}` },
-    { metodo: "post", caminho: `/sales/${a.venda}/review`, corpo: { requestId: "12345678-1234-4234-8234-123456789012", action: "CONFIRM", valueCents: 100 } },
+    {
+      metodo: "post",
+      caminho: `/sales/${a.venda}/review`,
+      corpo: { requestId: "12345678-1234-4234-8234-123456789012", action: "CONFIRM", valueCents: 100 },
+    },
     { metodo: "post", caminho: `/sales/sources/${a.fonte}/rotate` },
     { metodo: "post", caminho: `/sales/sources/${a.fonte}/revoke` },
     { metodo: "get", caminho: `/leads/${a.lead}` },
@@ -238,7 +313,11 @@ describe("Isolamento entre organizações (e2e)", () => {
     { metodo: "delete", caminho: `/verbas/${a.verba}` },
     { metodo: "delete", caminho: `/verbas/recargas/${a.recarga}` },
     { metodo: "post", caminho: `/campaigns/${a.campanhaManual}/spend`, corpo: { date: "2026-01-01", spendCents: 1 } },
-    { metodo: "post", caminho: `/campaigns/${a.campanhaMeta}/csv`, corpo: { conteudo: "data,valor\n2026-01-01,1", colunaData: 0, colunaValor: 1 } },
+    {
+      metodo: "post",
+      caminho: `/campaigns/${a.campanhaMeta}/csv`,
+      corpo: { conteudo: "data,valor\n2026-01-01,1", colunaData: 0, colunaValor: 1 },
+    },
     { metodo: "delete", caminho: `/campaigns/${a.campanhaManual}` },
     { metodo: "delete", caminho: `/classification-rules/${a.regra}` },
     { metodo: "patch", caminho: `/notifications/${a.notificacao}/read` },
@@ -251,7 +330,11 @@ describe("Isolamento entre organizações (e2e)", () => {
     { metodo: "post", caminho: `/controle-de-anuncios/conjuntos/${a.conjuntoExterno}/ativar` },
     { metodo: "post", caminho: `/controle-de-anuncios/anuncios/${a.anuncioExterno}/pausar` },
     { metodo: "post", caminho: `/controle-de-anuncios/anuncios/${a.anuncioExterno}/ativar` },
-    { metodo: "patch", caminho: `/controle-de-anuncios/conjuntos/${a.conjuntoExterno}/orcamento`, corpo: { valorCentavos: 100 } },
+    {
+      metodo: "patch",
+      caminho: `/controle-de-anuncios/conjuntos/${a.conjuntoExterno}/orcamento`,
+      corpo: { valorCentavos: 100 },
+    },
   ];
 
   it("nega toda tentativa de B sobre um recurso de A, com 403 ou 404 e sem os dados", async () => {
@@ -260,9 +343,9 @@ describe("Isolamento entre organizações (e2e)", () => {
       const resposta = await (t.corpo ? chamada.send(t.corpo) : chamada);
 
       // `${método} ${caminho} -> ${status}` na mensagem, para a falha dizer qual rota vazou.
-      expect(`${t.metodo.toUpperCase()} ${t.caminho} -> ${[403, 404].includes(resposta.status) ? "negado" : resposta.status}`).toBe(
-        `${t.metodo.toUpperCase()} ${t.caminho} -> negado`,
-      );
+      expect(
+        `${t.metodo.toUpperCase()} ${t.caminho} -> ${[403, 404].includes(resposta.status) ? "negado" : resposta.status}`,
+      ).toBe(`${t.metodo.toUpperCase()} ${t.caminho} -> negado`);
       expect(JSON.stringify(resposta.body)).not.toContain(MARCA);
     }
   });
@@ -384,7 +467,8 @@ describe("Isolamento entre organizações (e2e)", () => {
       "POST /api/admin/organizations/:id/whatsapp/desconectar": "rota da administração da plataforma",
       "POST /api/admin/erros/:id/resolver": "saúde da plataforma, só para a equipe",
       "PUT /api/admin/organizations/:id/foco": "rota da administração da plataforma",
-      "GET /api/admin/organizations/:id/operadores": "rota da administração da plataforma; operador só vê os clientes que atende (admin.e2e)",
+      "GET /api/admin/organizations/:id/operadores":
+        "rota da administração da plataforma; operador só vê os clientes que atende (admin.e2e)",
       "PUT /api/admin/organizations/:id/operadores": "rota da administração da plataforma, só sócio (admin.e2e)",
       "GET /api/admin/organizations/:id/perfil-da-empresa": "rota da administração da plataforma",
       "PUT /api/admin/organizations/:id/perfil-da-empresa": "rota da administração da plataforma",
@@ -393,14 +477,34 @@ describe("Isolamento entre organizações (e2e)", () => {
       // credencial e já aponta para uma única organização.
       "GET /api/publico/convites/:token": "convite pelo token aleatório",
       "POST /api/publico/convites/:token": "convite pelo token aleatório",
-      "POST /api/publico/convites/:token/com-senha": "convite pelo token aleatório, com a senha da conta do e-mail convidado",
+      "POST /api/publico/convites/:token/com-senha":
+        "convite pelo token aleatório, com a senha da conta do e-mail convidado",
       "GET /api/publico/whatsapp/:token": "link de conexão pelo token aleatório",
       "POST /api/publico/whatsapp/:token/codigo": "código de conexão pelo mesmo token aleatório do link",
+      // Rotas da Fase 6: cada serviço busca o registro com o id E o organizationId
+      // da sessão antes de agir, e responde 404 quando é de outra organização.
+      "POST /api/leads/:id/leitura":
+        "lead buscado com id e organizationId da sessão (leitura-das-conversas.service leUma)",
+      "POST /api/avisos/:id/teste": "destinatário buscado com id e organizationId da sessão (avisos.service testa)",
+      "GET /api/conversations/midia/:messageId": "mensagem buscada pela conversa da organização da sessão",
+      "POST /api/controle-do-google-ads/campanhas/:externalId/pausar":
+        "campanha buscada com externalId e organizationId da sessão",
+      "POST /api/controle-do-google-ads/campanhas/:externalId/ativar":
+        "campanha buscada com externalId e organizationId da sessão",
+      "PATCH /api/acompanhamento/:id": "registro conferido com id e organizationId da sessão antes de alterar",
+      "DELETE /api/acompanhamento/:id": "registro conferido com id e organizationId da sessão antes de apagar",
+      // Pública: o id da organização devolve só nome, logo, cor e estilo, o que a
+      // tela de login com a marca já mostra.
+      "GET /api/publico/marca/:id": "marca pública pelo id, só o que a tela de login mostra",
+      // O apelido aparece no link de entrada; devolve só nome, logo, cor e estilo,
+      // o que a própria tela de login do cliente já mostra.
+      "GET /api/publico/marca/endereco/:slug": "marca pública pelo apelido, só o que a tela de login mostra",
     };
 
     const instancia = app.getHttpAdapter().getInstance();
-    const pilha: { route?: { path: string; methods: Record<string, boolean> } }[] =
-      (instancia.router ?? instancia._router).stack;
+    const pilha: { route?: { path: string; methods: Record<string, boolean> } }[] = (
+      instancia.router ?? instancia._router
+    ).stack;
 
     const cobertas = new Set(
       tentativas().map((t) => {
