@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conversas simples, sem virar CRM</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --canvas: 247 247 245; --panel: 255 255 255; --panel-soft: 241 241 238; --line: 225 225 220;
+    --ink: 18 19 21; --ink-soft: 72 75 80; --ink-mute: 110 113 119;
+    --accent: 0 125 94; --brand-soft: 232 242 238; --brand-ink: 0 95 71;
+    --warning: 146 64 14; --warning-soft: 255 251 235; --warning-line: 252 211 77;
+    --info: 29 78 216; --info-soft: 239 246 255;
+    --nav: 30 32 36; --nav-line: 52 55 61; --nav-ink: 240 241 243; --nav-ink-mute: 156 160 167;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { font-family: "Instrument Sans", system-ui, sans-serif; background: rgb(var(--canvas)); color: rgb(var(--ink)); font-size: 14px; line-height: 1.45; }
+  .display { font-family: "Bricolage Grotesque", sans-serif; letter-spacing: -0.02em; }
+  .mute { color: rgb(var(--ink-mute)); } .soft { color: rgb(var(--ink-soft)); }
+  .app { display: grid; grid-template-columns: 216px 1fr; min-height: 100vh; }
+  nav { background: rgb(var(--nav)); color: rgb(var(--nav-ink)); padding: 18px 12px; }
+  nav .marca { font-weight: 600; padding: 4px 10px 18px; }
+  nav a { display: block; padding: 8px 10px; border-radius: 8px; color: rgb(var(--nav-ink-mute)); }
+  nav a.ativo { background: rgb(var(--nav-line)); color: rgb(var(--nav-ink)); }
+  main { padding: 28px 32px 40px; }
+
+  .resposta h1 { font-size: 28px; font-weight: 600; line-height: 1.2; }
+  .resposta h1 em { font-style: normal; color: rgb(var(--warning)); }
+  .resposta p { margin-top: 6px; font-size: 15px; }
+
+  .confirmar { margin-top: 18px; display: flex; align-items: center; gap: 14px; background: rgb(var(--info-soft)); border-radius: 14px; padding: 12px 16px; max-width: 1080px; }
+  .confirmar b { font-weight: 600; }
+  .confirmar .btn { margin-left: auto; }
+
+  .tela { display: grid; grid-template-columns: 380px 1fr; gap: 16px; margin-top: 18px; max-width: 1080px; }
+  .lista { background: rgb(var(--panel)); border: 1px solid rgb(var(--line)); border-radius: 16px; overflow: hidden; }
+  .filtros { display: flex; gap: 6px; padding: 12px; border-bottom: 1px solid rgb(var(--line)); }
+  .filtros span { padding: 5px 12px; border-radius: 999px; font-size: 13px; color: rgb(var(--ink-soft)); border: 1px solid rgb(var(--line)); }
+  .filtros span.on { background: rgb(var(--ink)); color: rgb(var(--panel)); border-color: rgb(var(--ink)); }
+  .filtros span b { font-weight: 600; }
+  .pessoa { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 12px 14px; border-bottom: 1px solid rgb(var(--line)); }
+  .pessoa.ativa { background: rgb(var(--panel-soft)); }
+  .pessoa .nome { font-weight: 600; }
+  .pessoa .quando { font-size: 12px; color: rgb(var(--ink-mute)); text-align: right; }
+  .pessoa .msg { color: rgb(var(--ink-soft)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .origem { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: rgb(var(--ink-soft)); }
+  .origem i { width: 7px; height: 7px; border-radius: 99px; display: inline-block; }
+  .sit { font-size: 11.5px; font-weight: 600; padding: 2px 8px; border-radius: 999px; justify-self: end; align-self: center; }
+  .sit.espera { background: rgb(var(--warning-soft)); color: rgb(var(--warning)); }
+  .sit.resp { background: rgb(var(--panel-soft)); color: rgb(var(--ink-mute)); }
+  .sit.cliente { background: rgb(var(--brand-soft)); color: rgb(var(--brand-ink)); }
+
+  .conversa { background: rgb(var(--panel)); border: 1px solid rgb(var(--line)); border-radius: 16px; display: grid; grid-template-rows: auto auto 1fr auto; overflow: hidden; }
+  .cab { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; border-bottom: 1px solid rgb(var(--line)); }
+  .cab h2 { font-size: 17px; font-weight: 600; }
+  .veio { margin: 14px 18px 0; padding: 12px 14px; border: 1px solid rgb(var(--line)); border-radius: 12px; background: rgb(var(--panel-soft) / .5); display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; font-size: 13px; }
+  .veio .tit { grid-column: 1 / -1; font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: rgb(var(--brand-ink)); margin-bottom: 2px; }
+  .veio dt { color: rgb(var(--ink-mute)); }
+  .msgs { padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; }
+  .b { max-width: 70%; padding: 8px 12px; border-radius: 14px; }
+  .b.ele { background: rgb(var(--panel-soft)); border-bottom-left-radius: 4px; }
+  .b.voce { background: rgb(var(--brand-soft)); align-self: flex-end; border-bottom-right-radius: 4px; }
+  .b small { display: block; font-size: 11px; color: rgb(var(--ink-mute)); margin-top: 2px; }
+  .rodape { display: flex; gap: 8px; padding: 12px 18px; border-top: 1px solid rgb(var(--line)); align-items: center; }
+  .btn { font: inherit; font-size: 13.5px; font-weight: 500; padding: 8px 14px; border-radius: 10px; border: 1px solid rgb(var(--line)); background: rgb(var(--panel)); color: rgb(var(--ink)); white-space: nowrap; }
+  .btn.forte { background: rgb(var(--ink)); color: rgb(var(--panel)); border-color: rgb(var(--ink)); }
+  .btn.verde { background: rgb(var(--accent)); color: #fff; border-color: rgb(var(--accent)); }
+  .nota { margin-top: 24px; font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <nav aria-label="Menu">
+    <div class="marca">Timeless</div>
+    <a>Início</a><a class="ativo">Conversas</a><a>Anúncios</a><a>Conteúdo</a><a>Ajustes</a>
+  </nav>
+  <main>
+    <section class="resposta">
+      <h1 class="display">86 pessoas chamaram este mês. <em>3 esperam resposta.</em></h1>
+      <p class="soft">53 vieram do Google, 21 do Instagram e 12 chamaram direto.</p>
+    </section>
+
+    <div class="confirmar">
+      <span>A IA viu <b>2 possíveis vendas</b> nas conversas. Confirme para contar no resultado.</span>
+      <button class="btn">Ver e confirmar</button>
+    </div>
+
+    <div class="tela">
+      <section class="lista" aria-label="Quem chamou">
+        <div class="filtros"><span class="on">Esperando <b>3</b></span><span>Todas <b>86</b></span><span>Viraram clientes <b>9</b></span></div>
+        <div class="pessoa ativa">
+          <span class="nome">Maria Souza</span><span class="quando">há 2 dias</span>
+          <span class="origem"><i style="background:rgb(66 133 244)"></i>Anúncio "Trabalhista" · Google</span><span class="sit espera">Esperando</span>
+          <span class="msg">Fui demitida grávida, vocês atendem esse caso?</span><span></span>
+        </div>
+        <div class="pessoa">
+          <span class="nome">João Pereira</span><span class="quando">há 1 dia</span>
+          <span class="origem"><i style="background:rgb(66 133 244)"></i>Anúncio "Rescisão" · Google</span><span class="sit espera">Esperando</span>
+          <span class="msg">Quanto custa a consulta?</span><span></span>
+        </div>
+        <div class="pessoa">
+          <span class="nome">Ana Lima</span><span class="quando">há 1 dia</span>
+          <span class="origem"><i style="background:rgb(225 48 108)"></i>Instagram · link da bio</span><span class="sit espera">Esperando</span>
+          <span class="msg">Oi, vi o vídeo sobre horas extras</span><span></span>
+        </div>
+        <div class="pessoa">
+          <span class="nome">Carlos Eduardo</span><span class="quando">há 3 dias</span>
+          <span class="origem"><i style="background:rgb(66 133 244)"></i>Anúncio "Trabalhista" · Google</span><span class="sit cliente">Virou cliente</span>
+          <span class="msg">Você: Combinado, contrato enviado.</span><span></span>
+        </div>
+        <div class="pessoa">
+          <span class="nome">Fernanda Rocha</span><span class="quando">há 4 dias</span>
+          <span class="origem"><i style="background:rgb(var(--ink-mute))"></i>Chamou direto</span><span class="sit resp">Respondido</span>
+          <span class="msg">Você: Bom dia, atendemos sim.</span><span></span>
+        </div>
+      </section>
+
+      <section class="conversa" aria-label="Conversa">
+        <div class="cab">
+          <div><h2>Maria Souza</h2><span class="mute">(85) 99812-4410 · chamou há 2 dias</span></div>
+          <button class="btn">Abrir no WhatsApp</button>
+        </div>
+        <dl class="veio">
+          <span class="tit">De onde veio</span>
+          <dt>Anúncio</dt><dd>"Trabalhista" no Google Ads</dd>
+          <dt>Pesquisou</dt><dd>advogado trabalhista gestante</dd>
+          <dt>Clicou</dt><dd>05/12 às 14h12, em Fortaleza</dd>
+        </dl>
+        <div class="msgs">
+          <div class="b ele">Boa tarde. Fui demitida grávida, vocês atendem esse caso?<small>05/12 14:13</small></div>
+          <div class="b ele">Tenho os documentos da empresa<small>05/12 14:15</small></div>
+        </div>
+        <div class="rodape">
+          <span class="mute" style="margin-right:auto">Resposta pelo WhatsApp do escritório</span>
+          <button class="btn">Não é cliente</button>
+          <button class="btn verde">Virou cliente</button>
+        </div>
+      </section>
+    </div>
+    <p class="nota mute">Exemplo para avaliar o desenho. Sem Kanban, etapas, responsável ou tarefas: só quem chamou, de onde veio e se virou cliente.</p>
+  </main>
+</div>
+</body>
+</html>

@@ -115,10 +115,15 @@ visita anterior, que fica registrada como `IMPERSONATION_ENDED` na auditoria.
 
 ### Google Ads
 
-O acesso à API existe (OAuth do projeto `timeless-painel`, variáveis
-`GOOGLE_ADS_*` no `.env.example` e no Render), mas nenhum código usa ainda.
-Pausar e ativar campanha foi adiado; falta vincular as contas dos clientes à
-conta administradora.
+Os números chegam pelo script do Google Ads (`integrations/google/script`).
+Pausar e ativar campanha usa a API (`integrations/google/controle`): OAuth da
+Timeless com `login-customer-id` da conta administradora, variáveis
+`GOOGLE_ADS_*` no `.env.example`. Só quem tem `ad.manage`; a tentativa entra
+em `mudancas_no_anuncio` antes da chamada e a auditoria só registra o que o
+Google aceitou. A conta do cliente é a que o script informou
+(`google_ads_conexoes.customer_id`) e precisa estar vinculada à conta
+administradora; sem o vínculo, a tela explica o que falta. O botão aparece
+na tabela de métricas técnicas de Anúncios quando o servidor tem o acesso.
 
 ## Decisões técnicas registradas
 
@@ -168,8 +173,8 @@ conta administradora.
 - Credenciais Meta (App ID/secret, token de sistema, ad account, pixel) e
   WhatsApp Cloud API existem em `.env.example`, mas a integração com a Meta
   está fora do escopo e nada as consome.
-- Google Ads: código de pausar e ativar campanha ainda não escrito (ver
-  acima).
+- Google Ads: pausar e ativar ainda não foi testado numa conta real; falta
+  vincular as contas dos clientes à conta administradora.
 - Duas suítes da API dependem de um Redis local (`redis-throttler.storage`
   e `notifications.integration`) e travam quando ele não está no ar.
 

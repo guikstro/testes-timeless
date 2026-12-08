@@ -64,7 +64,8 @@ export default async function CampanhasPage({ searchParams }: { searchParams: Pr
     query.set("compararAte", comparacao.ate);
   }
 
-  const [busca, conexao, frescor, perfil, verba] = await Promise.all([
+  const podeControlar = pode(sessao, "ad.manage");
+  const [busca, conexao, frescor, perfil, verba, controleDoGoogle] = await Promise.all([
     buscaCampanhas({ periodo, comparacao: comparacaoDoDetalhe(periodo, comparacao), foco: organization.foco }),
     conexaoDoWhatsApp(),
     // De quando é o gasto. Opcional: sem ele a tela continua, só sem a linha.
@@ -75,6 +76,12 @@ export default async function CampanhasPage({ searchParams }: { searchParams: Pr
     // A verba na mesma tela: saldo, dias restantes e o combinado do mês.
     // Opcional: uma falha aqui tira o bloco, e não a tela.
     veVerba ? buscaVerba(periodo, Boolean(metaEmUso)).catch(() => null) : Promise.resolve(null),
+    // Pausar e ativar no Google só aparece quando o servidor tem o acesso.
+    podeControlar
+      ? apiFetch<{ disponivel: boolean }>("/controle-do-google-ads/disponivel")
+          .then((r) => r.disponivel)
+          .catch(() => false)
+      : Promise.resolve(false),
   ]);
   const { dados } = busca;
   const vocabulario = await vocabularioAtual();
@@ -153,6 +160,7 @@ export default async function CampanhasPage({ searchParams }: { searchParams: Pr
       metaEmUso={Boolean(metaEmUso)}
       perfilDoNegocio={resumoDoPerfil(perfil)}
       vocabulario={vocabulario}
+      controleDoGoogle={controleDoGoogle}
     />
     </ExigeArea>
   );
