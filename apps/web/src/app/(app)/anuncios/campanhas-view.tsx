@@ -26,6 +26,7 @@ import type { LinhaDeCampanha } from "./linhas-por-resultado";
 import { reais, type Objetivo } from "@/lib/campanhas/resultado";
 import { SeletorDeColunas } from "./seletor-de-colunas";
 import { resumoDaMetrica, retorno, Resumo, SEM_DADO, somaAnteriores } from "./metricas-ui";
+import { BotaoDaCampanhaGoogle } from "./botao-da-campanha-google";
 
 export { Resumo };
 
@@ -58,7 +59,10 @@ export function CampanhasView({
   vocabulario,
   verba,
   leitura,
+  controleDoGoogle = false,
 }: {
+  /** Quem pode gerenciar anúncios e o servidor tem o acesso ao Google Ads: mostra pausar e ativar nas campanhas do Google. */
+  controleDoGoogle?: boolean;
   /** Saldo, dias restantes e o combinado do mês, na mesma tela das campanhas (Anúncios). */
   verba?: ReactNode;
   /** "Está funcionando" e "Precisa trocar", os mesmos cartões do Início, antes da verba. */
@@ -223,6 +227,7 @@ export function CampanhasView({
             medido={medido}
             rotuloDaComparacao={comparacao ? rotuloDoIntervalo(comparacao) : null}
             comVariacao={comVariacao}
+            controleDoGoogle={controleDoGoogle}
           />
         )}
 
@@ -344,7 +349,9 @@ function Tabela({
   medido,
   rotuloDaComparacao,
   comVariacao,
+  controleDoGoogle,
 }: {
+  controleDoGoogle: boolean;
   campanhas: CampanhaComparada[];
   metricas: Metrica[];
   medido: boolean;
@@ -378,6 +385,7 @@ function Tabela({
                 medido={medido}
                 rotuloDaComparacao={rotuloDaComparacao}
                 comVariacao={comVariacao}
+                controleDoGoogle={controleDoGoogle}
               />
             ))}
           </tbody>
@@ -393,7 +401,9 @@ function Linha({
   medido,
   rotuloDaComparacao,
   comVariacao,
+  controleDoGoogle,
 }: {
+  controleDoGoogle: boolean;
   linha: CampanhaComparada;
   metricas: Metrica[];
   medido: boolean;
@@ -449,6 +459,9 @@ function Linha({
             Não rodou no período escolhido. Os números ao lado são de {rotuloDaComparacao}.
           </p>
         )}
+        {controleDoGoogle && linha.plataforma === "GOOGLE" && (linha.status === "ACTIVE" || linha.status === "PAUSED") ? (
+          <BotaoDaCampanhaGoogle externalId={linha.externalId} nome={linha.nome} pausada={linha.status === "PAUSED"} />
+        ) : null}
       </td>
 
       <Numero
