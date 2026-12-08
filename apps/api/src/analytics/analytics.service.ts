@@ -78,6 +78,8 @@ export interface Overview {
   daily: DailyPoint[];
   /** Os dias do período anterior, na mesma ordem: a linha tracejada do gráfico. */
   dailyAnterior: DailyPoint[];
+  /** O investido em cada dia do período, em centavos (Fase 7A: a linha do cartão "Investido"). */
+  gastoDiario: { date: string; centavos: number }[];
   chegadas: CelulaDeChegada[];
   atendimento: {
     medianaPrimeiraRespostaSegundos: number | null;
@@ -249,6 +251,26 @@ export class AnalyticsService {
     };
   }
 
+  /**
+   * O investido de cada dia, com zero nos dias sem gasto. Lê as mesmas linhas
+   * da camada única (`ad_spend` das campanhas da conta), então a soma bate com
+   * `metricas.investidoCentavos`.
+   */
+  async gastoPorDia(organizationId: string, de: string, ate: string): Promise<{ date: string; centavos: number }[]> {
+    const linhas = await this.prisma.adSpend.groupBy({
+      by: ["date"],
+      where: { campaign: { organizationId }, date: { gte: new Date(`${de}T00:00:00.000Z`), lte: new Date(`${ate}T00:00:00.000Z`) } },
+      _sum: { spendCents: true },
+    });
+    const porDia = new Map(linhas.map((l) => [l.date.toISOString().slice(0, 10), l._sum.spendCents ?? 0]));
+    const dias: { date: string; centavos: number }[] = [];
+    for (let t = Date.parse(`${de}T00:00:00.000Z`); t <= Date.parse(`${ate}T00:00:00.000Z`); t += 86_400_000) {
+      const dia = new Date(t).toISOString().slice(0, 10);
+      dias.push({ date: dia, centavos: porDia.get(dia) ?? 0 });
+    }
+    return dias;
+  }
+
   async overview(organizationId: string, diasPedidos: number, periodo: { de?: string; ate?: string } = {}): Promise<Overview> {
     // A janela começa à meia-noite de Brasília, e não do relógio do servidor
     // (UTC no Render): com "Hoje" na tela, a diferença de três horas fazia o
@@ -355,6 +377,7 @@ export class AnalyticsService {
       this.metricasService.doPeriodo(organizationId, { de: diaCivilLocal(anteriorDe), ate: diaCivilLocal(anteriorAte) }),
     ]);
     const anterioresAgregados = anteriores.map(legacyRevenue) as unknown as AggregationLead[];
+    const gastoDiario = await this.gastoPorDia(organizationId, diaCivilLocal(from), diaCivilLocal(to));
 
     return {
       period: { days, from: from.toISOString(), to: to.toISOString() },
@@ -365,6 +388,7 @@ export class AnalyticsService {
       byOrigin: aggregateByOrigin(aggregationLeads),
       daily: aggregateDaily(aggregationLeads, from, to),
       dailyAnterior: aggregateDaily(anterioresAgregados, anteriorDe, anteriorAte),
+      gastoDiario,
       chegadas: agregaChegadas(aggregationLeads),
       atendimento: {
         medianaPrimeiraRespostaSegundos: medianaPrimeiraResposta(tempos),

@@ -13,7 +13,10 @@ const ALTURA = 1350;
 async function logoComoDado(url: string | null): Promise<string | null> {
   if (!url) return null;
   try {
-    const resposta = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(4000) });
+    const resposta = await fetch(url, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(4000),
+    });
     const tipo = resposta.headers.get("content-type") ?? "";
     if (!resposta.ok || !/^image\/(png|jpe?g|webp|gif)/.test(tipo)) return null;
     const bytes = Buffer.from(await resposta.arrayBuffer());
@@ -45,14 +48,18 @@ export async function GET(request: Request) {
   let metricas: Metricas;
   try {
     sessao = await sessaoAtual();
-    const visao = await apiFetch<{ metricas: Metricas }>(`/analytics/overview?de=${mes.de}&ate=${mes.ate}`);
+    const visao = await apiFetch<{ metricas: Metricas }>(
+      `/analytics/overview?de=${mes.de}&ate=${mes.ate}`,
+    );
     metricas = visao.metricas;
   } catch {
     return new Response("Sem acesso aos números deste mês.", { status: 403 });
   }
 
   const { organization } = sessao;
-  const cor = /^#[0-9a-f]{6}$/i.test(organization.brandColor ?? "") ? organization.brandColor! : "#007D5E";
+  const cor = /^#[0-9a-f]{6}$/i.test(organization.brandColor ?? "")
+    ? organization.brandColor!
+    : "#007D5E";
   const logo = await logoComoDado(organization.logoUrl);
   const linhas = linhasDoCard({
     conversas: metricas.conversas,
@@ -82,7 +89,11 @@ export async function GET(request: Request) {
             src={logo}
             width={88}
             height={88}
-            style={{ borderRadius: 22, objectFit: "contain", backgroundColor: "#FFFFFF" }}
+            style={{
+              borderRadius: 22,
+              objectFit: "contain",
+              backgroundColor: "#FFFFFF",
+            }}
             alt=""
           />
         ) : (
@@ -103,7 +114,9 @@ export async function GET(request: Request) {
             {iniciais(organization.name)}
           </div>
         )}
-        <div style={{ display: "flex", fontSize: 40, fontWeight: 600 }}>{organization.name}</div>
+        <div style={{ display: "flex", fontSize: 40, fontWeight: 600 }}>
+          {organization.name}
+        </div>
       </div>
 
       <div style={{ display: "flex", flexDirection: "column" }}>
@@ -118,16 +131,43 @@ export async function GET(request: Request) {
             textTransform: "uppercase",
           }}
         >
-          <div style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: cor }} />
+          <div
+            style={{
+              width: 14,
+              height: 14,
+              borderRadius: 7,
+              backgroundColor: cor,
+            }}
+          />
           {`Resultados de ${mes.rotulo}`}
         </div>
-        <div style={{ display: "flex", flexDirection: "column", marginTop: 48, gap: 28 }}>
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            marginTop: 48,
+            gap: 28,
+          }}
+        >
           {linhas.map((l) => (
-            <div key={l.texto} style={{ display: "flex", alignItems: "baseline", gap: 28 }}>
-              <div style={{ display: "flex", fontSize: 150, fontWeight: 700, letterSpacing: -6, lineHeight: 1 }}>
+            <div
+              key={l.texto}
+              style={{ display: "flex", alignItems: "baseline", gap: 28 }}
+            >
+              <div
+                style={{
+                  display: "flex",
+                  fontSize: 150,
+                  fontWeight: 700,
+                  letterSpacing: -6,
+                  lineHeight: 1,
+                }}
+              >
                 {l.numero}
               </div>
-              <div style={{ display: "flex", fontSize: 52, color: "#D6D3D1" }}>{l.texto}</div>
+              <div style={{ display: "flex", fontSize: 52, color: "#D6D3D1" }}>
+                {l.texto}
+              </div>
             </div>
           ))}
         </div>
@@ -142,15 +182,28 @@ export async function GET(request: Request) {
           color: "#A8A29E",
         }}
       >
-        <div style={{ display: "flex" }}>Do anúncio à venda, medido contato por contato</div>
-        <div style={{ display: "flex", fontWeight: 600, color: "#F5F5F4" }}>Timeless</div>
+        <div style={{ display: "flex" }}>
+          Do anúncio à venda, medido contato por contato
+        </div>
+        <div style={{ display: "flex", fontWeight: 600, color: "#F5F5F4" }}>
+          Timeless
+        </div>
       </div>
     </div>,
     { width: LARGURA, height: ALTURA },
   );
 
+  // Os Óculos da Sky saem com o primeiro card baixado (Fase 7B). Falhar aqui não impede o download.
+  await apiFetch("/sky/registro", {
+    method: "POST",
+    body: JSON.stringify({ evento: "card-do-mes" }),
+  }).catch(() => null);
+
   const nomeDoArquivo = `resultados-${mes.chave}.png`;
   imagem.headers.set("Cache-Control", "private, no-store");
-  imagem.headers.set("Content-Disposition", `inline; filename="${nomeDoArquivo}"`);
+  imagem.headers.set(
+    "Content-Disposition",
+    `inline; filename="${nomeDoArquivo}"`,
+  );
   return imagem;
 }

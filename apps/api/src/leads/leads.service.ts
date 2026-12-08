@@ -23,6 +23,7 @@ import { expedienteDa, SELECAO_DE_EXPEDIENTE } from "../common/expediente-da-org
 import { AuditoriaService } from "../auditoria/auditoria.service";
 import { AdIds, AdReferences, extractAdIds } from "./ad-references";
 import { EXPEDIENTE_PADRAO, horarioDoRetorno, PrazoDeRetorno, TEXTO_DO_RETORNO } from "./retorno";
+import { registraNaSky } from "../sky/registro";
 
 /**
  * A ordem do funil vive aqui, não na ordem do enum no Postgres: `ADD VALUE`
@@ -328,7 +329,7 @@ export class LeadsService {
     const expediente = organizacao.expedienteAtivo
       ? { dias: organizacao.expedienteDias, inicioMinutos: organizacao.expedienteInicio, fuso: organizacao.timezone }
       : { ...EXPEDIENTE_PADRAO, fuso: organizacao.timezone };
-    return this.prisma.lead.update({
+    const marcado = await this.prisma.lead.update({
       where: { id },
       data: {
         proximaAcaoEm: horarioDoRetorno(new Date(), prazo, expediente),
@@ -336,6 +337,9 @@ export class LeadsService {
       },
       select: { proximaAcao: true, proximaAcaoEm: true },
     });
+    // A Piscadinha da Sky sai com 5 retornos marcados (Fase 7B).
+    await registraNaSky(this.prisma, organizationId, "retornos");
+    return marcado;
   }
 
   async update(organizationId: string, id: string, userId: string, dto: UpdateLeadDto, impersonating = false) {

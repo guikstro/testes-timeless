@@ -2,8 +2,16 @@
 
 import Link from "next/link";
 import { FormEvent, useEffect, useRef, useState } from "react";
-import { ConsultaDaIa, MotivoDaIa, periodoCurto, textoDoMotivo } from "@/lib/ia";
+import {
+  ConsultaDaIa,
+  MotivoDaIa,
+  periodoCurto,
+  textoDoMotivo,
+} from "@/lib/ia";
 import { EVENTO_DE_PERGUNTA } from "./pergunta-do-inicio";
+import { Sky } from "@/components/sky/sky";
+import { useSky } from "@/components/sky/sky-provider";
+import { pergunteA } from "@/lib/sky/tipos";
 
 interface Achado {
   tipo: "mensagem" | "lead" | "link";
@@ -20,11 +28,21 @@ interface Resposta {
   motivo: MotivoDaIa | null;
   /** Os números que a IA consultou, montados pela API e não pela IA. */
   consultas: ConsultaDaIa[];
-  numeros: { leads7: number; leads30: number; qualificados30: number; clientes30: number };
+  numeros: {
+    leads7: number;
+    leads30: number;
+    qualificados30: number;
+    clientes30: number;
+  };
   achados: Achado[];
 }
 
-type Item = { pergunta: string; carregando: boolean; resposta?: Resposta; erro?: string };
+type Item = {
+  pergunta: string;
+  carregando: boolean;
+  resposta?: Resposta;
+  erro?: string;
+};
 
 const SUGESTOES = [
   "Quantas conversas de anúncio chegaram nos últimos 30 dias?",
@@ -32,7 +50,11 @@ const SUGESTOES = [
   "Quem falou em rescisão?",
 ];
 
-const ROTULO: Record<Achado["tipo"], string> = { mensagem: "Mensagem", lead: "Contato", link: "Link" };
+const ROTULO: Record<Achado["tipo"], string> = {
+  mensagem: "Mensagem",
+  lead: "Contato",
+  link: "Link",
+};
 
 /** Os trechos destacados pelo Postgres vêm entre « ». */
 function Destacado({ texto }: { texto: string }) {
@@ -59,6 +81,8 @@ function Destacado({ texto }: { texto: string }) {
  * Lembra as últimas trocas, então dá para perguntar "e no mês anterior?".
  */
 export function BarraDePerguntas() {
+  const { personalizacao } = useSky();
+  const nome = personalizacao.nome || "Sky";
   const [aberta, setAberta] = useState(false);
   const [texto, setTexto] = useState("");
   const [itens, setItens] = useState<Item[]>([]);
@@ -111,7 +135,11 @@ export function BarraDePerguntas() {
       ]);
     setItens((atual) => [...atual, { pergunta, carregando: true }]);
     const atualiza = (m: Partial<Item>) =>
-      setItens((atual) => atual.map((it, i) => (i === atual.length - 1 ? { ...it, ...m, carregando: false } : it)));
+      setItens((atual) =>
+        atual.map((it, i) =>
+          i === atual.length - 1 ? { ...it, ...m, carregando: false } : it,
+        ),
+      );
     try {
       const r = await fetch("/api/assistente/busca", {
         method: "POST",
@@ -120,7 +148,10 @@ export function BarraDePerguntas() {
       });
       if (!r.ok) {
         atualiza({
-          erro: r.status === 429 ? "Muitas perguntas seguidas. Espere um minuto." : "Não deu para buscar agora.",
+          erro:
+            r.status === 429
+              ? "Muitas perguntas seguidas. Espere um minuto."
+              : "Não deu para buscar agora.",
         });
         return;
       }
@@ -143,15 +174,14 @@ export function BarraDePerguntas() {
         type="button"
         onClick={() => setAberta(true)}
         className="mr-auto flex h-8 min-w-0 flex-1 max-w-xs items-center gap-2 rounded-full border border-line bg-panel/80 px-3 text-apoio text-ink-mute shadow-subtle transition hover:border-accent/40 hover:text-ink"
-        aria-label="Perguntar sobre os seus dados"
+        aria-label={pergunteA(nome)}
       >
-        <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={1.8} aria-hidden>
-          <circle cx="11" cy="11" r="7" />
-          <path d="m20 20-3.5-3.5" />
-        </svg>
-        <span className="truncate sm:hidden">Perguntar</span>
-        <span className="hidden truncate sm:inline">Pergunte, ex.: qual campanha trouxe mais clientes?</span>
-        <kbd className="ml-auto hidden rounded border border-line px-1.5 text-rotulo sm:inline">⌘K</kbd>
+        <Sky tamanho={20} />
+        <span className="truncate sm:hidden">{nome}</span>
+        <span className="hidden truncate sm:inline">{pergunteA(nome)}</span>
+        <kbd className="ml-auto hidden rounded border border-line px-1.5 text-rotulo sm:inline">
+          ⌘K
+        </kbd>
       </button>
 
       {aberta ? (
@@ -160,15 +190,19 @@ export function BarraDePerguntas() {
           onMouseDown={(e) => e.target === e.currentTarget && setAberta(false)}
           role="dialog"
           aria-modal="true"
-          aria-label="Perguntas sobre os seus dados"
+          aria-label={pergunteA(nome)}
         >
           <div className="flex max-h-[80vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-line bg-canvas shadow-card">
             <div className="flex-1 space-y-5 overflow-y-auto p-5">
               {itens.length === 0 ? (
                 <div className="space-y-3 py-4 text-center">
-                  <p className="text-lg font-semibold text-ink">O que você quer saber?</p>
+                  <Sky tamanho={64} className="mx-auto" />
+                  <p className="text-lg font-semibold text-ink">
+                    {pergunteA(nome)}
+                  </p>
                   <p className="text-apoio text-ink-mute">
-                    Respondo com os números do painel e mostro o que encontrar nas conversas, nos contatos e nos links.
+                    {nome} responde com os números do painel e mostra o que
+                    encontrar nas conversas, nos contatos e nos links.
                   </p>
                   <div className="flex flex-wrap justify-center gap-2 pt-2">
                     {SUGESTOES.map((s) => (
@@ -190,15 +224,30 @@ export function BarraDePerguntas() {
                   <p className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-accent px-4 py-2 text-apoio text-white">
                     {it.pergunta}
                   </p>
-                  {it.carregando ? (
-                    <p className="flex items-center gap-2 text-apoio text-ink-mute">
-                      <span className="h-2 w-2 animate-pulse rounded-full bg-accent" /> Consultando os números…
-                    </p>
-                  ) : it.erro ? (
-                    <p className="text-apoio text-danger">{it.erro}</p>
-                  ) : it.resposta ? (
-                    <RespostaDaBusca r={it.resposta} fechar={() => setAberta(false)} />
-                  ) : null}
+                  <div className="flex gap-3">
+                    <Sky
+                      tamanho={30}
+                      falando={it.carregando}
+                      className="-mt-1"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="mb-1 text-rotulo font-semibold text-ink-soft">
+                        {nome}
+                      </p>
+                      {it.carregando ? (
+                        <p className="text-apoio text-ink-mute">
+                          Consultando os números…
+                        </p>
+                      ) : it.erro ? (
+                        <p className="text-apoio text-danger">{it.erro}</p>
+                      ) : it.resposta ? (
+                        <RespostaDaBusca
+                          r={it.resposta}
+                          fechar={() => setAberta(false)}
+                        />
+                      ) : null}
+                    </div>
+                  </div>
                 </div>
               ))}
               <div ref={fim} />
@@ -218,7 +267,7 @@ export function BarraDePerguntas() {
                       void pergunta(texto);
                     }
                   }}
-                  placeholder="Ex.: quem pediu atendimento sobre gestante?"
+                  placeholder={`${pergunteA(nome)}. Ex.: quem pediu atendimento sobre gestante?`}
                   className="max-h-32 flex-1 resize-none bg-transparent py-1 text-apoio text-ink outline-none placeholder:text-ink-mute"
                   aria-label="Sua pergunta"
                 />
@@ -252,16 +301,23 @@ function RespostaDaBusca({ r, fechar }: { r: Resposta; fechar: () => void }) {
   return (
     <div className="space-y-3">
       {r.resposta ? (
-        <p className="whitespace-pre-line text-apoio leading-relaxed text-ink">{r.resposta}</p>
+        <p className="whitespace-pre-line text-apoio leading-relaxed text-ink">
+          {r.resposta}
+        </p>
       ) : (
         <p className="text-apoio text-ink">
-          Nos últimos 7 dias chegaram <b>{r.numeros.leads7}</b> contatos; em 30 dias, <b>{r.numeros.leads30}</b> (
-          {r.numeros.qualificados30} qualificados, {r.numeros.clientes30} clientes).
-          {r.achados.length ? " Veja o que encontrei:" : " Não achei nada com esses termos."}
+          Nos últimos 7 dias chegaram <b>{r.numeros.leads7}</b> contatos; em 30
+          dias, <b>{r.numeros.leads30}</b> ({r.numeros.qualificados30}{" "}
+          qualificados, {r.numeros.clientes30} clientes).
+          {r.achados.length
+            ? " Veja o que encontrei:"
+            : " Não achei nada com esses termos."}
         </p>
       )}
 
-      {r.consultas?.length ? <NumerosConsultados consultas={r.consultas} /> : null}
+      {r.consultas?.length ? (
+        <NumerosConsultados consultas={r.consultas} />
+      ) : null}
 
       {r.achados.length ? (
         <ul className="space-y-1.5">
@@ -269,9 +325,13 @@ function RespostaDaBusca({ r, fechar }: { r: Resposta; fechar: () => void }) {
             const corpo = (
               <>
                 <span className="flex items-center gap-2 text-rotulo text-ink-mute">
-                  <span className="rounded bg-line/70 px-1.5">{ROTULO[a.tipo]}</span>
+                  <span className="rounded bg-line/70 px-1.5">
+                    {ROTULO[a.tipo]}
+                  </span>
                   <span className="font-medium text-ink">{a.titulo}</span>
-                  {a.quando ? <span>· {a.quando.split("-").reverse().join("/")}</span> : null}
+                  {a.quando ? (
+                    <span>· {a.quando.split("-").reverse().join("/")}</span>
+                  ) : null}
                 </span>
                 <span className="mt-0.5 block text-apoio text-ink-mute">
                   <Destacado texto={a.trecho} />
@@ -289,7 +349,9 @@ function RespostaDaBusca({ r, fechar }: { r: Resposta; fechar: () => void }) {
                     {corpo}
                   </Link>
                 ) : (
-                  <div className="rounded-xl border border-line px-3 py-2">{corpo}</div>
+                  <div className="rounded-xl border border-line px-3 py-2">
+                    {corpo}
+                  </div>
                 )}
               </li>
             );
@@ -297,7 +359,9 @@ function RespostaDaBusca({ r, fechar }: { r: Resposta; fechar: () => void }) {
         </ul>
       ) : null}
 
-      {r.motivo ? <p className="text-rotulo text-ink-mute">{textoDoMotivo(r.motivo)}</p> : null}
+      {r.motivo ? (
+        <p className="text-rotulo text-ink-mute">{textoDoMotivo(r.motivo)}</p>
+      ) : null}
     </div>
   );
 }
@@ -314,14 +378,21 @@ function NumerosConsultados({ consultas }: { consultas: ConsultaDaIa[] }) {
           <div key={i}>
             <p className="text-rotulo font-medium text-ink">
               {c.titulo}
-              {c.periodo ? <span className="font-normal text-ink-mute"> · {periodoCurto(c.periodo)}</span> : null}
+              {c.periodo ? (
+                <span className="font-normal text-ink-mute">
+                  {" "}
+                  · {periodoCurto(c.periodo)}
+                </span>
+              ) : null}
             </p>
             {c.linhas.length ? (
               <dl className="mt-1 grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-0.5 text-rotulo">
                 {c.linhas.slice(0, 15).map((l, j) => (
                   <div key={j} className="contents">
                     <dt className="truncate text-ink-mute">{l.rotulo}</dt>
-                    <dd className="text-right tabular-nums text-ink">{l.valor}</dd>
+                    <dd className="text-right tabular-nums text-ink">
+                      {l.valor}
+                    </dd>
                   </div>
                 ))}
               </dl>

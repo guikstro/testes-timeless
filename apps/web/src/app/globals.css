@@ -226,3 +226,56 @@ body {
     padding: 0 !important;
   }
 }
+
+/*
+  A Sky (Fase 7B): nuvem em pixel que flutua, pisca e fala. O desenho vem de
+  `lib/sky/desenho.ts`; aqui só o movimento, igual ao do protótipo aprovado.
+  Quem pede menos movimento no sistema, ou desliga "Movimento" na gaveta da
+  Sky (`data-sky-parado` no <html>), vê tudo parado.
+*/
+.sky-mascote { display: inline-block; flex: none; }
+.sky-mascote svg { width: 100%; height: 100%; display: block; overflow: visible; shape-rendering: crispEdges; }
+.sky-mascote .pulo { animation: sky-flutua 2.6s ease-in-out infinite; }
+.sky-mascote .sombra { transform-origin: 13.5px 23.2px; animation: sky-sombra 2.6s ease-in-out infinite; }
+.sky-mascote .estrela { transform-origin: 25.5px 3.5px; animation: sky-cintila 3.2s ease-in-out infinite; }
+.sky-mascote .aberto { animation: sky-pisca-a 4.6s steps(1) infinite; }
+.sky-mascote .fechado { opacity: 0; animation: sky-pisca-f 4.6s steps(1) infinite; }
+.sky-mascote .boca { opacity: 0; }
+.sky-mascote.falando .sorriso { opacity: 0; }
+.sky-mascote.falando .boca { animation: sky-boca 0.26s steps(1) infinite; }
+.sky-mascote.falando .pulo { animation-duration: 0.7s; }
+[data-sky-parado] .sky-mascote *,
+[data-sky-parado] .sky-movimento,
+[data-sky-parado] .sky-movimento * { animation: none !important; }
+@keyframes sky-flutua { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1.1px); } }
+@keyframes sky-sombra { 0%, 100% { transform: scaleX(1); opacity: 0.35; } 50% { transform: scaleX(0.82); opacity: 0.22; } }
+@keyframes sky-cintila { 0%, 100% { transform: scale(1); opacity: 1; } 45% { transform: scale(0.4); opacity: 0.3; } 55% { transform: scale(1.15); opacity: 1; } }
+@keyframes sky-pisca-a { 0% { opacity: 1; } 94% { opacity: 0; } 97% { opacity: 1; } }
+@keyframes sky-pisca-f { 0% { opacity: 0; } 94% { opacity: 1; } 97% { opacity: 0; } }
+@keyframes sky-boca { 0% { opacity: 1; } 50% { opacity: 0; } }
+@keyframes sky-cursor { 50% { opacity: 0; } }
+.sky-cursor { display: inline-block; width: 2px; height: 1.1em; margin-left: 2px; vertical-align: -0.18em; background: rgb(var(--accent)); animation: sky-cursor 1s steps(1) infinite; }
+
+/* A jornada do Início (Fase 7A): partículas de luz na trilha, estações que flutuam. */
+.jornada-particula {
+  position: absolute; left: 0; top: 0; width: 6px; height: 6px; border-radius: 9999px;
+  background: rgb(var(--accent)); box-shadow: 0 0 6px 1px rgb(var(--accent) / 0.6);
+  offset-path: var(--trilho); offset-anchor: 50% 50%; opacity: 0;
+  animation: var(--anim) var(--dur, 7s) cubic-bezier(0.4, 0, 0.6, 1) infinite; animation-delay: var(--atraso, 0s);
+}
+.jornada-particula.ate-clique { --anim: jornada-ate-clique; }
+.jornada-particula.ate-conversa { --anim: jornada-ate-conversa; background: rgb(var(--success)); box-shadow: 0 0 6px 1px rgb(var(--success) / 0.5); }
+.jornada-particula.ate-fim { --anim: jornada-ate-fim; }
+@keyframes jornada-ate-clique { 0% { offset-distance: 0%; opacity: 0; } 5% { opacity: 1; } 34% { offset-distance: 36%; opacity: 1; } 46% { offset-distance: 44%; opacity: 0; } 100% { offset-distance: 44%; opacity: 0; } }
+@keyframes jornada-ate-conversa { 0% { offset-distance: 0%; opacity: 0; } 5% { opacity: 1; } 64% { offset-distance: 66%; opacity: 1; } 69% { offset-distance: 69%; opacity: 0; } 100% { offset-distance: 69%; opacity: 0; } }
+@keyframes jornada-ate-fim { 0% { offset-distance: 0%; opacity: 0; } 5% { opacity: 1; } 92% { opacity: 1; } 100% { offset-distance: 100%; opacity: 0; } }
+.jornada-bola { animation: jornada-flutua 5s ease-in-out infinite; }
+@keyframes jornada-flutua { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+.jornada-pulso { animation: jornada-pulso 3s ease-out infinite; }
+@keyframes jornada-pulso { 0% { transform: translate(-50%, calc(-50% - 22px)) scale(1); opacity: 0.55; } 100% { transform: translate(-50%, calc(-50% - 22px)) scale(1.6); opacity: 0; } }
+.ao-vivo-ponto { animation: ao-vivo 2s ease-in-out infinite; }
+@keyframes ao-vivo { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) {
+  .jornada-particula, .jornada-pulso { display: none; }
+  .sky-mascote *, .jornada-bola, .ao-vivo-ponto, .sky-cursor { animation: none !important; }
+}

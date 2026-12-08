@@ -14,6 +14,7 @@ describe("AnalyticsService", () => {
       trackingLink: { count: jest.fn().mockResolvedValue(0) },
       // O expediente da organização entra no cálculo do tempo de resposta.
       organization: { findUnique: jest.fn().mockResolvedValue(null) },
+      adSpend: { groupBy: jest.fn().mockResolvedValue([]) },
     };
     return { service: new AnalyticsService(prisma as unknown as PrismaService, { doPeriodo: jest.fn().mockResolvedValue({}) } as unknown as MetricasService), prisma };
   }
@@ -166,7 +167,7 @@ describe("AnalyticsService.desempenhoPorCampanha", () => {
       // A cobertura: sem conexão nenhuma, ela não restringe nada.
       metaConnection: { findUnique: jest.fn().mockResolvedValue(null) },
       googleAdsConexao: { findUnique: jest.fn().mockResolvedValue(null) },
-      adSpend: { aggregate: jest.fn().mockResolvedValue({ _min: { date: null } }) },
+      adSpend: { aggregate: jest.fn().mockResolvedValue({ _min: { date: null } }), groupBy: jest.fn().mockResolvedValue([]) },
       ad: { findMany: jest.fn().mockResolvedValue([]) },
     };
     return { service: new AnalyticsService(prisma as unknown as PrismaService, { doPeriodo: jest.fn().mockResolvedValue({}) } as unknown as MetricasService), prisma };

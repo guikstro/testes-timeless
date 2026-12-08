@@ -8,6 +8,7 @@ import { Metricas } from "../metricas/calculo";
 import { diasDoGasto, instantesDo, Periodo } from "../metricas/periodo";
 import { IaIndisponivel, IaService, MotivoDeIaIndisponivel } from "./ia.service";
 import { REGRA_DE_PLURAL, corrigePlural } from "./texto";
+import { leSkyGuardada, Personalizacao, personalizacaoSalva } from "../sky/pecas";
 
 /**
  * O chat do painel. A IA não vê o banco: ela pede números por três funções
@@ -115,11 +116,31 @@ export function metricasParaAIa(m: Metricas): { dados: Record<string, unknown>; 
   };
 }
 
-function instrucao(hoje: string, cliente: string): string {
+/** O jeito de responder escolhido na gaveta da Sky. */
+const JEITOS: Record<Personalizacao["tom"], string> = {
+  direta: "Responda direto ao ponto, em até 3 frases: o número e a decisão, sem rodeio.",
+  equilibrada: "Responda em até 5 frases: o número, o porquê e o que fazer.",
+  detalhada: "Responda em até 8 frases, explicando o raciocínio: os números, a comparação, onde está a perda e a sugestão.",
+};
+
+/** Quem a Sky é para esta conta: nome, jeito e como chama a pessoa. */
+export function personalidade(sky: Pick<Personalizacao, "nome" | "tom" | "tratamento">): string[] {
+  const linhas = [
+    `Seu nome é ${sky.nome}. Se perguntarem quem você é, diga que é ${sky.nome}, a IA do Painel Timeless.`,
+    JEITOS[sky.tom] ?? JEITOS.direta,
+  ];
+  if (sky.tratamento) {
+    linhas.push(`Chame a pessoa de "${sky.tratamento}", no máximo uma vez por resposta, no começo.`);
+  }
+  return linhas;
+}
+
+function instrucao(hoje: string, cliente: string, sky: Personalizacao): string {
   return [
-    `Você é o assistente do Painel Timeless, que mede o caminho anúncio → WhatsApp → venda do cliente ${cliente}.`,
+    `Você é ${sky.nome}, a IA do Painel Timeless, que mede o caminho anúncio → WhatsApp → venda do cliente ${cliente}.`,
     `Hoje é ${hoje}. "Últimos 30 dias" vai de 29 dias atrás até hoje, inclusive.`,
-    "Responda em português do Brasil, em tom profissional, em até 6 frases, sem emoji e sem exclamação.",
+    "Responda em português do Brasil, em tom profissional, sem emoji e sem exclamação.",
+    ...personalidade(sky),
     REGRA_DE_PLURAL,
     "Use SOMENTE números devolvidos pelas funções. Nunca estime, arredonde para cima ou invente um número.",
     "Se as funções não trazem o dado pedido, diga que o painel não tem esse dado.",
@@ -139,7 +160,12 @@ export class ChatService {
 
   async conversa(organizationId: string, pergunta: string, historico: MensagemDoChat[] = []): Promise<RespostaDoChat> {
     const hoje = hojeLocal();
-    const organizacao = await this.prisma.organization.findUnique({ where: { id: organizationId }, select: { name: true } });
+    const organizacao = await this.prisma.organization.findUnique({
+      where: { id: organizationId },
+      select: { name: true, sky: true },
+    });
+    const guardada = leSkyGuardada(organizacao?.sky);
+    const sky = personalizacaoSalva(guardada.personalizacao, new Set(Object.keys(guardada.ganhas)));
     const conteudos: Content[] = [
       ...historico.slice(-LIMITE_DO_HISTORICO).map((m) => ({
         role: m.papel === "ia" ? "model" : "user",
@@ -152,7 +178,7 @@ export class ChatService {
     try {
       for (let rodada = 0; rodada < RODADAS; rodada++) {
         const resposta = await this.ia.gera(organizationId, "chat", {
-          sistema: instrucao(hoje, organizacao?.name ?? "este cliente"),
+          sistema: instrucao(hoje, organizacao?.name ?? "este cliente", sky),
           conteudos,
           // Na última rodada, sem funções: a IA tem de responder com o que já tem.
           ferramentas: rodada < RODADAS - 1 ? FUNCOES : undefined,
