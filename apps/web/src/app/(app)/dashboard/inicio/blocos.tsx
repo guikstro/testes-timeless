@@ -7,7 +7,11 @@ import type { Frescor } from "@/components/ui/frescor";
 import type { Recomendacao } from "@/lib/inicio/o-que-fazer";
 
 function reais(centavos: number): string {
-  return (centavos / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
+  return (centavos / 100).toLocaleString("pt-BR", {
+    style: "currency",
+    currency: "BRL",
+    maximumFractionDigits: 0,
+  });
 }
 
 /**
@@ -29,7 +33,10 @@ export function FaixaDeSaude({ frescor }: { frescor: Frescor | null }) {
           href="/ajustes/conexoes"
           className="focus-ring flex items-center gap-3 rounded-2xl border border-warning-line bg-warning-soft px-5 py-3 transition-opacity hover:opacity-95"
         >
-          <span className="h-2 w-2 shrink-0 rounded-full bg-amber-500" aria-hidden />
+          <span
+            className="h-2 w-2 shrink-0 rounded-full bg-amber-500"
+            aria-hidden
+          />
           <p className="flex-1 text-corpo text-ink">
             {f!.estado === "falha"
               ? `${nome} com falha na conexão`
@@ -37,7 +44,9 @@ export function FaixaDeSaude({ frescor }: { frescor: Frescor | null }) {
                 ? `${nome} sem atualizar ${tempoRelativo(f!.atualizadoEm)}`
                 : `${nome} ainda sem nenhuma leitura`}
           </p>
-          <span className="shrink-0 text-corpo font-medium text-accent">Verificar</span>
+          <span className="shrink-0 text-corpo font-medium text-accent">
+            Verificar
+          </span>
         </Link>
       ))}
     </div>
@@ -78,11 +87,18 @@ export function Dinheiro({
   if (investido <= 0 && receita <= 0) return null;
   const retorno = investido > 0 && receita > 0 ? receita / investido : null;
   const retornoAntes =
-    investidoAntes && receitaAntes && investidoAntes > 0 && receitaAntes > 0 ? receitaAntes / investidoAntes : null;
+    investidoAntes && receitaAntes && investidoAntes > 0 && receitaAntes > 0
+      ? receitaAntes / investidoAntes
+      : null;
 
   const numeros: NumeroDoDinheiro[] = [];
   if (investido > 0)
-    numeros.push({ rotulo: "investido", valor: reais(investido), atual: investido, anterior: investidoAntes });
+    numeros.push({
+      rotulo: "investido",
+      valor: reais(investido),
+      atual: investido,
+      anterior: investidoAntes,
+    });
   if (custoPorCliente !== null)
     numeros.push({
       rotulo: "por cliente de anúncio",
@@ -105,9 +121,14 @@ export function Dinheiro({
       className={`mx-auto grid max-w-2xl items-stretch divide-x divide-line text-center ${numeros.length === 3 ? "grid-cols-3" : numeros.length === 2 ? "grid-cols-2" : "grid-cols-1"}`}
     >
       {numeros.map((n) => {
-        const v = n.atual !== null && n.anterior !== null ? variacao(n.atual, n.anterior, referencia) : null;
-        const bom = v && (n.invertido ? v.sentido === "desce" : v.sentido === "sobe");
-        const ruim = v && (n.invertido ? v.sentido === "sobe" : v.sentido === "desce");
+        const v =
+          n.atual !== null && n.anterior !== null
+            ? variacao(n.atual, n.anterior, referencia)
+            : null;
+        const bom =
+          v && (n.invertido ? v.sentido === "desce" : v.sentido === "sobe");
+        const ruim =
+          v && (n.invertido ? v.sentido === "sobe" : v.sentido === "desce");
         return (
           <div key={n.rotulo} className="px-3 sm:px-6">
             <p className="font-display text-2xl font-semibold tracking-tight tabular-nums text-ink sm:text-3xl">
@@ -129,14 +150,45 @@ export function Dinheiro({
 }
 
 /** Até três avisos, cada um com o caminho para resolver. */
-export function OQueFazer({ itens, titulo = "O que fazer" }: { itens: Recomendacao[]; titulo?: string }) {
-  if (itens.length === 0) return null;
+export function OQueFazer({
+  itens,
+  titulo = "O que fazer",
+  solto = false,
+  vazio,
+}: {
+  itens: Recomendacao[];
+  titulo?: string;
+  /** Dentro de um cartão: a lista sem a própria borda. */
+  solto?: boolean;
+  /** A frase quando não há nada a fazer; sem ela, o bloco some. */
+  vazio?: string;
+}) {
+  if (itens.length === 0) {
+    if (!vazio) return null;
+    return (
+      <section>
+        <RotuloDaSecao as="h2" tom="success">
+          {titulo}
+        </RotuloDaSecao>
+        <p className="mt-3 text-corpo text-ink-soft">{vazio}</p>
+      </section>
+    );
+  }
   return (
     <section>
       <RotuloDaSecao as="h2">{titulo}</RotuloDaSecao>
-      <ul className="mt-3.5 divide-y divide-line overflow-hidden rounded-2xl border border-line bg-panel">
+      <ul
+        className={
+          solto
+            ? "mt-3 divide-y divide-line"
+            : "mt-3.5 divide-y divide-line overflow-hidden rounded-2xl border border-line bg-panel"
+        }
+      >
         {itens.map((r) => (
-          <li key={r.chave} className="flex items-center gap-4 px-5 py-3.5">
+          <li
+            key={r.chave}
+            className={`flex items-center gap-4 ${solto ? "py-3" : "px-5 py-3.5"}`}
+          >
             <p className="flex-1 text-corpo text-ink">
               {r.texto}
               {r.daIa ? (
@@ -186,10 +238,14 @@ export function Verba({
       </div>
       <div className="text-right">
         <p className="text-corpo text-ink">
-          {acabaEm ? `Dura até ${formataDia(acabaEm.slice(0, 10))}` : "Sem projeção ainda"}
+          {acabaEm
+            ? `Dura até ${formataDia(acabaEm.slice(0, 10))}`
+            : "Sem projeção ainda"}
         </p>
         {consumidoPorCento !== null ? (
-          <p className="text-apoio tabular-nums text-ink-mute">{consumidoPorCento}% usado</p>
+          <p className="text-apoio tabular-nums text-ink-mute">
+            {consumidoPorCento}% usado
+          </p>
         ) : null}
       </div>
     </Link>

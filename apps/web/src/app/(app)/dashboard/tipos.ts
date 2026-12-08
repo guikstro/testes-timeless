@@ -63,12 +63,19 @@ export interface Overview {
   daily: DailyPoint[];
   /** Os dias do período anterior: a linha tracejada do gráfico. Ausente numa API anterior à Fase 4. */
   dailyAnterior?: DailyPoint[];
+  /** O gasto em anúncios de cada dia do período, em centavos. Ausente numa API anterior à Fase 7. */
+  gastoDiario?: { date: string; centavos: number }[];
   chegadas: { diaSemana: number; faixa: number; leads: number }[];
-  setup: { whatsappConnected: boolean; metaConnected: boolean; trackingLinkCount: number };
+  setup: {
+    whatsappConnected: boolean;
+    metaConnected: boolean;
+    trackingLinkCount: number;
+  };
 }
 
 /** As etapas da aba Funil, na ordem em que o lead anda. */
-export type ChaveDaEtapa = "leads" | "contatados" | "qualificados" | "reuniao" | "vendas";
+export type ChaveDaEtapa =
+  "leads" | "contatados" | "qualificados" | "reuniao" | "vendas";
 
 export interface EtapaMedida {
   chave: ChaveDaEtapa;
@@ -92,7 +99,11 @@ export interface OpcaoDeFiltro {
 /** O que a rota do funil devolve. */
 export interface FunilDoPeriodo {
   periodo: { de: string; ate: string; dias: number };
-  filtros: { campanha: string | null; origem: string | null; responsavel: string | null };
+  filtros: {
+    campanha: string | null;
+    origem: string | null;
+    responsavel: string | null;
+  };
   /** Leads do período antes dos recortes. */
   totalNoPeriodo: number;
   funil: {
@@ -128,12 +139,26 @@ export interface InsightsDaPagina {
   periodo: { de: string; ate: string };
   anterior: { de: string; ate: string };
   /** Null quando nenhuma Página foi escolhida em Integrações. */
-  pagina: { id: string; nome: string | null; sincronizadaEm: string | null; erro: string | null } | null;
+  pagina: {
+    id: string;
+    nome: string | null;
+    sincronizadaEm: string | null;
+    erro: string | null;
+  } | null;
   atual: ResumoDaPagina;
   comparacao: ResumoDaPagina;
   /** Pessoas únicas nos 7 e nos 28 dias até `ate`: a Meta não dá o total de um período qualquer. */
-  visualizadores: { semana: { valor: number; ate: string } | null; mes: { valor: number; ate: string } | null };
-  porDia: { dia: string; visualizacoes: number | null; visitas: number | null; interacoes: number | null; novosSeguidores: number | null }[];
+  visualizadores: {
+    semana: { valor: number; ate: string } | null;
+    mes: { valor: number; ate: string } | null;
+  };
+  porDia: {
+    dia: string;
+    visualizacoes: number | null;
+    visitas: number | null;
+    interacoes: number | null;
+    novosSeguidores: number | null;
+  }[];
 }
 
 /** Null é "não houve base para calcular"; 0% afirmaria que ninguém converteu. */
@@ -142,6 +167,10 @@ export function formatRate(rate: number | null): string {
   return `${Math.round(rate * 100)}%`;
 }
 
-export function plural(quantidade: number, singular: string, muitos: string): string {
+export function plural(
+  quantidade: number,
+  singular: string,
+  muitos: string,
+): string {
   return `${quantidade} ${quantidade === 1 ? singular : muitos}`;
 }

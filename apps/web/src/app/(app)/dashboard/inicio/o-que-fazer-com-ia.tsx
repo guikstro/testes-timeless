@@ -1,5 +1,9 @@
 import { apiFetch } from "@/lib/api-client";
-import { juntaComIa, type AcaoDaIa, type Recomendacao } from "@/lib/inicio/o-que-fazer";
+import {
+  juntaComIa,
+  type AcaoDaIa,
+  type Recomendacao,
+} from "@/lib/inicio/o-que-fazer";
 import { OQueFazer } from "./blocos";
 
 interface Leitura {
@@ -16,13 +20,29 @@ export async function OQueFazerComIa({
   de,
   ate,
   titulo,
+  solto,
+  vazio,
 }: {
   regras: Recomendacao[];
   de: string;
   ate: string;
   titulo?: string;
+  solto?: boolean;
+  vazio?: string;
 }) {
-  if (regras.length >= 3) return <OQueFazer itens={regras} titulo={titulo} />;
-  const leitura = await apiFetch<Leitura>(`/ia/leitura-do-inicio?${new URLSearchParams({ de, ate })}`).catch(() => null);
-  return <OQueFazer itens={juntaComIa(regras, leitura?.itens ?? [])} titulo={titulo} />;
+  if (regras.length >= 3)
+    return (
+      <OQueFazer itens={regras} titulo={titulo} solto={solto} vazio={vazio} />
+    );
+  const leitura = await apiFetch<Leitura>(
+    `/ia/leitura-do-inicio?${new URLSearchParams({ de, ate })}`,
+  ).catch(() => null);
+  return (
+    <OQueFazer
+      itens={juntaComIa(regras, leitura?.itens ?? [])}
+      titulo={titulo}
+      solto={solto}
+      vazio={vazio}
+    />
+  );
 }
