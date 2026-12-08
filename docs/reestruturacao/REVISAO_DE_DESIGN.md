@@ -2,7 +2,9 @@
 
 Feita no painel local com a conta de demonstração, em 1440 px, 1280 px e no
 celular (375 px), nos modos escuro e claro. Cada item tem um número para
-aprovar ou recusar. Nada foi mexido ainda.
+aprovar ou recusar.
+
+**Aplicada em 08/12/2026** (todos os itens, menos o 35, que depende do Guilherme; o 12 recebeu a nota na coluna de vendas do Kanban).
 
 Prioridade: **A** quebra ou confunde, **B** inconsistência visível, **C** acabamento.
 
