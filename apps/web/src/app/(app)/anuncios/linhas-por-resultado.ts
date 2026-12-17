@@ -67,6 +67,8 @@ export function linhasPorResultado({
     const doTrabalho = objetivoDoTrabalho(trabalho);
     // Ligação e rota só existem no Google: a campanha da Meta segue medida pelo que a Meta conta.
     const objetivo = soLocal && doTrabalho === "vendas" && linha.plataforma === "GOOGLE" ? "local" : doTrabalho;
+    // Status conhecido e diferente de ativa: a campanha não junta mais dias.
+    const parada = STATUS[linha.status] !== undefined && STATUS[linha.status] !== "ativa";
     const numeros = numerosDe(linha.atual, linha.plataforma);
     const anteriores = linha.anterior ? numerosDe(linha.anterior, linha.plataforma) : null;
     return [
@@ -79,14 +81,16 @@ export function linhasPorResultado({
         imagemUrl: linha.imagemUrl ?? null,
         objetivo,
         gastoCentavos: linha.atual.gastoCentavos,
-        resultado: resultadoDaCampanha(objetivo, numeros, { medido, loja: locais, vocabulario }),
+        resultado: resultadoDaCampanha(objetivo, numeros, { medido, loja: locais, vocabulario, parada }),
         anterior: anteriores
           ? {
               gastoCentavos: anteriores.gastoCentavos,
+              // O período anterior já acabou: não há dia a esperar.
               resultado: resultadoDaCampanha(objetivo, anteriores, {
                 medido,
                 vocabulario,
                 loja: acoesLocaisAnteriores?.get(linha.externalId) ?? null,
+                parada: true,
               }),
             }
           : null,

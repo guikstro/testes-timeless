@@ -81,14 +81,20 @@ export function poucaAmostra(n: NumerosDaCampanha): boolean {
 
 /**
  * "Poucos dados (8 conversas). Avalie em 2 dias." O prazo só aparece quando
- * o que falta é tempo; se falta gasto, não há data para prometer.
+ * o que falta é tempo; se falta gasto, não há data para prometer. Campanha
+ * parada (pausada, arquivada, removida) não ganha dia nenhum: sem prazo.
+ *
+ * `contado` troca o que vai entre parênteses quando o resultado da campanha
+ * não é conversa: na presença local, "0 pedidos de rota".
  */
-export function poucosDados(n: NumerosDaCampanha): string {
+export function poucosDados(n: NumerosDaCampanha, opcoes: { contado?: string; parada?: boolean } = {}): string {
   const conversas = Math.max(n.leads, n.conversasNaPlataforma ?? 0);
   const faltam = DIAS_MINIMOS - (n.diasAtivos ?? 0);
   const prazo =
-    faltam > 0 && n.gastoCentavos >= GASTO_MINIMO_CENTAVOS ? ` Avalie em ${contagem(faltam, "dia", "dias")}.` : "";
-  return `Poucos dados (${contagem(conversas, "conversa", "conversas")}).${prazo}`;
+    !opcoes.parada && faltam > 0 && n.gastoCentavos >= GASTO_MINIMO_CENTAVOS
+      ? ` Avalie em ${contagem(faltam, "dia", "dias")}.`
+      : "";
+  return `Poucos dados (${opcoes.contado ?? contagem(conversas, "conversa", "conversas")}).${prazo}`;
 }
 
 const NOME_DA_PLATAFORMA: Record<string, string> = { META: "Meta", GOOGLE: "Google", TIKTOK: "TikTok" };
@@ -117,13 +123,19 @@ function com(resultado: Omit<Resultado, "atencao">): Resultado {
 export function resultadoDaCampanha(
   objetivo: Objetivo,
   n: NumerosDaCampanha,
-  opcoes: { medido: boolean; loja?: AcoesNaLoja | null; vocabulario?: Pick<Vocabulario, "fechado" | "fechados"> },
+  opcoes: {
+    medido: boolean;
+    loja?: AcoesNaLoja | null;
+    vocabulario?: Pick<Vocabulario, "fechado" | "fechados">;
+    /** Pausada, arquivada ou removida: não vai juntar mais dias, então nada de "avalie em". */
+    parada?: boolean;
+  },
 ): Resultado {
   const pouca = poucaAmostra(n);
   // O resultado no idioma do negócio: contrato, paciente, pedido, matrícula...
   const um = opcoes.vocabulario?.fechado ?? "venda";
   const varios = opcoes.vocabulario?.fechados.toLowerCase() ?? "vendas";
-  const coletando = { texto: poucosDados(n), tom: "neutro" as const };
+  const coletando = { texto: poucosDados(n, { parada: opcoes.parada }), tom: "neutro" as const };
 
   if (objetivo === "audiencia") {
     if (n.visualizacoesDeVideo && n.visualizacoesDeVideo > 0) {
@@ -163,13 +175,20 @@ export function resultadoDaCampanha(
     const outra = porRota
       ? ligacoes === null ? null : contagem(ligacoes, "clique para ligar", "cliques para ligar")
       : rotas === null ? null : contagem(rotas, "pedido de rota", "pedidos de rota");
+    const unidade: [string, string] = porRota
+      ? ["pedido de rota", "pedidos de rota"]
+      : ["clique para ligar", "cliques para ligar"];
     return com({
       valor: principal,
-      unidade: porRota ? ["pedido de rota", "pedidos de rota"] : ["clique para ligar", "cliques para ligar"],
+      unidade,
       detalhe: `${outra ? `${outra}. ` : ""}Visitas à loja não medidas`,
       custoCentavos: divide(n.gastoCentavos, principal),
+      // Aqui o que se conta é rota e ligação, nunca conversa.
       conclusao: pouca
-        ? coletando
+        ? {
+            texto: poucosDados(n, { contado: contagem(principal, unidade[0], unidade[1]), parada: opcoes.parada }),
+            tom: "neutro",
+          }
         : principal > 0
           ? { texto: "Trazendo pessoas à loja", tom: "bom" }
           : { texto: "Sem ligação nem rota no período", tom: "ruim" },

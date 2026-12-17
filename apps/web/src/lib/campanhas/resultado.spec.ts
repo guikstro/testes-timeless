@@ -71,6 +71,21 @@ describe("resultadoDaCampanha", () => {
     expect(r.detalhe).toContain("Visitas à loja não medidas");
   });
 
+  it("campanha parada não promete prazo para avaliar", () => {
+    const r = resultadoDaCampanha("vendas", { ...base, diasAtivos: 2 }, { medido: true, parada: true });
+    expect(r.conclusao).toEqual({ texto: "Poucos dados (0 conversas).", tom: "neutro" });
+  });
+
+  it("presença local com pouca amostra conta rotas e ligações, não conversas", () => {
+    const n = { ...base, plataforma: "GOOGLE", gastoCentavos: 7_400, diasAtivos: 2 };
+    const ativa = resultadoDaCampanha("local", n, { medido: true, loja: { rotas: 0, ligacoes: 0 } });
+    expect(ativa.conclusao?.texto).toBe("Poucos dados (0 pedidos de rota). Avalie em 1 dia.");
+    const arquivada = resultadoDaCampanha("local", n, { medido: true, loja: { rotas: 0, ligacoes: 0 }, parada: true });
+    expect(arquivada.conclusao?.texto).toBe("Poucos dados (0 pedidos de rota).");
+    const comLigacao = resultadoDaCampanha("local", n, { medido: true, loja: { rotas: 0, ligacoes: 1 }, parada: true });
+    expect(comLigacao.conclusao?.texto).toBe("Poucos dados (1 clique para ligar).");
+  });
+
   it("presença local sem medida não vira zero", () => {
     const r = resultadoDaCampanha("local", base, { medido: true, loja: null });
     expect(r.valor).toBeNull();
