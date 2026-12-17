@@ -714,7 +714,11 @@ async function listaLocal(
       comparacao: anterior,
       foco,
     });
-    const linhas = montaLinhas(busca, { medido: false, foco }).filter(
+    // Aqui toda campanha do Google conta como de presença local, mesmo para
+    // quem tem os dois focos: a pergunta da aba é quantas ligações e rotas
+    // cada uma trouxe, e zero também é resposta. Antes, só entrava quem já
+    // tinha alguma ligação ou rota, e a tabela vinha vazia com gasto no período.
+    const linhas = montaLinhas(busca, { medido: false, foco: "PRESENCA_LOCAL" }).filter(
       (l) => l.objetivo === "local",
     );
     return (
